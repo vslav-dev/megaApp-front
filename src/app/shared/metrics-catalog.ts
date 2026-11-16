@@ -3,12 +3,14 @@ import { MetricAggregation } from '@app/shared/metrics-aggregation';
 import { DEFAULT_METRIC_COLOR, MetricConfig, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
 import { CYCLE_BOOKS_FETCHER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.cycle-books-fetcher-bot';
 import { HARDWARE_METRICS_DEFINITION } from '@app/shared/metrics-catalog.hardware';
+import { KALSHI_SCANNER_METRICS_DEFINITION } from '@app/shared/metrics-catalog.kalshi-scanner';
 import { LIVE_BOOKS_FETCHER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.live-books-fetcher-bot';
 import { MEGAAPP_METRICS_DEFINITION } from '@app/shared/metrics-catalog.megaapp';
 import { MM_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.mm-bot';
 import { SOZVON_KONSPEKT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.sozvon-konspekt';
 import { SPREAD_CAPTURE_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot';
 import { SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4';
+import { SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4k';
 import { TG_TRANSCRIBER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.tg-transcriber-bot';
 
 export type { MetricsGroupDefinition, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
@@ -42,6 +44,8 @@ function buildCatalog(definition: MetricsServiceDefinition): ResolvedCatalog {
 const STATIC_CATALOGS: ResolvedCatalog[] = [
   buildCatalog(SPREAD_CAPTURE_BOT_METRICS_DEFINITION),
   buildCatalog(SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION),
+  buildCatalog(SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION),
+  buildCatalog(KALSHI_SCANNER_METRICS_DEFINITION),
   buildCatalog(MM_BOT_METRICS_DEFINITION),
   buildCatalog(MEGAAPP_METRICS_DEFINITION),
   buildCatalog(SOZVON_KONSPEKT_METRICS_DEFINITION),
