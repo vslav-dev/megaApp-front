@@ -150,6 +150,20 @@ const COMPOSITE_METRIC_ADJUSTMENTS: CompositeMetricAdjustment[] = [
     delta: 21.33,
     note: 'Вывод $21.33 с кошелька v3, 2026-11-05 22:01 UTC',
   },
+  // v4 free_cash 1060.38 → 60.38 в минуту 1794900720 (2026-11-17 07:32 UTC); estimated_account_value
+  // (кэш + позиции) отражает вывод на минуту позже — 1794900780 — поэтому два отдельных порога.
+  {
+    definitionIds: ['free_cash'],
+    sinceUnixSeconds: 1794900720,
+    delta: 1000,
+    note: 'Вывод $1000, 2026-11-17 07:32 UTC',
+  },
+  {
+    definitionIds: ['estimated_account_value'],
+    sinceUnixSeconds: 1794900780,
+    delta: 1000,
+    note: 'Вывод $1000, 2026-11-17 07:32 UTC (счёт отразил минутой позже)',
+  },
 ];
 
 // The 5-minute view exists only to declutter a compact card, not to change what a
