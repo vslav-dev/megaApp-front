@@ -72,6 +72,8 @@ import {
 
 const NOW_TICK_INTERVAL_MS = 30_000;
 const STICKY_LABEL_GAP_PX = 8;
+const QUICK_REFRESH_SHOW_DELAY_MS = 3_000;
+const QUICK_REFRESH_HIDE_DELAY_MS = 2_000;
 const SETTINGS_PANEL_KEY = '__settings__';
 const DASHBOARD_PANEL_KEY = '__dashboard__';
 const DEFAULT_COMPOSITE_LABEL = 'Составные метрики';
@@ -229,6 +231,15 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly metricCardExpansionService = inject(MetricCardExpansionService);
   protected readonly Icon = IconName;
+  protected readonly isQuickRefreshVisible$$ = signal(false);
+  private quickRefreshTimerId: ReturnType<typeof setTimeout> | null = null;
+  private isQuickRefreshPending = false;
+  // Hides the quick-refresh button once the refresh it started has finished.
+  private readonly hideQuickRefreshWhenDone = effect(() => {
+    if (this.metricsService.isRefreshing$$() || !this.isQuickRefreshPending) return;
+    this.isQuickRefreshPending = false;
+    this.isQuickRefreshVisible$$.set(false);
+  });
   protected readonly CardLayoutMode = CardLayoutMode;
   protected readonly TooltipMode = TooltipMode;
   protected readonly settingsPanelKey = SETTINGS_PANEL_KEY;
@@ -745,6 +756,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     if (this.nowTickIntervalId !== null) {
       clearInterval(this.nowTickIntervalId);
     }
+    this.clearQuickRefreshTimer();
     window.removeEventListener('scroll', this.onWindowScroll);
     this.stickyHeaderResizeObserver?.disconnect();
     this.stickyHeaderResizeObserver = null;
@@ -927,7 +939,28 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected forceRefreshMetrics(): void {
+    this.isQuickRefreshPending = true;
     this.metricsService.forceRefresh();
+  }
+
+  // Quick-refresh button: shown after hovering the settings button for QUICK_REFRESH_SHOW_DELAY_MS,
+  // kept QUICK_REFRESH_HIDE_DELAY_MS after the pointer leaves, hidden when its refresh finishes.
+  protected onSettingsHoverStart(): void {
+    this.clearQuickRefreshTimer();
+    if (this.isQuickRefreshVisible$$()) return;
+    this.quickRefreshTimerId = setTimeout(() => this.isQuickRefreshVisible$$.set(true), QUICK_REFRESH_SHOW_DELAY_MS);
+  }
+
+  protected onSettingsHoverEnd(): void {
+    this.clearQuickRefreshTimer();
+    if (!this.isQuickRefreshVisible$$() || this.metricsService.isRefreshing$$()) return;
+    this.quickRefreshTimerId = setTimeout(() => this.isQuickRefreshVisible$$.set(false), QUICK_REFRESH_HIDE_DELAY_MS);
+  }
+
+  private clearQuickRefreshTimer(): void {
+    if (this.quickRefreshTimerId === null) return;
+    clearTimeout(this.quickRefreshTimerId);
+    this.quickRefreshTimerId = null;
   }
 
   protected warnAfterSeconds(service: string): number {

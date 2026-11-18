@@ -69,15 +69,33 @@
         </v-button>
       }
 
-      <v-button [surface]="isServiceExpanded(settingsPanelKey) ? 'raised' : 'flat'"
-                title="Настройки дашборда: размер карточек, коридор аномалий, список метрик"
-                [isLabelHidden]="true"
-                [padding]="2"
-                (clickOutput)="toggleServiceExpanded(settingsPanelKey)">
-        <v-icon v-prefix
-                [name]="Icon.Settings"
-                [size]="6" />
-      </v-button>
+      <div class="flex items-center gap-2"
+           (mouseenter)="onSettingsHoverStart()"
+           (mouseleave)="onSettingsHoverEnd()">
+        <v-button [surface]="isServiceExpanded(settingsPanelKey) ? 'raised' : 'flat'"
+                  title="Настройки дашборда: размер карточек, коридор аномалий, список метрик"
+                  [isLabelHidden]="true"
+                  [padding]="2"
+                  (clickOutput)="toggleServiceExpanded(settingsPanelKey)">
+          <v-icon v-prefix
+                  [name]="Icon.Settings"
+                  [size]="6" />
+        </v-button>
+
+        @if (isQuickRefreshVisible$$()) {
+          <v-button surface="flat"
+                    title="Принудительно обновить метрики"
+                    [isLabelHidden]="true"
+                    [isDisabled]="metricsService.isRefreshing$$()"
+                    [padding]="2"
+                    (clickOutput)="forceRefreshMetrics()">
+            <v-icon v-prefix
+                    [class.animate-spin]="metricsService.isRefreshing$$()"
+                    [name]="Icon.Refresh"
+                    [size]="6" />
+          </v-button>
+        }
+      </div>
 
       <v-button [class.v-primary]="isCardEditMode$$()"
                 [surface]="isCardEditMode$$() ? 'raised' : 'flat'"
