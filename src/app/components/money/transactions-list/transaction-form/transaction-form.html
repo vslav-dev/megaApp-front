@@ -321,6 +321,15 @@
   </div>
 
   <div class="flex justify-end gap-2">
+    @if (isEditing$$()) {
+      <v-button class="mr-auto"
+                surface="flat"
+                [isDisabled]="!isFormValid()"
+                (clickOutput)="duplicate()">
+        Duplicate
+      </v-button>
+    }
+
     <v-button class="v-primary"
               [isDisabled]="!isFormValid()"
               (clickOutput)="save()">

@@ -199,6 +199,14 @@ export class TransactionForm {
   });
 
   protected save(): void {
+    this.submit(false);
+  }
+
+  protected duplicate(): void {
+    this.submit(true);
+  }
+
+  private submit(asNew: boolean): void {
     if (!this.isFormValid()) return;
 
     if (this.kind$$() === TransactionKind.TRANSFER) {
@@ -213,7 +221,7 @@ export class TransactionForm {
       const currentTransaction = this.transactionInput();
       const currentTwinId = currentTransaction?.twinId;
 
-      if (currentTransaction?.id && currentTwinId) {
+      if (!asNew && currentTransaction?.id && currentTwinId) {
         this.moneyService.updateTransfer({
           id: currentTransaction.id,
           twinId: currentTwinId,
@@ -287,7 +295,7 @@ export class TransactionForm {
         detailsJSON: details,
       };
 
-      if (currentTransaction?.id) {
+      if (!asNew && currentTransaction?.id) {
         transactionData.id = currentTransaction.id;
         this.moneyService.updateTransaction(transactionData);
       } else {
@@ -317,7 +325,7 @@ export class TransactionForm {
       categoryId: this.categoryId$$() ? Number(this.categoryId$$()) : null,
     };
 
-    if (currentTransaction?.id) {
+    if (!asNew && currentTransaction?.id) {
       transactionData.id = currentTransaction.id;
       this.moneyService.updateTransaction(transactionData);
     } else {
