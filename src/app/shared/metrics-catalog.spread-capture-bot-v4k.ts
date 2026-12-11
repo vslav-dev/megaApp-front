@@ -84,7 +84,7 @@ export const SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION: MetricsServiceDefinition
           unit: 'money',
           aggregation: 'last',
           description:
-            'Мягкий лимит висящих BUY в USD (настройка BUY_LIMIT_USD). Новая или увеличенная BUY сверх него блокируется с причиной buy_limit. 0 — покупки не ставятся. Только у Kalshi.',
+            'Мягкий лимит висящих BUY в USD (настройка BUY_LIMIT_USD). Новая или увеличенная BUY сверх него блокируется с причиной buy_limit. 0 — лимит выключен, висящие BUY не ограничены. Только у Kalshi.',
         }),
         metric('kalshi_resting_buy_to_balance_ratio', {
           label: 'Resting Buy / Balance',
