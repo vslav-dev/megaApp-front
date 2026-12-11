@@ -27,6 +27,27 @@
                   (valueChange)="settingsService.setDarkTheme($event)">
         Тёмная тема:
       </v-checkbox>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.language }}
+        <v-toggle [items]="languageToggleItems$$()"
+                  [value]="languageToggleValue()"
+                  (valueChange)="onLanguageToggleChange($event)" />
+      </div>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.dateFormat }}
+        <v-toggle [items]="dateFormatToggleItems"
+                  [value]="dateFormatToggleValue()"
+                  (valueChange)="onDateFormatToggleChange($event)" />
+      </div>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.timeFormat }}
+        <v-toggle [items]="timeFormatToggleItems"
+                  [value]="timeFormatToggleValue()"
+                  (valueChange)="onTimeFormatToggleChange($event)" />
+      </div>
     </v-card>
 
     <v-card [padding]="4">

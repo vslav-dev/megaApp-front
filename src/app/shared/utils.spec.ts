@@ -3,7 +3,6 @@ import {
   divideNumberWithWhitespaces,
   epochToIsoNoTimeNoTZ,
   fitColumnsToWidth,
-  getRuDeclension,
   isDeepEqual,
   isoDaysBefore,
   itemAt,
@@ -85,32 +84,6 @@ describe('fitColumnsToWidth', () => {
 
   it('returns 1 when even 2 columns would be worse than 1', () => {
     expect(fitColumnsToWidth(100, 100, 8)).toBe(1);
-  });
-});
-
-describe('getRuDeclension', () => {
-  it('handles the 11-14 exception regardless of the last digit', () => {
-    expect(getRuDeclension(11, 'день', 'дня', 'дней')).toBe('дней');
-    expect(getRuDeclension(12, 'день', 'дня', 'дней')).toBe('дней');
-    expect(getRuDeclension(14, 'день', 'дня', 'дней')).toBe('дней');
-    expect(getRuDeclension(111, 'день', 'дня', 'дней')).toBe('дней');
-  });
-
-  it('picks "one" form for numbers ending in 1 (except 11)', () => {
-    expect(getRuDeclension(1, 'день', 'дня', 'дней')).toBe('день');
-    expect(getRuDeclension(21, 'день', 'дня', 'дней')).toBe('день');
-  });
-
-  it('picks "few" form for numbers ending in 2-4 (except 12-14)', () => {
-    expect(getRuDeclension(2, 'день', 'дня', 'дней')).toBe('дня');
-    expect(getRuDeclension(3, 'день', 'дня', 'дней')).toBe('дня');
-    expect(getRuDeclension(24, 'день', 'дня', 'дней')).toBe('дня');
-  });
-
-  it('picks "many" form for numbers ending in 0, 5-9', () => {
-    expect(getRuDeclension(0, 'день', 'дня', 'дней')).toBe('дней');
-    expect(getRuDeclension(5, 'день', 'дня', 'дней')).toBe('дней');
-    expect(getRuDeclension(9, 'день', 'дня', 'дней')).toBe('дней');
   });
 });
 

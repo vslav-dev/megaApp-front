@@ -156,7 +156,7 @@ describe('FoodStatsService.statsChartDataClipped$$', () => {
     service.selectedDateIdxStart$$.set(2);
     service.selectedDateIdxEnd$$.set(4);
     const result = service.statsChartDataClipped$$();
-    expect(result.dates).toEqual(['03.01.2026', '04.01.2026', '05.01.2026']);
+    expect(result.dates).toEqual(['2026-01-03', '2026-01-04', '2026-01-05']);
     expect(result.kcalsFactual).toEqual([2000, 2000, 2000]);
   });
 

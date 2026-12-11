@@ -13,999 +13,1292 @@ export const MM_BOT_METRICS_DEFINITION: MetricsServiceDefinition = {
   groups: [
     {
       id: 'pulse',
-      label: 'Pulse',
+      label: { en: 'Pulse', ru: 'Pulse' },
       metrics: [
         metric('heartbeat', {
-          label: 'Heartbeat',
+          label: { en: 'Heartbeat', ru: 'Heartbeat' },
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Техническая отметка живости процесса — 1 в каждом минутном снепшоте, независимо от торговой активности.',
+          description: {
+            en: 'Техническая отметка живости процесса — 1 в каждом минутном снепшоте, независимо от торговой активности.',
+            ru: 'Техническая отметка живости процесса — 1 в каждом минутном снепшоте, независимо от торговой активности.',
+          },
         }),
         metric('cycle_errors', {
-          label: 'Cycle Errors',
+          label: { en: 'Cycle Errors', ru: 'Cycle Errors' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз за минуту попытка place/cancel/replace на бирже закончилась ошибкой. Ноль — все попытки прошли успешно.',
+          description: {
+            en: 'Сколько раз за минуту попытка place/cancel/replace на бирже закончилась ошибкой. Ноль — все попытки прошли успешно.',
+            ru: 'Сколько раз за минуту попытка place/cancel/replace на бирже закончилась ошибкой. Ноль — все попытки прошли успешно.',
+          },
         }),
         metric('reconcile_failures', {
-          label: 'Reconcile Failures',
+          label: { en: 'Reconcile Failures', ru: 'Reconcile Failures' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз попытка обработать чанк round-robin, dust-sweep или обновить account-state вообще не смогла начаться (не загрузились базовые данные). Разбивка по причине — в reconcile_failures_cycle_chunk/_dust_sweep_reconcile/_account_state_refresh.',
+          description: {
+            en: 'Сколько раз попытка обработать чанк round-robin, dust-sweep или обновить account-state вообще не смогла начаться (не загрузились базовые данные). Разбивка по причине — в reconcile_failures_cycle_chunk/_dust_sweep_reconcile/_account_state_refresh.',
+            ru: 'Сколько раз попытка обработать чанк round-robin, dust-sweep или обновить account-state вообще не смогла начаться (не загрузились базовые данные). Разбивка по причине — в reconcile_failures_cycle_chunk/_dust_sweep_reconcile/_account_state_refresh.',
+          },
         }),
         metric('reconcile_failures_cycle_chunk', {
-          label: 'Reconcile Failures: Cycle Chunk',
+          label: { en: 'Reconcile Failures: Cycle Chunk', ru: 'Reconcile Failures: Cycle Chunk' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из reconcile_failures — сорвалась загрузка стаканов/reconcile одного REST-чанка (≤BOOKS_CHUNK_SIZE токенов) round-robin обхода.',
+          description: {
+            en: 'Из reconcile_failures — сорвалась загрузка стаканов/reconcile одного REST-чанка (≤BOOKS_CHUNK_SIZE токенов) round-robin обхода.',
+            ru: 'Из reconcile_failures — сорвалась загрузка стаканов/reconcile одного REST-чанка (≤BOOKS_CHUNK_SIZE токенов) round-robin обхода.',
+          },
         }),
         metric('reconcile_failures_dust_sweep_reconcile', {
-          label: 'Reconcile Failures: Dust Sweep',
+          label: { en: 'Reconcile Failures: Dust Sweep', ru: 'Reconcile Failures: Dust Sweep' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из reconcile_failures — сорвался часовой проход dust-sweep (ликвидация мусорных остатков позиций).',
+          description: {
+            en: 'Из reconcile_failures — сорвался часовой проход dust-sweep (ликвидация мусорных остатков позиций).',
+            ru: 'Из reconcile_failures — сорвался часовой проход dust-sweep (ликвидация мусорных остатков позиций).',
+          },
         }),
         metric('reconcile_failures_account_state_refresh', {
-          label: 'Reconcile Failures: Account State',
+          label: { en: 'Reconcile Failures: Account State', ru: 'Reconcile Failures: Account State' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из reconcile_failures — сорвалось обновление account-state (баланс/позиции/ордера). Кэш остаётся устаревшим до следующего успешного обновления.',
+          description: {
+            en: 'Из reconcile_failures — сорвалось обновление account-state (баланс/позиции/ордера). Кэш остаётся устаревшим до следующего успешного обновления.',
+            ru: 'Из reconcile_failures — сорвалось обновление account-state (баланс/позиции/ордера). Кэш остаётся устаревшим до следующего успешного обновления.',
+          },
         }),
         metric('trading_halted', {
-          label: 'Trading Halted',
+          label: { en: 'Trading Halted', ru: 'Trading Halted' },
           color: MetricColor.Red600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Глобальный стоп-гейт: 1, если биржа недавно отвечала 503 достаточно часто, чтобы бот приостановил новые place/replace — 0 в норме.',
+          description: {
+            en: 'Глобальный стоп-гейт: 1, если биржа недавно отвечала 503 достаточно часто, чтобы бот приостановил новые place/replace — 0 в норме.',
+            ru: 'Глобальный стоп-гейт: 1, если биржа недавно отвечала 503 достаточно часто, чтобы бот приостановил новые place/replace — 0 в норме.',
+          },
         }),
         metric('ms_since_last_mutation', {
-          label: 'Time Since Last Mutation (ms)',
+          label: { en: 'Time Since Last Mutation (ms)', ru: 'Time Since Last Mutation (ms)' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           unit: 'durationMs',
-          description:
-            'Сколько миллисекунд прошло с последнего реального изменения ордера на бирже (подтверждённые place/cancel). Устойчиво растущее значение (часы) — бот давно ничего не меняет на бирже.',
+          description: {
+            en: 'Сколько миллисекунд прошло с последнего реального изменения ордера на бирже (подтверждённые place/cancel). Устойчиво растущее значение (часы) — бот давно ничего не меняет на бирже.',
+            ru: 'Сколько миллисекунд прошло с последнего реального изменения ордера на бирже (подтверждённые place/cancel). Устойчиво растущее значение (часы) — бот давно ничего не меняет на бирже.',
+          },
         }),
       ],
     },
     {
       id: 'account-value',
-      label: 'Account Value',
+      label: { en: 'Account Value', ru: 'Account Value' },
       metrics: [
         metric('free_cash', {
-          label: 'Free Cash',
+          label: { en: 'Free Cash', ru: 'Free Cash' },
           color: MetricColor.Green600,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'Сколько живых денег (USD) свободно на счету прямо сейчас — не потрачено на позиции, не зарезервировано под открытые ордера.',
+          description: {
+            en: 'Сколько живых денег (USD) свободно на счету прямо сейчас — не потрачено на позиции, не зарезервировано под открытые ордера.',
+            ru: 'Сколько живых денег (USD) свободно на счету прямо сейчас — не потрачено на позиции, не зарезервировано под открытые ордера.',
+          },
         }),
         metric('collateral_balance', {
-          label: 'Collateral Balance',
+          label: { en: 'Collateral Balance', ru: 'Collateral Balance' },
           color: MetricColor.Green600,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'Сырой баланс USDC на счету, до вычета allowance-cap. Используется для расчёта entry_price_ceiling_pts по CASH_PRICE_LADDER.',
+          description: {
+            en: 'Сырой баланс USDC на счету, до вычета allowance-cap. Используется для расчёта entry_price_ceiling_pts по CASH_PRICE_LADDER.',
+            ru: 'Сырой баланс USDC на счету, до вычета allowance-cap. Используется для расчёта entry_price_ceiling_pts по CASH_PRICE_LADDER.',
+          },
         }),
         metric('entry_price_ceiling_pts', {
-          label: 'Entry Price Ceiling (pts)',
+          label: { en: 'Entry Price Ceiling (pts)', ru: 'Entry Price Ceiling (pts)' },
           color: MetricColor.Lime600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Capital halt-gate: текущий потолок цены входа в пунктах, вычисленный по лестнице CASH_PRICE_LADDER на основе collateral_balance — чем меньше свободных денег, тем ниже потолок, вплоть до полной блокировки новых покупок на нулевой ступени. Не путать с ENTRY_PRICE_BAND_LOW/HIGH — это отдельный, независимый ценовой фильтр входа.',
+          description: {
+            en: 'Capital halt-gate: текущий потолок цены входа в пунктах, вычисленный по лестнице CASH_PRICE_LADDER на основе collateral_balance — чем меньше свободных денег, тем ниже потолок, вплоть до полной блокировки новых покупок на нулевой ступени. Не путать с ENTRY_PRICE_BAND_LOW/HIGH — это отдельный, независимый ценовой фильтр входа.',
+            ru: 'Capital halt-gate: текущий потолок цены входа в пунктах, вычисленный по лестнице CASH_PRICE_LADDER на основе collateral_balance — чем меньше свободных денег, тем ниже потолок, вплоть до полной блокировки новых покупок на нулевой ступени. Не путать с ENTRY_PRICE_BAND_LOW/HIGH — это отдельный, независимый ценовой фильтр входа.',
+          },
         }),
         metric('estimated_account_value', {
-          label: 'Estimated Account Value',
+          label: { en: 'Estimated Account Value', ru: 'Estimated Account Value' },
           color: MetricColor.Green600,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'free_cash + оценочная стоимость открытых позиций по последним закэшированным стаканам (estimated_open_positions_value).',
+          description: {
+            en: 'free_cash + оценочная стоимость открытых позиций по последним закэшированным стаканам (estimated_open_positions_value).',
+            ru: 'free_cash + оценочная стоимость открытых позиций по последним закэшированным стаканам (estimated_open_positions_value).',
+          },
         }),
         metric('estimated_open_positions_value', {
-          label: 'Estimated Open Positions Value',
+          label: { en: 'Estimated Open Positions Value', ru: 'Estimated Open Positions Value' },
           color: MetricColor.Green600,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'Оценочная ликвидационная стоимость всех открытых позиций по последним закэшированным bid-стаканам (не REST-запрос — считается из книг, уже загруженных обычным round-robin/dust-sweep проходом).',
+          description: {
+            en: 'Оценочная ликвидационная стоимость всех открытых позиций по последним закэшированным bid-стаканам (не REST-запрос — считается из книг, уже загруженных обычным round-robin/dust-sweep проходом).',
+            ru: 'Оценочная ликвидационная стоимость всех открытых позиций по последним закэшированным bid-стаканам (не REST-запрос — считается из книг, уже загруженных обычным round-robin/dust-sweep проходом).',
+          },
         }),
         metric('open_positions_no_book_count', {
-          label: 'Open Positions: No Book',
+          label: { en: 'Open Positions: No Book', ru: 'Open Positions: No Book' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько открытых позиций сейчас вообще без закэшированного стакана — их стоимость посчитать нельзя, оценка занижена на их объём.',
+          description: {
+            en: 'Сколько открытых позиций сейчас вообще без закэшированного стакана — их стоимость посчитать нельзя, оценка занижена на их объём.',
+            ru: 'Сколько открытых позиций сейчас вообще без закэшированного стакана — их стоимость посчитать нельзя, оценка занижена на их объём.',
+          },
         }),
         metric('open_positions_empty_bid_count', {
-          label: 'Open Positions: Empty Bid',
+          label: { en: 'Open Positions: Empty Bid', ru: 'Open Positions: Empty Bid' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько открытых позиций сейчас со стаканом, но без единой bid-заявки в нём — фактически неликвидируемая позиция на этот момент.',
+          description: {
+            en: 'Сколько открытых позиций сейчас со стаканом, но без единой bid-заявки в нём — фактически неликвидируемая позиция на этот момент.',
+            ru: 'Сколько открытых позиций сейчас со стаканом, но без единой bid-заявки в нём — фактически неликвидируемая позиция на этот момент.',
+          },
         }),
         metric('open_positions_partial_depth_count', {
-          label: 'Open Positions: Partial Depth',
+          label: { en: 'Open Positions: Partial Depth', ru: 'Open Positions: Partial Depth' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько открытых позиций крупнее суммарной глубины bid-стороны стакана — при реальной продаже пришлось бы просаживать цену ниже топ-бида.',
+          description: {
+            en: 'Сколько открытых позиций крупнее суммарной глубины bid-стороны стакана — при реальной продаже пришлось бы просаживать цену ниже топ-бида.',
+            ru: 'Сколько открытых позиций крупнее суммарной глубины bid-стороны стакана — при реальной продаже пришлось бы просаживать цену ниже топ-бида.',
+          },
         }),
         metric('open_positions_uncovered_shares', {
-          label: 'Open Positions: Uncovered (shares)',
+          label: { en: 'Open Positions: Uncovered (shares)', ru: 'Open Positions: Uncovered (shares)' },
           color: MetricColor.Amber600,
           aggregation: 'last',
-          description:
-            'Суммарный объём в контрактах, не покрытый живой заявкой на продажу — сумма по всем позициям, не по одному рынку.',
+          description: {
+            en: 'Суммарный объём в контрактах, не покрытый живой заявкой на продажу — сумма по всем позициям, не по одному рынку.',
+            ru: 'Суммарный объём в контрактах, не покрытый живой заявкой на продажу — сумма по всем позициям, не по одному рынку.',
+          },
         }),
         metric('open_positions_stale_book_count', {
-          label: 'Open Positions: Stale Book',
+          label: { en: 'Open Positions: Stale Book', ru: 'Open Positions: Stale Book' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько открытых позиций оценены по стакану старше трёх интервалов VALUATION_SWEEP_INTERVAL — токен давно выпал из worklist round-robin обхода или его books-запрос стабильно падает.',
+          description: {
+            en: 'Сколько открытых позиций оценены по стакану старше трёх интервалов VALUATION_SWEEP_INTERVAL — токен давно выпал из worklist round-robin обхода или его books-запрос стабильно падает.',
+            ru: 'Сколько открытых позиций оценены по стакану старше трёх интервалов VALUATION_SWEEP_INTERVAL — токен давно выпал из worklist round-robin обхода или его books-запрос стабильно падает.',
+          },
         }),
       ],
     },
     {
       id: 'rewards',
-      label: 'Rewards & Rebates',
+      label: { en: 'Rewards & Rebates', ru: 'Rewards & Rebates' },
       metrics: [
         metric('liquidity_rewards_today_usd', {
-          label: 'Liquidity Rewards: Today',
+          label: { en: 'Liquidity Rewards: Today', ru: 'Liquidity Rewards: Today' },
           color: MetricColor.Teal700,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'Главный сигнал гипотезы POC — сколько $ Liquidity Rewards Polymarket начислил за сегодня (UTC), читается напрямую из /rewards/user/total. Обычно $0 до вечернего сеттлмента — важна не величина, а то, что поллинг стабильно идёт без rewards_poll_failed.',
+          description: {
+            en: 'Главный сигнал гипотезы POC — сколько $ Liquidity Rewards Polymarket начислил за сегодня (UTC), читается напрямую из /rewards/user/total. Обычно $0 до вечернего сеттлмента — важна не величина, а то, что поллинг стабильно идёт без rewards_poll_failed.',
+            ru: 'Главный сигнал гипотезы POC — сколько $ Liquidity Rewards Polymarket начислил за сегодня (UTC), читается напрямую из /rewards/user/total. Обычно $0 до вечернего сеттлмента — важна не величина, а то, что поллинг стабильно идёт без rewards_poll_failed.',
+          },
         }),
         metric('liquidity_rewards_yesterday_usd', {
-          label: 'Liquidity Rewards: Yesterday',
+          label: { en: 'Liquidity Rewards: Yesterday', ru: 'Liquidity Rewards: Yesterday' },
           color: MetricColor.Teal700,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'То же самое за вчера (UTC) — надёжный, уже settled ориентир, пока сегодняшняя цифра ещё копится.',
+          description: {
+            en: 'То же самое за вчера (UTC) — надёжный, уже settled ориентир, пока сегодняшняя цифра ещё копится.',
+            ru: 'То же самое за вчера (UTC) — надёжный, уже settled ориентир, пока сегодняшняя цифра ещё копится.',
+          },
         }),
         metric('maker_rebates_today_usd', {
-          label: 'Maker Rebates: Today',
+          label: { en: 'Maker Rebates: Today', ru: 'Maker Rebates: Today' },
           color: MetricColor.Teal500,
           unit: 'money',
           aggregation: 'last',
-          description:
-            'Второстепенный источник дохода POC — сколько $ Maker Rebates начислено за сегодня (UTC), читается из /rebates/current.',
+          description: {
+            en: 'Второстепенный источник дохода POC — сколько $ Maker Rebates начислено за сегодня (UTC), читается из /rebates/current.',
+            ru: 'Второстепенный источник дохода POC — сколько $ Maker Rebates начислено за сегодня (UTC), читается из /rebates/current.',
+          },
         }),
         metric('maker_rebates_yesterday_usd', {
-          label: 'Maker Rebates: Yesterday',
+          label: { en: 'Maker Rebates: Yesterday', ru: 'Maker Rebates: Yesterday' },
           color: MetricColor.Teal500,
           unit: 'money',
           aggregation: 'last',
-          description: 'То же самое за вчера (UTC).',
+          description: { en: 'То же самое за вчера (UTC).', ru: 'То же самое за вчера (UTC).' },
         }),
         metric('rewards_poll_success_total', {
-          label: 'Rewards Poll Success',
+          label: { en: 'Rewards Poll Success', ru: 'Rewards Poll Success' },
           color: MetricColor.Teal700,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз за минуту опрос rewards/rebates (REWARDS_POLL_INTERVAL) прошёл полностью успешно, все 4 запроса.',
+          description: {
+            en: 'Сколько раз за минуту опрос rewards/rebates (REWARDS_POLL_INTERVAL) прошёл полностью успешно, все 4 запроса.',
+            ru: 'Сколько раз за минуту опрос rewards/rebates (REWARDS_POLL_INTERVAL) прошёл полностью успешно, все 4 запроса.',
+          },
         }),
         metric('rewards_poll_partial_failure_total', {
-          label: 'Rewards Poll Partial Failure',
+          label: { en: 'Rewards Poll Partial Failure', ru: 'Rewards Poll Partial Failure' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз хотя бы один из 4 запросов опроса rewards/rebates закончился ошибкой — предыдущие успешные гейджи в этом случае не перезаписываются.',
+          description: {
+            en: 'Сколько раз хотя бы один из 4 запросов опроса rewards/rebates закончился ошибкой — предыдущие успешные гейджи в этом случае не перезаписываются.',
+            ru: 'Сколько раз хотя бы один из 4 запросов опроса rewards/rebates закончился ошибкой — предыдущие успешные гейджи в этом случае не перезаписываются.',
+          },
         }),
       ],
     },
     {
       id: 'reward-markets',
-      label: 'Reward Markets Scan',
+      label: { en: 'Reward Markets Scan', ru: 'Reward Markets Scan' },
       metrics: [
         metric('reward_markets_scan_success_total', {
-          label: 'Reward Markets Scan Success',
+          label: { en: 'Reward Markets Scan Success', ru: 'Reward Markets Scan Success' },
           color: MetricColor.Cyan700,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз periodic-скан листинга Polymarket Liquidity Rewards (REWARD_MARKETS_RESCAN_INTERVAL, по умолчанию 15 минут) успешно завершился и обновил кэш.',
+          description: {
+            en: 'Сколько раз periodic-скан листинга Polymarket Liquidity Rewards (REWARD_MARKETS_RESCAN_INTERVAL, по умолчанию 15 минут) успешно завершился и обновил кэш.',
+            ru: 'Сколько раз periodic-скан листинга Polymarket Liquidity Rewards (REWARD_MARKETS_RESCAN_INTERVAL, по умолчанию 15 минут) успешно завершился и обновил кэш.',
+          },
         }),
         metric('reward_markets_scan_failed_total', {
-          label: 'Reward Markets Scan Failed',
+          label: { en: 'Reward Markets Scan Failed', ru: 'Reward Markets Scan Failed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз скан листинга упал целиком — кэш в этом случае не обновляется, бот продолжает работать по предыдущему.',
+          description: {
+            en: 'Сколько раз скан листинга упал целиком — кэш в этом случае не обновляется, бот продолжает работать по предыдущему.',
+            ru: 'Сколько раз скан листинга упал целиком — кэш в этом случае не обновляется, бот продолжает работать по предыдущему.',
+          },
         }),
         metric('reward_markets_scan_pool_size', {
-          label: 'Reward Markets Pool Size',
+          label: { en: 'Reward Markets Pool Size', ru: 'Reward Markets Pool Size' },
           color: MetricColor.Cyan700,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько всего строк рынков пришло со всего листинга /rewards/user/markets в последнем скане, до какой-либо фильтрации.',
+          description: {
+            en: 'Сколько всего строк рынков пришло со всего листинга /rewards/user/markets в последнем скане, до какой-либо фильтрации.',
+            ru: 'Сколько всего строк рынков пришло со всего листинга /rewards/user/markets в последнем скане, до какой-либо фильтрации.',
+          },
         }),
         metric('reward_markets_scan_candidates', {
-          label: 'Reward Markets Candidates',
+          label: { en: 'Reward Markets Candidates', ru: 'Reward Markets Candidates' },
           color: MetricColor.Cyan700,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько токенов (YES+NO по каждому рынку) прошли грубые фильтры листинга (программа активна, дневная ставка, конкурентность, широкая ценовая полоса) в последнем скане — ещё до точной проверки по живому стакану.',
+          description: {
+            en: 'Сколько токенов (YES+NO по каждому рынку) прошли грубые фильтры листинга (программа активна, дневная ставка, конкурентность, широкая ценовая полоса) в последнем скане — ещё до точной проверки по живому стакану.',
+            ru: 'Сколько токенов (YES+NO по каждому рынку) прошли грубые фильтры листинга (программа активна, дневная ставка, конкурентность, широкая ценовая полоса) в последнем скане — ещё до точной проверки по живому стакану.',
+          },
         }),
         metric('reward_markets_scan_duration_ms', {
-          label: 'Reward Markets Scan Duration (ms)',
+          label: { en: 'Reward Markets Scan Duration (ms)', ru: 'Reward Markets Scan Duration (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description:
-            'Сколько миллисекунд занял один полный постраничный обход листинга — тяжёлый запрос, обычно десятки секунд на тысячи рынков.',
+          description: {
+            en: 'Сколько миллисекунд занял один полный постраничный обход листинга — тяжёлый запрос, обычно десятки секунд на тысячи рынков.',
+            ru: 'Сколько миллисекунд занял один полный постраничный обход листинга — тяжёлый запрос, обычно десятки секунд на тысячи рынков.',
+          },
         }),
       ],
     },
     {
       id: 'cycle',
-      label: 'Candidates, Worklist and Performance',
+      label: { en: 'Candidates, Worklist and Performance', ru: 'Candidates, Worklist and Performance' },
       metrics: [
         metric('candidates_total', {
-          label: 'Candidates Total',
+          label: { en: 'Candidates Total', ru: 'Candidates Total' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько токенов в последнем завершённом проходе round-robin реально прошли точную проверку по живому стакану (is_candidate=true) — из них и формируются buy-решения.',
+          description: {
+            en: 'Сколько токенов в последнем завершённом проходе round-robin реально прошли точную проверку по живому стакану (is_candidate=true) — из них и формируются buy-решения.',
+            ru: 'Сколько токенов в последнем завершённом проходе round-robin реально прошли точную проверку по живому стакану (is_candidate=true) — из них и формируются buy-решения.',
+          },
         }),
         metric('worklist_size', {
-          label: 'Worklist Size',
+          label: { en: 'Worklist Size', ru: 'Worklist Size' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Общий размер рабочего списка последнего прохода: кандидаты ∪ свои открытые ордера ∪ инвентарь, до фильтра TOKEN_ID_FILTER_SUFFIXES.',
+          description: {
+            en: 'Общий размер рабочего списка последнего прохода: кандидаты ∪ свои открытые ордера ∪ инвентарь, до фильтра TOKEN_ID_FILTER_SUFFIXES.',
+            ru: 'Общий размер рабочего списка последнего прохода: кандидаты ∪ свои открытые ордера ∪ инвентарь, до фильтра TOKEN_ID_FILTER_SUFFIXES.',
+          },
         }),
         metric('filtered_out', {
-          label: 'Filtered Out',
+          label: { en: 'Filtered Out', ru: 'Filtered Out' },
           color: MetricColor.Slate500,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько токенов за минуту отсечено отладочным TOKEN_ID_FILTER_SUFFIXES — используется, чтобы временно погонять бота на узком подмножестве рынков. Ноль — фильтр выключен.',
+          description: {
+            en: 'Сколько токенов за минуту отсечено отладочным TOKEN_ID_FILTER_SUFFIXES — используется, чтобы временно погонять бота на узком подмножестве рынков. Ноль — фильтр выключен.',
+            ru: 'Сколько токенов за минуту отсечено отладочным TOKEN_ID_FILTER_SUFFIXES — используется, чтобы временно погонять бота на узком подмножестве рынков. Ноль — фильтр выключен.',
+          },
         }),
         metric('books_missing', {
-          label: 'Missing Books',
+          label: { en: 'Missing Books', ru: 'Missing Books' },
           color: MetricColor.Cyan600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько токенов в последнем проходе не удалось получить стакан — без него решение по токену не принимается, он пропускается в этом проходе.',
+          description: {
+            en: 'Сколько токенов в последнем проходе не удалось получить стакан — без него решение по токену не принимается, он пропускается в этом проходе.',
+            ru: 'Сколько токенов в последнем проходе не удалось получить стакан — без него решение по токену не принимается, он пропускается в этом проходе.',
+          },
         }),
         metric('reconcile_cycles', {
-          label: 'Reconcile Cycles',
+          label: { en: 'Reconcile Cycles', ru: 'Reconcile Cycles' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько полных проходов round-robin обхода всего worklist бот завершил за минуту (ограничено снизу MIN_CYCLE_INTERVAL).',
+          description: {
+            en: 'Сколько полных проходов round-robin обхода всего worklist бот завершил за минуту (ограничено снизу MIN_CYCLE_INTERVAL).',
+            ru: 'Сколько полных проходов round-robin обхода всего worklist бот завершил за минуту (ограничено снизу MIN_CYCLE_INTERVAL).',
+          },
         }),
         metric('cycle_chunks_total', {
-          label: 'Cycle Chunks',
+          label: { en: 'Cycle Chunks', ru: 'Cycle Chunks' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько REST-чанков (≤BOOKS_CHUNK_SIZE токенов) round-robin обход обработал за минуту.',
+          description: {
+            en: 'Сколько REST-чанков (≤BOOKS_CHUNK_SIZE токенов) round-robin обход обработал за минуту.',
+            ru: 'Сколько REST-чанков (≤BOOKS_CHUNK_SIZE токенов) round-robin обход обработал за минуту.',
+          },
         }),
         metric('cycle_duration_ms', {
-          label: 'Cycle Duration (ms)',
+          label: { en: 'Cycle Duration (ms)', ru: 'Cycle Duration (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description:
-            'Сколько миллисекунд занял один полный проход round-robin обхода всего worklist, от старта до последнего чанка.',
+          description: {
+            en: 'Сколько миллисекунд занял один полный проход round-robin обхода всего worklist, от старта до последнего чанка.',
+            ru: 'Сколько миллисекунд занял один полный проход round-robin обхода всего worklist, от старта до последнего чанка.',
+          },
         }),
         metric('cycle_chunk_size_avg', {
-          label: 'Cycle Chunk Size: Avg',
+          label: { en: 'Cycle Chunk Size: Avg', ru: 'Cycle Chunk Size: Avg' },
           color: MetricColor.Blue600,
           aggregation: 'avg',
           integerValued: true,
-          description: 'Средний размер REST-чанка за минуту — обычно близко к BOOKS_CHUNK_SIZE.',
+          description: {
+            en: 'Средний размер REST-чанка за минуту — обычно близко к BOOKS_CHUNK_SIZE.',
+            ru: 'Средний размер REST-чанка за минуту — обычно близко к BOOKS_CHUNK_SIZE.',
+          },
         }),
         metric('cycle_chunk_size_max', {
-          label: 'Cycle Chunk Size: Max',
+          label: { en: 'Cycle Chunk Size: Max', ru: 'Cycle Chunk Size: Max' },
           color: MetricColor.Blue400,
           aggregation: 'max',
           integerValued: true,
-          description: 'Самый большой REST-чанк за минуту.',
+          description: { en: 'Самый большой REST-чанк за минуту.', ru: 'Самый большой REST-чанк за минуту.' },
         }),
         metric('cycle_chunk_ms_avg', {
-          label: 'Cycle Chunk Duration: Avg (ms)',
+          label: { en: 'Cycle Chunk Duration: Avg (ms)', ru: 'Cycle Chunk Duration: Avg (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description: 'Средняя длительность обработки одного чанка за минуту (стаканы + принятие решений).',
+          description: {
+            en: 'Средняя длительность обработки одного чанка за минуту (стаканы + принятие решений).',
+            ru: 'Средняя длительность обработки одного чанка за минуту (стаканы + принятие решений).',
+          },
         }),
         metric('cycle_chunk_ms_max', {
-          label: 'Cycle Chunk Duration: Max (ms)',
+          label: { en: 'Cycle Chunk Duration: Max (ms)', ru: 'Cycle Chunk Duration: Max (ms)' },
           color: MetricColor.Violet400,
           aggregation: 'max',
           unit: 'durationMs',
-          description: 'Самая долгая обработка одного чанка за минуту.',
+          description: {
+            en: 'Самая долгая обработка одного чанка за минуту.',
+            ru: 'Самая долгая обработка одного чанка за минуту.',
+          },
         }),
         metric('cycle_chunk_books_ms_avg', {
-          label: 'Cycle Chunk Books: Avg (ms)',
+          label: { en: 'Cycle Chunk Books: Avg (ms)', ru: 'Cycle Chunk Books: Avg (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description: 'Из cycle_chunk_ms_avg — сколько в среднем занял именно REST-запрос /books внутри чанка.',
+          description: {
+            en: 'Из cycle_chunk_ms_avg — сколько в среднем занял именно REST-запрос /books внутри чанка.',
+            ru: 'Из cycle_chunk_ms_avg — сколько в среднем занял именно REST-запрос /books внутри чанка.',
+          },
         }),
         metric('cycle_chunk_books_ms_max', {
-          label: 'Cycle Chunk Books: Max (ms)',
+          label: { en: 'Cycle Chunk Books: Max (ms)', ru: 'Cycle Chunk Books: Max (ms)' },
           color: MetricColor.Violet400,
           aggregation: 'max',
           unit: 'durationMs',
-          description: 'Самый долгий REST-запрос /books внутри одного чанка за минуту.',
+          description: {
+            en: 'Самый долгий REST-запрос /books внутри одного чанка за минуту.',
+            ru: 'Самый долгий REST-запрос /books внутри одного чанка за минуту.',
+          },
         }),
         metric('cycle_chunk_reconcile_ms_avg', {
-          label: 'Cycle Chunk Reconcile: Avg (ms)',
+          label: { en: 'Cycle Chunk Reconcile: Avg (ms)', ru: 'Cycle Chunk Reconcile: Avg (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description:
-            'Из cycle_chunk_ms_avg — сколько в среднем заняло принятие и исполнение решений по чанку (без загрузки стаканов).',
+          description: {
+            en: 'Из cycle_chunk_ms_avg — сколько в среднем заняло принятие и исполнение решений по чанку (без загрузки стаканов).',
+            ru: 'Из cycle_chunk_ms_avg — сколько в среднем заняло принятие и исполнение решений по чанку (без загрузки стаканов).',
+          },
         }),
         metric('cycle_chunk_reconcile_ms_max', {
-          label: 'Cycle Chunk Reconcile: Max (ms)',
+          label: { en: 'Cycle Chunk Reconcile: Max (ms)', ru: 'Cycle Chunk Reconcile: Max (ms)' },
           color: MetricColor.Violet400,
           aggregation: 'max',
           unit: 'durationMs',
-          description: 'Самое долгое исполнение решений по одному чанку за минуту.',
+          description: {
+            en: 'Самое долгое исполнение решений по одному чанку за минуту.',
+            ru: 'Самое долгое исполнение решений по одному чанку за минуту.',
+          },
         }),
       ],
     },
     {
       id: 'dust-sweep',
-      label: 'Dust Sweep',
+      label: { en: 'Dust Sweep', ru: 'Dust Sweep' },
       metrics: [
         metric('dust_sweep_batches_total', {
-          label: 'Dust Sweep Batches',
+          label: { en: 'Dust Sweep Batches', ru: 'Dust Sweep Batches' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз за час прошёл dust-sweep проход, у которого нашлись реальные кандидаты на ликвидацию мусорного остатка.',
+          description: {
+            en: 'Сколько раз за час прошёл dust-sweep проход, у которого нашлись реальные кандидаты на ликвидацию мусорного остатка.',
+            ru: 'Сколько раз за час прошёл dust-sweep проход, у которого нашлись реальные кандидаты на ликвидацию мусорного остатка.',
+          },
         }),
         metric('dust_sweep_size', {
-          label: 'Dust Sweep Size',
+          label: { en: 'Dust Sweep Size', ru: 'Dust Sweep Size' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько токенов было в последнем dust-sweep проходе.',
+          description: {
+            en: 'Сколько токенов было в последнем dust-sweep проходе.',
+            ru: 'Сколько токенов было в последнем dust-sweep проходе.',
+          },
         }),
         metric('dust_sweep_ms', {
-          label: 'Dust Sweep Duration (ms)',
+          label: { en: 'Dust Sweep Duration (ms)', ru: 'Dust Sweep Duration (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description: 'Сколько миллисекунд занял один часовой проход dust-sweep (DUST_SWEEP_INTERVAL).',
+          description: {
+            en: 'Сколько миллисекунд занял один часовой проход dust-sweep (DUST_SWEEP_INTERVAL).',
+            ru: 'Сколько миллисекунд занял один часовой проход dust-sweep (DUST_SWEEP_INTERVAL).',
+          },
         }),
       ],
     },
     {
       id: 'redeem',
-      label: 'Redeem',
+      label: { en: 'Redeem', ru: 'Redeem' },
       metrics: [
         metric('redeem_sweep_redeemed_total', {
-          label: 'Redeem: Redeemed',
+          label: { en: 'Redeem: Redeemed', ru: 'Redeem: Redeemed' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько разрешившихся (resolved) позиций бот успешно закрыл через Relayer за период (REDEEM_INTERVAL).',
+          description: {
+            en: 'Сколько разрешившихся (resolved) позиций бот успешно закрыл через Relayer за период (REDEEM_INTERVAL).',
+            ru: 'Сколько разрешившихся (resolved) позиций бот успешно закрыл через Relayer за период (REDEEM_INTERVAL).',
+          },
         }),
         metric('redeem_sweep_failed_total', {
-          label: 'Redeem: Failed',
+          label: { en: 'Redeem: Failed', ru: 'Redeem: Failed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько попыток закрыть разрешившуюся позицию закончились ошибкой Relayer.',
+          description: {
+            en: 'Сколько попыток закрыть разрешившуюся позицию закончились ошибкой Relayer.',
+            ru: 'Сколько попыток закрыть разрешившуюся позицию закончились ошибкой Relayer.',
+          },
         }),
         metric('redeem_sweep_fetch_failed_total', {
-          label: 'Redeem: Fetch Failed',
+          label: { en: 'Redeem: Fetch Failed', ru: 'Redeem: Fetch Failed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз не удалось даже загрузить список разрешимых позиций — до попытки редима.',
+          description: {
+            en: 'Сколько раз не удалось даже загрузить список разрешимых позиций — до попытки редима.',
+            ru: 'Сколько раз не удалось даже загрузить список разрешимых позиций — до попытки редима.',
+          },
         }),
         metric('redeem_sweep_realized_pnl_total', {
-          label: 'Redeem: Realized PnL',
+          label: { en: 'Redeem: Realized PnL', ru: 'Redeem: Realized PnL' },
           color: MetricColor.Green600,
           unit: 'money',
           aggregation: 'sum',
-          description: 'Суммарный реализованный PnL (USD) по редимнутым за период позициям — может быть отрицательным.',
+          description: {
+            en: 'Суммарный реализованный PnL (USD) по редимнутым за период позициям — может быть отрицательным.',
+            ru: 'Суммарный реализованный PnL (USD) по редимнутым за период позициям — может быть отрицательным.',
+          },
         }),
         metric('redeem_sweep_redeemable_found', {
-          label: 'Redeem: Redeemable Found',
+          label: { en: 'Redeem: Redeemable Found', ru: 'Redeem: Redeemable Found' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько разрешимых позиций найдено в последнем redeem-проходе.',
+          description: {
+            en: 'Сколько разрешимых позиций найдено в последнем redeem-проходе.',
+            ru: 'Сколько разрешимых позиций найдено в последнем redeem-проходе.',
+          },
         }),
         metric('redeem_sweep_ms', {
-          label: 'Redeem Sweep Duration (ms)',
+          label: { en: 'Redeem Sweep Duration (ms)', ru: 'Redeem Sweep Duration (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description: 'Сколько миллисекунд занял один redeem-проход.',
+          description: {
+            en: 'Сколько миллисекунд занял один redeem-проход.',
+            ru: 'Сколько миллисекунд занял один redeem-проход.',
+          },
         }),
       ],
     },
     {
       id: 'account-state',
-      label: 'Account State',
+      label: { en: 'Account State', ru: 'Account State' },
       metrics: [
         metric('account_state_refresh_total', {
-          label: 'Account State Refreshes',
+          label: { en: 'Account State Refreshes', ru: 'Account State Refreshes' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз account-state (баланс/позиции) был успешно обновлён с биржи — по сделке, реконнекту WS, старту или часовому потолку.',
+          description: {
+            en: 'Сколько раз account-state (баланс/позиции) был успешно обновлён с биржи — по сделке, реконнекту WS, старту или часовому потолку.',
+            ru: 'Сколько раз account-state (баланс/позиции) был успешно обновлён с биржи — по сделке, реконнекту WS, старту или часовому потолку.',
+          },
         }),
         metric('account_state_refresh_ms', {
-          label: 'Account State Refresh Duration (ms)',
+          label: { en: 'Account State Refresh Duration (ms)', ru: 'Account State Refresh Duration (ms)' },
           color: MetricColor.Violet600,
           aggregation: 'avg',
           unit: 'durationMs',
-          description: 'Сколько миллисекунд заняло одно обновление account-state.',
+          description: {
+            en: 'Сколько миллисекунд заняло одно обновление account-state.',
+            ru: 'Сколько миллисекунд заняло одно обновление account-state.',
+          },
         }),
         metric('account_state_pending_confirmation_total', {
-          label: 'Account State Pending Confirmation',
+          label: { en: 'Account State Pending Confirmation', ru: 'Account State Pending Confirmation' },
           color: MetricColor.Amber600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько раз токен поставлен на паузу из-за неподтверждённого исхода cancel/replace/place — реальное состояние заявки неизвестно до следующего полного обновления account-state.',
+          description: {
+            en: 'Сколько раз токен поставлен на паузу из-за неподтверждённого исхода cancel/replace/place — реальное состояние заявки неизвестно до следующего полного обновления account-state.',
+            ru: 'Сколько раз токен поставлен на паузу из-за неподтверждённого исхода cancel/replace/place — реальное состояние заявки неизвестно до следующего полного обновления account-state.',
+          },
         }),
       ],
     },
     {
       id: 'orders',
-      label: 'Orders and Trades',
+      label: { en: 'Orders and Trades', ru: 'Orders and Trades' },
       metrics: [
         metric('orders_total', {
-          label: 'Open Orders',
+          label: { en: 'Open Orders', ru: 'Open Orders' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько ордеров сейчас реально стоит на бирже, по данным биржи.',
+          description: {
+            en: 'Сколько ордеров сейчас реально стоит на бирже, по данным биржи.',
+            ru: 'Сколько ордеров сейчас реально стоит на бирже, по данным биржи.',
+          },
         }),
         metric('orders_buy', {
-          label: 'Buy Orders',
+          label: { en: 'Buy Orders', ru: 'Buy Orders' },
           color: MetricColor.Blue600,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько заявок на покупку сейчас открыто.',
+          description: {
+            en: 'Сколько заявок на покупку сейчас открыто.',
+            ru: 'Сколько заявок на покупку сейчас открыто.',
+          },
         }),
         metric('orders_sell', {
-          label: 'Sell Orders',
+          label: { en: 'Sell Orders', ru: 'Sell Orders' },
           color: MetricColor.Blue600,
           aggregation: 'max',
           integerValued: true,
-          description:
-            'Сколько заявок на продажу открыто. На минутном графике — текущее значение, на 5-минутных карточках, часовом и дневном — максимум за период.',
+          description: {
+            en: 'Сколько заявок на продажу открыто. На минутном графике — текущее значение, на 5-минутных карточках, часовом и дневном — максимум за период.',
+            ru: 'Сколько заявок на продажу открыто. На минутном графике — текущее значение, на 5-минутных карточках, часовом и дневном — максимум за период.',
+          },
         }),
         metric('orders_buy_shares', {
-          label: 'Buy Orders: Shares',
+          label: { en: 'Buy Orders: Shares', ru: 'Buy Orders: Shares' },
           color: MetricColor.Blue600,
           aggregation: 'last',
-          description: 'Суммарный объём в контрактах по всем открытым заявкам на покупку.',
+          description: {
+            en: 'Суммарный объём в контрактах по всем открытым заявкам на покупку.',
+            ru: 'Суммарный объём в контрактах по всем открытым заявкам на покупку.',
+          },
         }),
         metric('orders_sell_shares', {
-          label: 'Sell Orders: Shares',
+          label: { en: 'Sell Orders: Shares', ru: 'Sell Orders: Shares' },
           color: MetricColor.Blue600,
           aggregation: 'last',
-          description: 'Суммарный объём в контрактах по всем открытым заявкам на продажу.',
+          description: {
+            en: 'Суммарный объём в контрактах по всем открытым заявкам на продажу.',
+            ru: 'Суммарный объём в контрактах по всем открытым заявкам на продажу.',
+          },
         }),
         metric('orders_buy_unique', {
-          label: 'Buy Orders: Unique Markets',
+          label: { en: 'Buy Orders: Unique Markets', ru: 'Buy Orders: Unique Markets' },
           color: MetricColor.Blue400,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько разных рынков покрыто хотя бы одной заявкой на покупку.',
+          description: {
+            en: 'Сколько разных рынков покрыто хотя бы одной заявкой на покупку.',
+            ru: 'Сколько разных рынков покрыто хотя бы одной заявкой на покупку.',
+          },
         }),
         metric('orders_sell_unique', {
-          label: 'Sell Orders: Unique Markets',
+          label: { en: 'Sell Orders: Unique Markets', ru: 'Sell Orders: Unique Markets' },
           color: MetricColor.Blue400,
           aggregation: 'last',
           integerValued: true,
-          description: 'Сколько разных рынков покрыто хотя бы одной заявкой на продажу.',
+          description: {
+            en: 'Сколько разных рынков покрыто хотя бы одной заявкой на продажу.',
+            ru: 'Сколько разных рынков покрыто хотя бы одной заявкой на продажу.',
+          },
         }),
         metric('orders_buy_duplicates', {
-          label: 'Buy Orders: Duplicates',
+          label: { en: 'Buy Orders: Duplicates', ru: 'Buy Orders: Duplicates' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько лишних заявок на покупку сверх одной на рынок стоит сейчас (см. duplicate_orders_canceled).',
+          description: {
+            en: 'Сколько лишних заявок на покупку сверх одной на рынок стоит сейчас (см. duplicate_orders_canceled).',
+            ru: 'Сколько лишних заявок на покупку сверх одной на рынок стоит сейчас (см. duplicate_orders_canceled).',
+          },
         }),
         metric('orders_sell_duplicates', {
-          label: 'Sell Orders: Duplicates',
+          label: { en: 'Sell Orders: Duplicates', ru: 'Sell Orders: Duplicates' },
           color: MetricColor.Amber600,
           aggregation: 'last',
           integerValued: true,
-          description: 'То же самое для заявок на продажу.',
+          description: { en: 'То же самое для заявок на продажу.', ru: 'То же самое для заявок на продажу.' },
         }),
         metric('duplicate_orders_canceled', {
-          label: 'Duplicate Orders Canceled',
+          label: { en: 'Duplicate Orders Canceled', ru: 'Duplicate Orders Canceled' },
           color: MetricColor.Amber600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько дублирующих ордеров бот сам обнаружил и успешно отменил за минуту.',
+          description: {
+            en: 'Сколько дублирующих ордеров бот сам обнаружил и успешно отменил за минуту.',
+            ru: 'Сколько дублирующих ордеров бот сам обнаружил и успешно отменил за минуту.',
+          },
         }),
         metric('duplicate_orders_not_confirmed', {
-          label: 'Duplicate Orders Cancel Not Confirmed',
+          label: { en: 'Duplicate Orders Cancel Not Confirmed', ru: 'Duplicate Orders Cancel Not Confirmed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько попыток отменить дубль биржа не подтвердила. Токен временно приостанавливается до следующего account-state refresh.',
+          description: {
+            en: 'Сколько попыток отменить дубль биржа не подтвердила. Токен временно приостанавливается до следующего account-state refresh.',
+            ru: 'Сколько попыток отменить дубль биржа не подтвердила. Токен временно приостанавливается до следующего account-state refresh.',
+          },
         }),
         metric('duplicate_orders_cancel_failed', {
-          label: 'Duplicate Orders Cancel Failed',
+          label: { en: 'Duplicate Orders Cancel Failed', ru: 'Duplicate Orders Cancel Failed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько попыток отменить дубль закончились ошибкой биржи.',
+          description: {
+            en: 'Сколько попыток отменить дубль закончились ошибкой биржи.',
+            ru: 'Сколько попыток отменить дубль закончились ошибкой биржи.',
+          },
         }),
         metric('blacklisted_entries', {
-          label: 'Blacklisted Entries',
+          label: { en: 'Blacklisted Entries', ru: 'Blacklisted Entries' },
           color: MetricColor.Orange600,
           aggregation: 'last',
           integerValued: true,
-          description:
-            'Сколько рынков сейчас в чёрном списке на покупку — биржа несколько раз подряд отказала (tick_size_violation/invalid_token_id).',
+          description: {
+            en: 'Сколько рынков сейчас в чёрном списке на покупку — биржа несколько раз подряд отказала (tick_size_violation/invalid_token_id).',
+            ru: 'Сколько рынков сейчас в чёрном списке на покупку — биржа несколько раз подряд отказала (tick_size_violation/invalid_token_id).',
+          },
         }),
         metric('trade_post', {
-          label: 'Post Actions',
+          label: { en: 'Post Actions', ru: 'Post Actions' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько заявок бот реально успешно выставил на биржу за минуту (новых и после переустановки).',
+          description: {
+            en: 'Сколько заявок бот реально успешно выставил на биржу за минуту (новых и после переустановки).',
+            ru: 'Сколько заявок бот реально успешно выставил на биржу за минуту (новых и после переустановки).',
+          },
         }),
         metric('trade_cancel', {
-          label: 'Cancel Actions',
+          label: { en: 'Cancel Actions', ru: 'Cancel Actions' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько заявок бот реально успешно отменил на бирже за минуту.',
+          description: {
+            en: 'Сколько заявок бот реально успешно отменил на бирже за минуту.',
+            ru: 'Сколько заявок бот реально успешно отменил на бирже за минуту.',
+          },
         }),
         metric('order_events_total', {
-          label: 'Order Events',
+          label: { en: 'Order Events', ru: 'Order Events' },
           color: MetricColor.Cyan700,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько событий по своим ордерам пришло с приватного WS-канала за минуту.',
+          description: {
+            en: 'Сколько событий по своим ордерам пришло с приватного WS-канала за минуту.',
+            ru: 'Сколько событий по своим ордерам пришло с приватного WS-канала за минуту.',
+          },
         }),
         metric('order_events_applied', {
-          label: 'Order Events: Applied',
+          label: { en: 'Order Events: Applied', ru: 'Order Events: Applied' },
           color: MetricColor.Cyan700,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько WS-событий по ордерам успешно применено к локальному кэшу.',
+          description: {
+            en: 'Сколько WS-событий по ордерам успешно применено к локальному кэшу.',
+            ru: 'Сколько WS-событий по ордерам успешно применено к локальному кэшу.',
+          },
         }),
         metric('order_events_removed', {
-          label: 'Order Events: Removed',
+          label: { en: 'Order Events: Removed', ru: 'Order Events: Removed' },
           color: MetricColor.Cyan700,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько ордеров удалено из локального кэша по терминальному WS-событию.',
+          description: {
+            en: 'Сколько ордеров удалено из локального кэша по терминальному WS-событию.',
+            ru: 'Сколько ордеров удалено из локального кэша по терминальному WS-событию.',
+          },
         }),
         metric('order_events_unknown_status', {
-          label: 'Order Events: Unknown Status',
+          label: { en: 'Order Events: Unknown Status', ru: 'Order Events: Unknown Status' },
           color: MetricColor.Amber600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько WS-событий пришло с незнакомым статусом ордера — не должно появляться в здоровом прогоне.',
+          description: {
+            en: 'Сколько WS-событий пришло с незнакомым статусом ордера — не должно появляться в здоровом прогоне.',
+            ru: 'Сколько WS-событий пришло с незнакомым статусом ордера — не должно появляться в здоровом прогоне.',
+          },
         }),
         metric('order_events_parse_failed', {
-          label: 'Order Events: Parse Failed',
+          label: { en: 'Order Events: Parse Failed', ru: 'Order Events: Parse Failed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько WS-сообщений о событии ордера не удалось распарсить.',
+          description: {
+            en: 'Сколько WS-сообщений о событии ордера не удалось распарсить.',
+            ru: 'Сколько WS-сообщений о событии ордера не удалось распарсить.',
+          },
         }),
         metric('ws_user_connected_total', {
-          label: 'User WS Connected',
+          label: { en: 'User WS Connected', ru: 'User WS Connected' },
           color: MetricColor.Cyan700,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз приватный user-канал успешно подключился за минуту (включая переподключения).',
+          description: {
+            en: 'Сколько раз приватный user-канал успешно подключился за минуту (включая переподключения).',
+            ru: 'Сколько раз приватный user-канал успешно подключился за минуту (включая переподключения).',
+          },
         }),
         metric('ws_user_dropped_total', {
-          label: 'User WS Dropped',
+          label: { en: 'User WS Dropped', ru: 'User WS Dropped' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз приватный user-канал оборвался за минуту.',
+          description: {
+            en: 'Сколько раз приватный user-канал оборвался за минуту.',
+            ru: 'Сколько раз приватный user-канал оборвался за минуту.',
+          },
         }),
         metric('ws_user_terminal_trade_total', {
-          label: 'User WS Terminal Trades',
+          label: { en: 'User WS Terminal Trades', ru: 'User WS Terminal Trades' },
           color: MetricColor.Blue600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько терминальных событий сделки (CONFIRMED/FAILED) прислал приватный канал — именно они триггерят обновление account-state.',
+          description: {
+            en: 'Сколько терминальных событий сделки (CONFIRMED/FAILED) прислал приватный канал — именно они триггерят обновление account-state.',
+            ru: 'Сколько терминальных событий сделки (CONFIRMED/FAILED) прислал приватный канал — именно они триггерят обновление account-state.',
+          },
         }),
         metric('buy_place_confirmed', {
-          label: 'Buy: Place Confirmed',
+          label: { en: 'Buy: Place Confirmed', ru: 'Buy: Place Confirmed' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько buy-заявок биржа подтвердила размещёнными за минуту.',
+          description: {
+            en: 'Сколько buy-заявок биржа подтвердила размещёнными за минуту.',
+            ru: 'Сколько buy-заявок биржа подтвердила размещёнными за минуту.',
+          },
         }),
         metric('sell_place_confirmed', {
-          label: 'Sell: Place Confirmed',
+          label: { en: 'Sell: Place Confirmed', ru: 'Sell: Place Confirmed' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько sell-заявок биржа подтвердила размещёнными за минуту.',
+          description: {
+            en: 'Сколько sell-заявок биржа подтвердила размещёнными за минуту.',
+            ru: 'Сколько sell-заявок биржа подтвердила размещёнными за минуту.',
+          },
         }),
         metric('buy_place_rejected', {
-          label: 'Buy: Place Rejected',
+          label: { en: 'Buy: Place Rejected', ru: 'Buy: Place Rejected' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько buy-заявок биржа отклонила при размещении.',
+          description: {
+            en: 'Сколько buy-заявок биржа отклонила при размещении.',
+            ru: 'Сколько buy-заявок биржа отклонила при размещении.',
+          },
         }),
         metric('sell_place_rejected', {
-          label: 'Sell: Place Rejected',
+          label: { en: 'Sell: Place Rejected', ru: 'Sell: Place Rejected' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько sell-заявок биржа отклонила при размещении.',
+          description: {
+            en: 'Сколько sell-заявок биржа отклонила при размещении.',
+            ru: 'Сколько sell-заявок биржа отклонила при размещении.',
+          },
         }),
         metric('buy_exchange_rejected_insufficient_balance', {
-          label: 'Buy: Rejected — Insufficient Balance',
+          label: { en: 'Buy: Rejected — Insufficient Balance', ru: 'Buy: Rejected — Insufficient Balance' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из buy_place_rejected — сколько именно из-за нехватки свободного баланса на момент размещения.',
+          description: {
+            en: 'Из buy_place_rejected — сколько именно из-за нехватки свободного баланса на момент размещения.',
+            ru: 'Из buy_place_rejected — сколько именно из-за нехватки свободного баланса на момент размещения.',
+          },
         }),
         metric('sell_exchange_rejected_insufficient_balance', {
-          label: 'Sell: Rejected — Insufficient Balance',
+          label: { en: 'Sell: Rejected — Insufficient Balance', ru: 'Sell: Rejected — Insufficient Balance' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из sell_place_rejected — сколько именно из-за нехватки баланса.',
+          description: {
+            en: 'Из sell_place_rejected — сколько именно из-за нехватки баланса.',
+            ru: 'Из sell_place_rejected — сколько именно из-за нехватки баланса.',
+          },
         }),
         metric('buy_place_not_confirmed', {
-          label: 'Buy: Place Not Confirmed',
+          label: { en: 'Buy: Place Not Confirmed', ru: 'Buy: Place Not Confirmed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько попыток разместить buy-заявку биржа не подтвердила (исход неясен) — токен приостанавливается до полного обновления account-state.',
+          description: {
+            en: 'Сколько попыток разместить buy-заявку биржа не подтвердила (исход неясен) — токен приостанавливается до полного обновления account-state.',
+            ru: 'Сколько попыток разместить buy-заявку биржа не подтвердила (исход неясен) — токен приостанавливается до полного обновления account-state.',
+          },
         }),
         metric('sell_place_not_confirmed', {
-          label: 'Sell: Place Not Confirmed',
+          label: { en: 'Sell: Place Not Confirmed', ru: 'Sell: Place Not Confirmed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'То же самое для sell-заявок.',
+          description: { en: 'То же самое для sell-заявок.', ru: 'То же самое для sell-заявок.' },
         }),
         metric('buy_place_blocked_invalid_request', {
-          label: 'Buy: Place Blocked — Invalid Request',
+          label: { en: 'Buy: Place Blocked — Invalid Request', ru: 'Buy: Place Blocked — Invalid Request' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько попыток разместить buy-заявку отклонено ещё до отправки — запрос сам по себе невалиден.',
+          description: {
+            en: 'Сколько попыток разместить buy-заявку отклонено ещё до отправки — запрос сам по себе невалиден.',
+            ru: 'Сколько попыток разместить buy-заявку отклонено ещё до отправки — запрос сам по себе невалиден.',
+          },
         }),
         metric('sell_place_blocked_invalid_request', {
-          label: 'Sell: Place Blocked — Invalid Request',
+          label: { en: 'Sell: Place Blocked — Invalid Request', ru: 'Sell: Place Blocked — Invalid Request' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'То же самое для sell-заявок.',
+          description: { en: 'То же самое для sell-заявок.', ru: 'То же самое для sell-заявок.' },
         }),
         metric('buy_cancel_confirmed', {
-          label: 'Buy: Cancel Confirmed',
+          label: { en: 'Buy: Cancel Confirmed', ru: 'Buy: Cancel Confirmed' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько buy-заявок биржа подтвердила отменёнными.',
+          description: {
+            en: 'Сколько buy-заявок биржа подтвердила отменёнными.',
+            ru: 'Сколько buy-заявок биржа подтвердила отменёнными.',
+          },
         }),
         metric('sell_cancel_confirmed', {
-          label: 'Sell: Cancel Confirmed',
+          label: { en: 'Sell: Cancel Confirmed', ru: 'Sell: Cancel Confirmed' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько sell-заявок биржа подтвердила отменёнными.',
+          description: {
+            en: 'Сколько sell-заявок биржа подтвердила отменёнными.',
+            ru: 'Сколько sell-заявок биржа подтвердила отменёнными.',
+          },
         }),
         metric('buy_cancel_not_confirmed', {
-          label: 'Buy: Cancel Not Confirmed',
+          label: { en: 'Buy: Cancel Not Confirmed', ru: 'Buy: Cancel Not Confirmed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько попыток отменить buy-заявку биржа не подтвердила.',
+          description: {
+            en: 'Сколько попыток отменить buy-заявку биржа не подтвердила.',
+            ru: 'Сколько попыток отменить buy-заявку биржа не подтвердила.',
+          },
         }),
         metric('sell_cancel_not_confirmed', {
-          label: 'Sell: Cancel Not Confirmed',
+          label: { en: 'Sell: Cancel Not Confirmed', ru: 'Sell: Cancel Not Confirmed' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'То же самое для sell-заявок.',
+          description: { en: 'То же самое для sell-заявок.', ru: 'То же самое для sell-заявок.' },
         }),
         metric('buy_cancel_transport_error', {
-          label: 'Buy: Cancel Transport Error',
+          label: { en: 'Buy: Cancel Transport Error', ru: 'Buy: Cancel Transport Error' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько попыток отменить buy-заявку упало на транспортном уровне (сетевая ошибка, не ответ биржи).',
+          description: {
+            en: 'Сколько попыток отменить buy-заявку упало на транспортном уровне (сетевая ошибка, не ответ биржи).',
+            ru: 'Сколько попыток отменить buy-заявку упало на транспортном уровне (сетевая ошибка, не ответ биржи).',
+          },
         }),
         metric('sell_cancel_transport_error', {
-          label: 'Sell: Cancel Transport Error',
+          label: { en: 'Sell: Cancel Transport Error', ru: 'Sell: Cancel Transport Error' },
           color: MetricColor.Red600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'То же самое для sell-заявок.',
+          description: { en: 'То же самое для sell-заявок.', ru: 'То же самое для sell-заявок.' },
         }),
         metric('buy_matched_shares_total', {
-          label: 'Buy: Matched Shares',
+          label: { en: 'Buy: Matched Shares', ru: 'Buy: Matched Shares' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
-          description:
-            'Суммарный объём в контрактах, исполнившийся по buy-заявкам за минуту (по терминальным WS-событиям сделки).',
+          description: {
+            en: 'Суммарный объём в контрактах, исполнившийся по buy-заявкам за минуту (по терминальным WS-событиям сделки).',
+            ru: 'Суммарный объём в контрактах, исполнившийся по buy-заявкам за минуту (по терминальным WS-событиям сделки).',
+          },
         }),
         metric('sell_matched_shares_total', {
-          label: 'Sell: Matched Shares',
+          label: { en: 'Sell: Matched Shares', ru: 'Sell: Matched Shares' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
-          description: 'Суммарный объём в контрактах, исполнившийся по sell-заявкам за минуту.',
+          description: {
+            en: 'Суммарный объём в контрактах, исполнившийся по sell-заявкам за минуту.',
+            ru: 'Суммарный объём в контрактах, исполнившийся по sell-заявкам за минуту.',
+          },
         }),
       ],
     },
     {
       id: 'buy',
-      label: 'Buy Actions',
+      label: { en: 'Buy Actions', ru: 'Buy Actions' },
       metrics: [
         metric('buy_place', {
-          label: 'Buy Place',
+          label: { en: 'Buy Place', ru: 'Buy Place' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз за минуту бот впервые поставил новую buy-заявку там, где её раньше не было.',
+          description: {
+            en: 'Сколько раз за минуту бот впервые поставил новую buy-заявку там, где её раньше не было.',
+            ru: 'Сколько раз за минуту бот впервые поставил новую buy-заявку там, где её раньше не было.',
+          },
         }),
         metric('buy_keep', {
-          label: 'Buy Keep',
+          label: { en: 'Buy Keep', ru: 'Buy Keep' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько уже стоящих buy-заявок бот оставил без изменений за минуту.',
+          description: {
+            en: 'Сколько уже стоящих buy-заявок бот оставил без изменений за минуту.',
+            ru: 'Сколько уже стоящих buy-заявок бот оставил без изменений за минуту.',
+          },
         }),
         metric('buy_replace', {
-          label: 'Buy Replace',
+          label: { en: 'Buy Replace', ru: 'Buy Replace' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько уже стоящих buy-заявок бот переставил за минуту — причина в группе ниже.',
+          description: {
+            en: 'Сколько уже стоящих buy-заявок бот переставил за минуту — причина в группе ниже.',
+            ru: 'Сколько уже стоящих buy-заявок бот переставил за минуту — причина в группе ниже.',
+          },
         }),
         metric('buy_replace_reprice', {
-          label: 'Buy Replace: Reprice',
+          label: { en: 'Buy Replace: Reprice', ru: 'Buy Replace: Reprice' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из buy_replace — переставлено только из-за смены цены reward-aware формулы, размер не менялся.',
+          description: {
+            en: 'Из buy_replace — переставлено только из-за смены цены reward-aware формулы, размер не менялся.',
+            ru: 'Из buy_replace — переставлено только из-за смены цены reward-aware формулы, размер не менялся.',
+          },
         }),
         metric('buy_replace_rung_topup', {
-          label: 'Buy Replace: Rung Topup',
+          label: { en: 'Buy Replace: Rung Topup', ru: 'Buy Replace: Rung Topup' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из buy_replace — переставлено, чтобы добрать размер до целевой доли reward-ступени (target_share/est_share).',
+          description: {
+            en: 'Из buy_replace — переставлено, чтобы добрать размер до целевой доли reward-ступени (target_share/est_share).',
+            ru: 'Из buy_replace — переставлено, чтобы добрать размер до целевой доли reward-ступени (target_share/est_share).',
+          },
         }),
         metric('buy_blocked', {
-          label: 'Buy Blocked',
+          label: { en: 'Buy Blocked', ru: 'Buy Blocked' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз бот хотел поставить/поддержать buy-заявку, но не смог — причина в группе ниже.',
+          description: {
+            en: 'Сколько раз бот хотел поставить/поддержать buy-заявку, но не смог — причина в группе ниже.',
+            ru: 'Сколько раз бот хотел поставить/поддержать buy-заявку, но не смог — причина в группе ниже.',
+          },
         }),
         metric('buy_blocked_trading_halted', {
-          label: 'Buy Blocked: Trading Halted',
+          label: { en: 'Buy Blocked: Trading Halted', ru: 'Buy Blocked: Trading Halted' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из buy_blocked — глобальный стоп-гейт торговли активен.',
+          description: {
+            en: 'Из buy_blocked — глобальный стоп-гейт торговли активен.',
+            ru: 'Из buy_blocked — глобальный стоп-гейт торговли активен.',
+          },
         }),
         metric('buy_blocked_backoff', {
-          label: 'Buy Blocked: Backoff',
+          label: { en: 'Buy Blocked: Backoff', ru: 'Buy Blocked: Backoff' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из buy_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+          description: {
+            en: 'Из buy_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+            ru: 'Из buy_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+          },
         }),
         metric('buy_stop', {
-          label: 'Buy Stop',
+          label: { en: 'Buy Stop', ru: 'Buy Stop' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Сколько buy-заявок бот полностью отменил за минуту, потому что покупать больше не нужно или нельзя.',
+          description: {
+            en: 'Сколько buy-заявок бот полностью отменил за минуту, потому что покупать больше не нужно или нельзя.',
+            ru: 'Сколько buy-заявок бот полностью отменил за минуту, потому что покупать больше не нужно или нельзя.',
+          },
         }),
         metric('buy_stop_not_candidate', {
-          label: 'Buy Stop: Not Candidate',
+          label: { en: 'Buy Stop: Not Candidate', ru: 'Buy Stop: Not Candidate' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из buy_stop — рынок больше не проходит фильтры кандидатуры (price-band/rate/конкурентность/reward-window).',
+          description: {
+            en: 'Из buy_stop — рынок больше не проходит фильтры кандидатуры (price-band/rate/конкурентность/reward-window).',
+            ru: 'Из buy_stop — рынок больше не проходит фильтры кандидатуры (price-band/rate/конкурентность/reward-window).',
+          },
         }),
         metric('buy_stop_position_ceiling_reached', {
-          label: 'Buy Stop: Position Ceiling Reached',
+          label: { en: 'Buy Stop: Position Ceiling Reached', ru: 'Buy Stop: Position Ceiling Reached' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из buy_stop — позиция уже достигла потолка (POSITION_CEILING_MULTIPLIER), докупать дальше не нужно.',
+          description: {
+            en: 'Из buy_stop — позиция уже достигла потолка (POSITION_CEILING_MULTIPLIER), докупать дальше не нужно.',
+            ru: 'Из buy_stop — позиция уже достигла потолка (POSITION_CEILING_MULTIPLIER), докупать дальше не нужно.',
+          },
         }),
         metric('buy_stop_capital_preservation', {
-          label: 'Buy Stop: Capital Preservation',
+          label: { en: 'Buy Stop: Capital Preservation', ru: 'Buy Stop: Capital Preservation' },
           color: MetricColor.Orange600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из buy_stop — массовая отмена из-за cash-floor guard (CASH_PRICE_LADDER): свободного баланса стало слишком мало.',
+          description: {
+            en: 'Из buy_stop — массовая отмена из-за cash-floor guard (CASH_PRICE_LADDER): свободного баланса стало слишком мало.',
+            ru: 'Из buy_stop — массовая отмена из-за cash-floor guard (CASH_PRICE_LADDER): свободного баланса стало слишком мало.',
+          },
         }),
       ],
     },
     {
       id: 'sell',
-      label: 'Sell Actions',
+      label: { en: 'Sell Actions', ru: 'Sell Actions' },
       metrics: [
         metric('sell_place', {
-          label: 'Sell Place',
+          label: { en: 'Sell Place', ru: 'Sell Place' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз за минуту бот впервые поставил sell-заявку по купленной позиции без неё.',
+          description: {
+            en: 'Сколько раз за минуту бот впервые поставил sell-заявку по купленной позиции без неё.',
+            ru: 'Сколько раз за минуту бот впервые поставил sell-заявку по купленной позиции без неё.',
+          },
         }),
         metric('sell_dust_liquidation_attempted_shares', {
-          label: 'Sell: Dust Liquidation Attempted (shares)',
+          label: { en: 'Sell: Dust Liquidation Attempted (shares)', ru: 'Sell: Dust Liquidation Attempted (shares)' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
-          description:
-            'Суммарный объём в контрактах, который бот попытался продать как «пыль» — остаток меньше REWARD_MIN, не покрытый обычной sell-логикой.',
+          description: {
+            en: 'Суммарный объём в контрактах, который бот попытался продать как «пыль» — остаток меньше REWARD_MIN, не покрытый обычной sell-логикой.',
+            ru: 'Суммарный объём в контрактах, который бот попытался продать как «пыль» — остаток меньше REWARD_MIN, не покрытый обычной sell-логикой.',
+          },
         }),
         metric('sell_keep', {
-          label: 'Sell Keep',
+          label: { en: 'Sell Keep', ru: 'Sell Keep' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько уже стоящих sell-заявок бот оставил без изменений за минуту.',
+          description: {
+            en: 'Сколько уже стоящих sell-заявок бот оставил без изменений за минуту.',
+            ru: 'Сколько уже стоящих sell-заявок бот оставил без изменений за минуту.',
+          },
         }),
         metric('sell_replace', {
-          label: 'Sell Replace',
+          label: { en: 'Sell Replace', ru: 'Sell Replace' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько уже стоящих sell-заявок бот переставил за минуту (репрайс по midpoint).',
+          description: {
+            en: 'Сколько уже стоящих sell-заявок бот переставил за минуту (репрайс по midpoint).',
+            ru: 'Сколько уже стоящих sell-заявок бот переставил за минуту (репрайс по midpoint).',
+          },
         }),
         metric('sell_blocked', {
-          label: 'Sell Blocked',
+          label: { en: 'Sell Blocked', ru: 'Sell Blocked' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько раз бот хотел поставить/поддержать sell-заявку, но не смог — причина в группе ниже.',
+          description: {
+            en: 'Сколько раз бот хотел поставить/поддержать sell-заявку, но не смог — причина в группе ниже.',
+            ru: 'Сколько раз бот хотел поставить/поддержать sell-заявку, но не смог — причина в группе ниже.',
+          },
         }),
         metric('sell_blocked_trading_halted', {
-          label: 'Sell Blocked: Trading Halted',
+          label: { en: 'Sell Blocked: Trading Halted', ru: 'Sell Blocked: Trading Halted' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из sell_blocked — глобальный стоп-гейт торговли активен.',
+          description: {
+            en: 'Из sell_blocked — глобальный стоп-гейт торговли активен.',
+            ru: 'Из sell_blocked — глобальный стоп-гейт торговли активен.',
+          },
         }),
         metric('sell_blocked_backoff', {
-          label: 'Sell Blocked: Backoff',
+          label: { en: 'Sell Blocked: Backoff', ru: 'Sell Blocked: Backoff' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из sell_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+          description: {
+            en: 'Из sell_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+            ru: 'Из sell_blocked — рынок сейчас под backoff после недавней серии ошибок.',
+          },
         }),
         metric('sell_stop', {
-          label: 'Sell Stop',
+          label: { en: 'Sell Stop', ru: 'Sell Stop' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Сколько sell-заявок бот полностью отменил за минуту без переустановки — причина в группе ниже.',
+          description: {
+            en: 'Сколько sell-заявок бот полностью отменил за минуту без переустановки — причина в группе ниже.',
+            ru: 'Сколько sell-заявок бот полностью отменил за минуту без переустановки — причина в группе ниже.',
+          },
         }),
         metric('sell_stop_no_inventory', {
-          label: 'Sell Stop: No Inventory',
+          label: { en: 'Sell Stop: No Inventory', ru: 'Sell Stop: No Inventory' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из sell_stop — продавать больше нечего, позиция уже распродана.',
+          description: {
+            en: 'Из sell_stop — продавать больше нечего, позиция уже распродана.',
+            ru: 'Из sell_stop — продавать больше нечего, позиция уже распродана.',
+          },
         }),
         metric('sell_stop_below_reward_min_waiting', {
-          label: 'Sell Stop: Below Reward Min (Waiting)',
+          label: { en: 'Sell Stop: Below Reward Min (Waiting)', ru: 'Sell Stop: Below Reward Min (Waiting)' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из sell_stop — остаток позиции меньше REWARD_MIN, но рынок ещё в reward-окне, бот ждёт возможности собрать в один лот вместо мгновенной ликвидации.',
+          description: {
+            en: 'Из sell_stop — остаток позиции меньше REWARD_MIN, но рынок ещё в reward-окне, бот ждёт возможности собрать в один лот вместо мгновенной ликвидации.',
+            ru: 'Из sell_stop — остаток позиции меньше REWARD_MIN, но рынок ещё в reward-окне, бот ждёт возможности собрать в один лот вместо мгновенной ликвидации.',
+          },
         }),
         metric('sell_stop_below_reward_min_no_candidate', {
-          label: 'Sell Stop: Below Reward Min (No Candidate)',
+          label: { en: 'Sell Stop: Below Reward Min (No Candidate)', ru: 'Sell Stop: Below Reward Min (No Candidate)' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description:
-            'Из sell_stop — остаток меньше REWARD_MIN и рынок больше не в reward-окне — ждать нет смысла, уйдёт через dust-sweep.',
+          description: {
+            en: 'Из sell_stop — остаток меньше REWARD_MIN и рынок больше не в reward-окне — ждать нет смысла, уйдёт через dust-sweep.',
+            ru: 'Из sell_stop — остаток меньше REWARD_MIN и рынок больше не в reward-окне — ждать нет смысла, уйдёт через dust-sweep.',
+          },
         }),
         metric('sell_stop_no_book', {
-          label: 'Sell Stop: No Book',
+          label: { en: 'Sell Stop: No Book', ru: 'Sell Stop: No Book' },
           color: MetricColor.Pink600,
           aggregation: 'sum',
           integerValued: true,
-          description: 'Из sell_stop — нет доступного стакана для расчёта безопасной цены продажи.',
+          description: {
+            en: 'Из sell_stop — нет доступного стакана для расчёта безопасной цены продажи.',
+            ru: 'Из sell_stop — нет доступного стакана для расчёта безопасной цены продажи.',
+          },
         }),
       ],
     },
     {
       id: 'process',
-      label: 'Process (Linux only)',
+      label: { en: 'Process (Linux only)', ru: 'Process (Linux only)' },
       metrics: [
         metric('process_cpu_ratio_avg', {
-          label: 'Process CPU: Avg',
+          label: { en: 'Process CPU: Avg', ru: 'Process CPU: Avg' },
           color: MetricColor.Slate500,
           aggregation: 'avg',
           unit: 'ratio',
-          description:
-            'Средняя загрузка CPU процессом за минуту (0..1). Только на Linux — на macOS/dev-машине не собирается (process_metrics_disabled).',
+          description: {
+            en: 'Средняя загрузка CPU процессом за минуту (0..1). Только на Linux — на macOS/dev-машине не собирается (process_metrics_disabled).',
+            ru: 'Средняя загрузка CPU процессом за минуту (0..1). Только на Linux — на macOS/dev-машине не собирается (process_metrics_disabled).',
+          },
         }),
         metric('process_cpu_ratio_max', {
-          label: 'Process CPU: Max',
+          label: { en: 'Process CPU: Max', ru: 'Process CPU: Max' },
           color: MetricColor.Slate500,
           aggregation: 'max',
           unit: 'ratio',
-          description: 'Пиковая загрузка CPU процессом за минуту.',
+          description: {
+            en: 'Пиковая загрузка CPU процессом за минуту.',
+            ru: 'Пиковая загрузка CPU процессом за минуту.',
+          },
         }),
         metric('process_rss_bytes', {
-          label: 'Process RSS',
+          label: { en: 'Process RSS', ru: 'Process RSS' },
           color: MetricColor.Slate500,
           aggregation: 'avg',
           unit: 'bytes',
-          description: 'Резидентная память процесса (RSS).',
+          description: { en: 'Резидентная память процесса (RSS).', ru: 'Резидентная память процесса (RSS).' },
         }),
         metric('process_goroutines', {
-          label: 'Process Goroutines',
+          label: { en: 'Process Goroutines', ru: 'Process Goroutines' },
           color: MetricColor.Slate500,
           aggregation: 'avg',
           integerValued: true,
-          description: 'Число активных горутин Go-процесса — устойчивый рост может указывать на утечку.',
+          description: {
+            en: 'Число активных горутин Go-процесса — устойчивый рост может указывать на утечку.',
+            ru: 'Число активных горутин Go-процесса — устойчивый рост может указывать на утечку.',
+          },
         }),
       ],
     },

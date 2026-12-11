@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
@@ -27,6 +28,7 @@ export class AccountsList {
   private readonly fxTickers = new Set(['USD', 'EUR']);
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
 
   protected readonly accounts$$ = computed(() => this.moneyService.accounts$$());
   protected readonly activeAccounts$$ = computed(() => this.accounts$$().filter((a) => !a.isArchived));
@@ -196,10 +198,7 @@ export class AccountsList {
   }
 
   private formatAmount(amount: number, currency: Currency | null): string {
-    const formatted = new Intl.NumberFormat('ru-RU', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
+    const formatted = this.i18nService.formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (!currency?.symbol) return formatted;
     const whitespace = currency.whitespace ? ' ' : '';
     if (currency.symbolPosEnum === SymbolPosition.BEFORE) {

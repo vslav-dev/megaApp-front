@@ -2,7 +2,7 @@ import { Component, inject, Signal } from '@angular/core';
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
 import { FoodStatsInsightsService, FoodStatsMilestones } from '@app/services/food/food-stats-insights.service';
-import { formatDateTicks, getRuDeclension } from '@app/shared/utils';
+import { I18nService } from '@app/services/i18n.service';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VCard } from '@ui-kit/components/v-card/v-card';
@@ -16,12 +16,13 @@ import { VCard } from '@ui-kit/components/v-card/v-card';
 export class Milestones {
   private readonly insightsService = inject(FoodStatsInsightsService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
+  private readonly i18nService = inject(I18nService);
 
   protected readonly milestones$$: Signal<FoodStatsMilestones> = this.insightsService.milestones$$;
   protected readonly Icon = IconName;
 
   protected formatDate(dateIso: string): string {
-    return formatDateTicks(dateIso);
+    return this.i18nService.formatIsoDate(dateIso);
   }
 
   protected goToDate(dateIso: string): void {
@@ -29,11 +30,11 @@ export class Milestones {
   }
 
   protected daysLabel(days: number): string {
-    return getRuDeclension(days, 'день', 'дня', 'дней');
+    return this.i18nService.plural(days, this.i18nService.t$$().plurals.day);
   }
 
   protected entriesLabel(count: number): string {
-    return getRuDeclension(count, 'запись', 'записи', 'записей');
+    return this.i18nService.plural(count, this.i18nService.t$$().plurals.entry);
   }
 
   protected deltaColor(deltaKg: number): string {

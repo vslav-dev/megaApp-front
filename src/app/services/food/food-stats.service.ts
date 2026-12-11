@@ -11,7 +11,7 @@ import {
 import { FoodStatsResponse, FoodStatsSummary, FoodStatsTopProduct, Stats, StatsChartData } from '@app/shared/types';
 import { firstValueFrom } from 'rxjs';
 import { foodTodayIso } from '@app/shared/food-day';
-import { formatDateTicks, isoDaysBefore } from '@app/shared/utils';
+import { isoDaysBefore } from '@app/shared/utils';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { BaseFoodService } from './food-base.service';
 import { FoodDiaryService } from './food-diary.service';
@@ -429,8 +429,7 @@ export class FoodStatsService extends BaseFoodService {
       return sliceAggregatedChartData(this.monthlyAggregated$$(), start, end);
     }
 
-    const days = sliceChartData(data, start, end + 1);
-    return { ...days, dates: days.dates.map(formatDateTicks) };
+    return sliceChartData(data, start, end + 1);
   }
 
   private resolveGranularity(daysCount: number): 'day' | 'week' | 'month' {

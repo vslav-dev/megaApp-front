@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { I18nService } from '@app/services/i18n.service';
 import { KeyboardService } from '@app/services/keyboard.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import {
@@ -69,6 +70,7 @@ export class TransactionsList {
 
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
+  private readonly i18nService = inject(I18nService);
   private readonly keyboardService = inject(KeyboardService);
   private readonly telemetry = inject(TelemetryService);
 
@@ -412,10 +414,7 @@ export class TransactionsList {
   }
 
   private formatSharesQuantity(quantity: number): string {
-    return new Intl.NumberFormat('ru-RU', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 8,
-    }).format(quantity);
+    return this.i18nService.formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   }
 
   private getAmountSign(kind: TransactionKind): AmountSign {
@@ -529,7 +528,7 @@ export class TransactionsList {
       options.year = 'numeric';
     }
 
-    return date.toLocaleDateString('en-US', options);
+    return this.i18nService.formatDate(date, options);
   }
 
   private getTodayDateISO(): string {

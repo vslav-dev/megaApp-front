@@ -1,6 +1,6 @@
 import { Service, Signal, computed, inject, signal } from '@angular/core';
 import { SeriesColor, SeriesColorInput, assignSeriesColors } from '@app/shared/categorical-palette';
-import { EXPENSE_SERIES_ORDER, INCOME_SERIES_ORDER, seriesOrderIndex } from '@app/shared/chart-config';
+import { EXPENSE_SERIES_ORDER, INCOME_SERIES_ORDER, SeriesOrder, seriesOrderIndex } from '@app/shared/chart-config';
 import {
   EXPENSE_VIRTUAL_SERIES,
   EXPENSE_VIRTUAL_SERIES_NAMES,
@@ -60,12 +60,12 @@ const SHARE_WINDOW_MONTHS = 12;
 function toSeriesShares(
   totals: ReadonlyMap<number, number>,
   names: ReadonlyMap<number, string>,
-  order: readonly string[],
+  order: SeriesOrder,
 ): SeriesShare[] {
   const positive = [...names].filter(([id]) => (totals.get(id) ?? 0) > 0);
   const grandTotal = positive.reduce((sum, [id]) => sum + totals.get(id)!, 0);
   return positive
-    .sort(([, a], [, b]) => seriesOrderIndex(order, a) - seriesOrderIndex(order, b))
+    .sort(([aId, aName], [bId, bName]) => seriesOrderIndex(order, aId, aName) - seriesOrderIndex(order, bId, bName))
     .map(([id, name]) => ({ id, name, share: totals.get(id)! / grandTotal }));
 }
 
@@ -541,7 +541,8 @@ export class MoneyComputeService {
     }
     categorySeries.sort(
       (a, b) =>
-        seriesOrderIndex(INCOME_SERIES_ORDER, a.categoryName) - seriesOrderIndex(INCOME_SERIES_ORDER, b.categoryName),
+        seriesOrderIndex(INCOME_SERIES_ORDER, a.categoryId, a.categoryName) -
+        seriesOrderIndex(INCOME_SERIES_ORDER, b.categoryId, b.categoryName),
     );
 
     return { months, categorySeries };

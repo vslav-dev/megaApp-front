@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import {
   MAX_MONEY_CHART_HEIGHT_PX,
   MIN_MONEY_CHART_HEIGHT_PX,
@@ -23,8 +24,8 @@ import {
   ChartColors,
   balanceCategoricalPalette,
   createBalanceChartConfig,
+  createMoneyChartFormat,
   formatMonthYearLabel,
-  tooltipValue,
 } from '@app/shared/chart-config';
 import { BalanceChartAccountSeries, BalanceChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -66,6 +67,8 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly telemetry = inject(TelemetryService);
 
@@ -193,20 +196,9 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createBalanceChartConfig(colors),
+      ...createBalanceChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.crosshairPlugin],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        const value = tooltipValue(ctx);
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + tooltipValue(item), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
@@ -291,7 +283,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     suspensionFilter: 'all' | 'exclude' | 'only',
     colors: ChartColors,
   ): void {
-    const labels = data.dates.map((d) => formatMonthYearLabel(d));
+    const labels = data.dates.map((d) => formatMonthYearLabel(d, this.i18nService));
 
     this.yearBoundaries = [];
     const yearMap = new Map<string, { startIdx: number; endIdx: number }>();

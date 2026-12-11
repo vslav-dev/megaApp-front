@@ -1,3 +1,4 @@
+import { Language } from '@app/shared/i18n/language';
 import { MetricUnit } from '@app/shared/metric-units';
 import { MetricAggregation } from '@app/shared/metrics-aggregation';
 import { DEFAULT_METRIC_COLOR, MetricConfig, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
@@ -102,16 +103,17 @@ function lookupMetric(service: string, name: string): MetricConfig | null {
   return resolveCatalog(service)?.byName.get(name) ?? null;
 }
 
-export function metricLabel(service: string, name: string): string {
-  return lookupMetric(service, name)?.label ?? name;
+export function metricLabel(service: string, name: string, language: Language): string {
+  return lookupMetric(service, name)?.label[language] ?? name;
 }
 
-export function metricDescription(service: string, name: string): string {
+export function metricDescription(service: string, name: string, language: Language): string {
   const config = lookupMetric(service, name);
   if (!config) return UNCATALOGUED_DEFAULTS.description;
-  if (!config.removed) return config.description;
-  const note = config.removedNote ?? 'замены нет';
-  return `${config.description}\n\nМетрика удалена, больше не собирается. ${note}.`;
+  const description = config.description[language];
+  if (!config.removed) return description;
+  const note = config.removedNote?.[language] ?? 'замены нет';
+  return `${description}\n\nМетрика удалена, больше не собирается. ${note}.`;
 }
 
 export function metricAggregation(service: string, name: string): MetricAggregation {

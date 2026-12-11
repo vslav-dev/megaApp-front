@@ -2,6 +2,7 @@ import { Component, computed, inject, Signal } from '@angular/core';
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
 import { FoodStatsInsightsService, FoodStatsStreak } from '@app/services/food/food-stats-insights.service';
+import { I18nService } from '@app/services/i18n.service';
 import { foodTodayIso } from '@app/shared/food-day';
 import {
   FOOD_DAY_BAND_COLOR_VAR,
@@ -10,7 +11,7 @@ import {
   FOOD_DAY_BAND_TEXT_COLOR_VAR,
   FoodDayBand,
 } from '@app/shared/food-day-band';
-import { formatDateTicks, getRuDeclension, parseIsoParts } from '@app/shared/utils';
+import { parseIsoParts } from '@app/shared/utils';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 
 interface CalendarCell {
@@ -37,6 +38,7 @@ export class Streak {
 
   private readonly insightsService = inject(FoodStatsInsightsService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
+  private readonly i18nService = inject(I18nService);
 
   protected readonly streak$$: Signal<FoodStatsStreak> = this.insightsService.streak$$;
 
@@ -58,7 +60,7 @@ export class Streak {
   }
 
   protected daysLabel(days: number): string {
-    return getRuDeclension(days, 'день', 'дня', 'дней');
+    return this.i18nService.plural(days, this.i18nService.t$$().plurals.day);
   }
 
   protected cellColor(band: FoodDayBand): string {
@@ -74,9 +76,10 @@ export class Streak {
   }
 
   protected cellTitle(cell: CalendarCell): string {
-    if (cell.isToday) return `${formatDateTicks(cell.dateIso)} — сегодня`;
-    if (cell.hasNoData) return `${formatDateTicks(cell.dateIso)} — день не заполнен`;
-    return `${formatDateTicks(cell.dateIso)} — ${FOOD_DAY_BAND_LABEL[cell.band!]}`;
+    const date = this.i18nService.formatIsoDate(cell.dateIso);
+    if (cell.isToday) return `${date} — сегодня`;
+    if (cell.hasNoData) return `${date} — день не заполнен`;
+    return `${date} — ${FOOD_DAY_BAND_LABEL[cell.band!]}`;
   }
 
   // Sun=0..Sat=6 -> Mon=0..Sun=6.

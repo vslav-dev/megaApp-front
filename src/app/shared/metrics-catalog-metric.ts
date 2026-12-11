@@ -1,11 +1,16 @@
+import { Language } from '@app/shared/i18n/language';
 import { MetricColor } from '@app/shared/metric-colors';
 import { MetricUnit } from '@app/shared/metric-units';
 import { MetricAggregation } from '@app/shared/metrics-aggregation';
 
+// A catalog text in every interface language. It stays next to the metric it describes instead of
+// going to the dictionaries: the catalog is long, and a description makes sense only beside its metric.
+export type LocalizedText = Readonly<Record<Language, string>>;
+
 export interface MetricConfig {
   name: string;
-  label: string;
-  description: string;
+  label: LocalizedText;
+  description: LocalizedText;
   aggregation: MetricAggregation;
   // Сырые значения метрики всегда целые (счётчики событий/снэпшотов), в отличие от
   // непрерывных величин (ratio/durationMs/money/load average). Единственное место,
@@ -22,12 +27,12 @@ export interface MetricConfig {
   // отдельной синтетической группе Removed вместо своей штатной группы.
   removed: boolean;
   // Свободная подсказка "теперь смотри X" / "замены нет" для тултипа в Removed.
-  removedNote?: string | undefined;
+  removedNote?: LocalizedText | undefined;
 }
 
 export interface MetricsGroupDefinition {
   id: string;
-  label: string;
+  label: LocalizedText;
   metrics: MetricConfig[];
 }
 
@@ -38,8 +43,8 @@ export interface MetricsServiceDefinition {
 
 interface MetricOptions {
   aggregation: MetricAggregation;
-  description: string;
-  label?: string;
+  description: LocalizedText;
+  label?: LocalizedText;
   // Default false — most metrics either aren't averaged at all (max/sum/last keep
   // integer-ness on their own) or are genuinely continuous. Set true only for
   // metrics whose raw samples are always whole numbers.
@@ -47,7 +52,7 @@ interface MetricOptions {
   unit?: MetricUnit;
   color?: MetricColor;
   removed?: boolean;
-  removedNote?: string;
+  removedNote?: LocalizedText;
 }
 
 export const DEFAULT_METRIC_COLOR: MetricColor = MetricColor.Default;
@@ -66,7 +71,7 @@ function inferUnitFromSuffix(name: string): MetricUnit {
 export function metric(name: string, options: MetricOptions): MetricConfig {
   return {
     name,
-    label: options.label ?? name,
+    label: options.label ?? { [Language.En]: name, [Language.Ru]: name },
     description: options.description,
     aggregation: options.aggregation,
     integerValued: options.integerValued ?? false,

@@ -15,7 +15,7 @@ import { AuthService } from '@app/services/auth.service';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { NotificationService } from '@app/services/notification.service';
-import { syncFailureReason } from '@app/services/sync-engine.service';
+import { ApiErrorCode, syncFailureCode } from '@app/services/sync-engine.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { CatalogueEntry, ProductPreviewData, ProductSaveRequest } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -261,7 +261,7 @@ export class CatalogueEntryEditForm implements OnInit {
     } catch (error) {
       console.error('Failed to save product:', error);
 
-      if (syncFailureReason(error)?.includes('already exists')) {
+      if (syncFailureCode(error) === ApiErrorCode.ProductNameTaken) {
         this.error$$.set('Product with this name already exists. Please use a different name.');
       } else {
         this.error$$.set('Failed to save product. Please try again.');
@@ -366,15 +366,15 @@ export class CatalogueEntryEditForm implements OnInit {
       this.foodAddModalService.deletedProduct();
     } catch (error) {
       console.error('Failed to delete product:', error);
-      const reason = syncFailureReason(error);
+      const code = syncFailureCode(error);
 
-      if (reason === 'product is used in diary entries') {
+      if (code === ApiErrorCode.ProductInUse) {
         this.error$$.set('Продукт уже используется в дневнике и не может быть удалён.');
         this.foodAddModalService.selectedProduct$$.set({
           ...product,
           canDelete: false,
         });
-      } else if (reason === 'product not found') {
+      } else if (code === ApiErrorCode.ProductNotFound) {
         this.foodAddModalService.deletedProduct();
       } else {
         this.error$$.set('Не удалось удалить продукт. Попробуйте ещё раз.');

@@ -5,6 +5,7 @@ import { VExpand } from '@ui-kit/components/v-expand/v-expand';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VSlider, VSliderRangeValue } from '@ui-kit/components/v-slider/v-slider';
 import { VToggleItem } from '@ui-kit/components/v-toggle/v-toggle';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyLayoutPrefsService } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
@@ -59,8 +60,8 @@ export class MoneyScreen implements OnInit {
 
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
+  private readonly i18nService = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
-  private readonly sliderMonthFormatter = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
   private readonly screenStartedAt = performance.now();
   private screenReadyRecorded = false;
 
@@ -227,6 +228,6 @@ export class MoneyScreen implements OnInit {
   private formatSliderMonth(ym: string | undefined): string {
     if (!ym) return '';
     const [year, month] = parseIsoParts(ym);
-    return this.sliderMonthFormatter.format(new Date(year, month - 1, 1));
+    return this.i18nService.formatDate(new Date(year, month - 1, 1), { month: 'short', year: 'numeric' });
   }
 }

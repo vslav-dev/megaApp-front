@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DeviceInfoService } from '@app/services/device-info.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MetricCardExpansionService } from '@app/services/metric-card-expansion.service';
 import { MetricsHealthService } from '@app/services/metrics-health.service';
 import { CardLayoutMode, MetricsSettingsService, TooltipMode } from '@app/services/metrics-settings.service';
@@ -247,6 +248,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly compositeServiceKey = COMPOSITE_SERVICE_KEY;
 
   private readonly metricsSettingsService = inject(MetricsSettingsService);
+  private readonly i18nService = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
 
   private readonly now$$ = signal(Date.now());
@@ -558,7 +560,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const live = this.regularCardLive(service, name, aggregation, integerValued);
     return {
       key: metricPointsIndexKey(service, name),
-      label: metricLabel(service, name),
+      label: metricLabel(service, name, this.i18nService.language$$()),
       technicalName: name,
       value: live.value,
       displayValue: live.displayValue,
@@ -566,7 +568,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       granularity: this.selectedGranularity$$,
       color: metricColor(service, name),
       chartMode: live.chartMode,
-      description: metricDescription(service, name),
+      description: metricDescription(service, name, this.i18nService.language$$()),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       isDashboardEnabled: dashboardOrder !== undefined,
@@ -585,7 +587,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const live = this.compositeCardLive(definition, aggregation, integerValued);
     return {
       key: metricPointsIndexKey(COMPOSITE_SERVICE_KEY, definition.id),
-      label: `Σ ${metricLabel(definition.serviceA, definition.metricName)}`,
+      label: `Σ ${metricLabel(definition.serviceA, definition.metricName, this.i18nService.language$$())}`,
       technicalName: definition.metricName,
       value: live.value,
       displayValue: live.displayValue,
@@ -625,7 +627,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const groups = (definition?.groups ?? [])
       .map((group) => ({
         id: group.id,
-        label: group.label,
+        label: group.label[this.i18nService.language$$()],
         cards: group.metrics.filter((config) => !config.removed).map((config) => buildCard(config.name)),
       }))
       .filter((group) => group.cards.length > 0);

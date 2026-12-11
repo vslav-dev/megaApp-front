@@ -1,3 +1,4 @@
+import { DateTimeFormats, formatNumericDate, formatTime } from '@app/shared/i18n/date-time';
 import { aggregateMetricValues, MetricAggregation } from '@app/shared/metrics-aggregation';
 import { MetricWindow } from '@app/shared/metrics-granularity';
 import { MetricGranularity, MetricPoint } from '@app/shared/types';
@@ -51,15 +52,15 @@ export function buildSparseLineSeriesFromPoints(
   return series;
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-export function formatMetricBucketLabel(bucketSeconds: number, granularity: MetricGranularity = 'minute'): string {
+export function formatMetricBucketLabel(
+  bucketSeconds: number,
+  granularity: MetricGranularity,
+  formats: DateTimeFormats,
+): string {
   const date = new Date(bucketSeconds * 1000);
-  const datePart = `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`;
+  const datePart = formatNumericDate(date, formats.date, false);
   if (granularity === 'day') return datePart;
-  const timePart = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  const timePart = formatTime(date, formats.time);
   return granularity === 'hour' ? `${datePart} ${timePart}` : timePart;
 }
 
@@ -68,12 +69,16 @@ export function formatMetricBucketLabel(bucketSeconds: number, granularity: Metr
 // overlap — so the axis only shows the date, same as the day granularity already
 // does. On other granularities, a tick landing exactly on local midnight already
 // tells you the time (00:00), so the date alone is enough there too.
-export function formatMetricTickLabel(bucketSeconds: number, granularity: MetricGranularity = 'minute'): string {
+export function formatMetricTickLabel(
+  bucketSeconds: number,
+  granularity: MetricGranularity,
+  formats: DateTimeFormats,
+): string {
   const date = new Date(bucketSeconds * 1000);
   if (granularity === 'hour' || (date.getHours() === 0 && date.getMinutes() === 0)) {
-    return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`;
+    return formatNumericDate(date, formats.date, false);
   }
-  return formatMetricBucketLabel(bucketSeconds, granularity);
+  return formatMetricBucketLabel(bucketSeconds, granularity, formats);
 }
 
 // Every bucket in [windowStartBucket, windowEndBucket] that lands exactly on an

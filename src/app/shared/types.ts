@@ -1,3 +1,6 @@
+import { DateFormat, TimeFormat } from '@app/shared/i18n/date-time';
+import { LanguageSetting } from '@app/shared/i18n/language';
+
 //                                                                           APP
 
 //                                                                          AUTH
@@ -419,6 +422,9 @@ export interface UserSettings {
   // null = the built-in default tuning.
   chartPaletteLight: PaletteTuning | null;
   chartPaletteDark: PaletteTuning | null;
+  language: LanguageSetting;
+  dateFormat: DateFormat;
+  timeFormat: TimeFormat;
   userName: string;
   isUserAdmin?: boolean; // TODO[068]: Think of a better way to work with admin privileges
 }
@@ -428,6 +434,9 @@ export const KeyOfUserSettings = {
   selectedChapterMoney: 'selectedChapterMoney',
   chartPaletteLight: 'chartPaletteLight',
   chartPaletteDark: 'chartPaletteDark',
+  language: 'language',
+  dateFormat: 'dateFormat',
+  timeFormat: 'timeFormat',
   userName: 'userName',
   isUserAdmin: 'isUserAdmin',
 } as const;

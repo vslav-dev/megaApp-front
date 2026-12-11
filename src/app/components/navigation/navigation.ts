@@ -10,7 +10,7 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
-import { NavigationService } from '@app/services/navigation.service';
+import { MenuButtonId, NavigationService } from '@app/services/navigation.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -27,6 +27,7 @@ export class Navigation {
   protected readonly fader = viewChild.required<ElementRef<HTMLElement>>('fader');
 
   protected readonly Icon = IconName;
+  protected readonly MenuButtonId = MenuButtonId;
 
   protected readonly isMobileMenuOpen$$ = signal(false);
 

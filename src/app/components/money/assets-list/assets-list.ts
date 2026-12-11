@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
@@ -43,6 +44,7 @@ export class AssetsList {
   protected readonly iconButton = ICON_BUTTON;
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
 
   protected readonly assets$$ = computed(() => this.moneyService.assets$$());
   protected readonly assetGroups$$ = computed(() => this.buildAssetGroups());
@@ -241,18 +243,11 @@ export class AssetsList {
   }
 
   protected formatOpenedDate(dateISO: string): string {
-    const date = new Date(dateISO + 'T00:00:00');
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}.${month}.${year}`;
+    return this.i18nService.formatIsoDate(dateISO);
   }
 
   protected formatQuantity(quantity: number): string {
-    return new Intl.NumberFormat('ru-RU', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 8,
-    }).format(quantity);
+    return this.i18nService.formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   }
 
   private buildOpenedPositions(): OpenedPosition[] {

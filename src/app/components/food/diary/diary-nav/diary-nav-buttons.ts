@@ -13,6 +13,7 @@ import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { FitTextOnOverflowDirective } from '@app/shared/directives/fit-text-on-overflow.directive';
 import { foodTodayIso } from '@app/shared/food-day';
 import { dateToIsoNoTimeNoTZ, parseIsoParts } from '@app/shared/utils';
@@ -28,6 +29,7 @@ import { AccordionGroupService } from '@ui-kit/services/accordion-group.service'
 })
 export class DiaryNavButtons {
   private readonly accordionGroupService = inject(AccordionGroupService);
+  private readonly i18nService = inject(I18nService);
 
   protected readonly dateInputElem = viewChild<ElementRef<HTMLInputElement>>('dateInputElem');
 
@@ -81,13 +83,13 @@ export class DiaryNavButtons {
 
   protected formatWeekday(dateIso: string, weekdayStyle: 'long' | 'short'): string {
     const date = new Date(dateIso);
-    const result = date.toLocaleDateString('ru-RU', { weekday: weekdayStyle });
+    const result = this.i18nService.formatDate(date, { weekday: weekdayStyle });
     return result.charAt(0).toUpperCase() + result.slice(1);
   }
 
   protected formatDayMonth(dateIso: string): string {
     const date = new Date(dateIso);
-    const result = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    const result = this.i18nService.formatDate(date, { day: 'numeric', month: 'long' });
 
     const year = dateIso.slice(0, 4);
     const currentYear = foodTodayIso().slice(0, 4);

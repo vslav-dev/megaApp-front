@@ -5,8 +5,8 @@
 
       <!-- main menu buttons -->
       <div class="flex flex-col gap-2">
-        @for (button of visibleButtons$$(); track button.label) {
-          @if (button.label !== "DarkThemeSwitch" && button.label !== "Настройки") {
+        @for (button of visibleButtons$$(); track button.id) {
+          @if (button.id !== MenuButtonId.Settings) {
             <v-button class="menu-item"
                       [surface]="button.selected ? 'flat' : 'link'"
                       [isLinkStatic]="!button.selected"
@@ -42,8 +42,8 @@
         <dark-switch />
 
         <!-- settings button -->
-        @for (button of visibleButtons$$(); track button.label) {
-          @if (button.label === "Настройки") {
+        @for (button of visibleButtons$$(); track button.id) {
+          @if (button.id === MenuButtonId.Settings) {
             <v-button class="menu-item"
                       [surface]="button.selected ? 'flat' : 'link'"
                       [isLinkStatic]="!button.selected"
@@ -65,24 +65,22 @@
     <div [class]="isMobileMenuOpen$$() ? 'menu-slide-open' : 'menu-slide-closed'"
          class="h-dvh fixed top-0 right-0 z-40 pointer-events-none">
       <div class="flex flex-col justify-end h-full gap-4 mx-4 pointer-events-none">
-        @for (button of visibleButtons$$(); track button.label) {
-          @if (button.label !== "DarkThemeSwitch") {
-            <v-button class="v-primary side-menu-button h-12 overflow-hidden pointer-events-auto"
-                      width="100%"
-                      [gap]="3"
-                      textAlign="left"
-                      (click)="navigateToLink(button.link); closeMobileMenu()">
+        @for (button of visibleButtons$$(); track button.id) {
+          <v-button class="v-primary side-menu-button h-12 overflow-hidden pointer-events-auto"
+                    width="100%"
+                    [gap]="3"
+                    textAlign="left"
+                    (click)="navigateToLink(button.link); closeMobileMenu()">
 
-              <div [class]="button.bgClass"
-                   class="menu-btn-bg absolute bottom-[-17px] right-[8px] h-full w-full"></div>
+            <div [class]="button.bgClass"
+                 class="menu-btn-bg absolute bottom-[-17px] right-[8px] h-full w-full"></div>
 
-              <v-icon v-prefix
-                      [name]="button.iconName"
-                      [size]="7" />
+            <v-icon v-prefix
+                    [name]="button.iconName"
+                    [size]="7" />
 
-              {{ button.label }}
-            </v-button>
-          }
+            {{ button.label }}
+          </v-button>
         }
         <div class="h-20"></div>
       </div>

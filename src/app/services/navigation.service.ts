@@ -14,7 +14,17 @@ const MenuPlace = {
 
 type MenuPlace = (typeof MenuPlace)[keyof typeof MenuPlace];
 
+export const MenuButtonId = {
+  Food: 'food',
+  Money: 'money',
+  Metrics: 'metrics',
+  Settings: 'settings',
+} as const;
+
+export type MenuButtonId = (typeof MenuButtonId)[keyof typeof MenuButtonId];
+
 export interface MenuButton {
+  id: MenuButtonId;
   label: string;
   place: MenuPlace;
   link: string | string[];
@@ -37,6 +47,7 @@ export class NavigationService {
 
   private readonly buttons: MenuButton[] = [
     {
+      id: MenuButtonId.Food,
       label: 'Дневник питания',
       place: MenuPlace.Both,
       link: '/food',
@@ -45,6 +56,7 @@ export class NavigationService {
       bgClass: 'food-bg',
     },
     {
+      id: MenuButtonId.Money,
       label: 'Дневник финансов',
       place: MenuPlace.Both,
       link: '/money',
@@ -53,6 +65,7 @@ export class NavigationService {
       bgClass: 'money-bg',
     },
     {
+      id: MenuButtonId.Metrics,
       label: 'Метрики',
       place: MenuPlace.Both,
       link: '/metrics',
@@ -61,12 +74,7 @@ export class NavigationService {
       bgClass: 'settings-bg',
     },
     {
-      label: 'DarkThemeSwitch',
-      place: MenuPlace.Desktop,
-      link: '',
-      iconName: IconName.QuestionMark, // TODO [136]: implement dark mode
-    },
-    {
+      id: MenuButtonId.Settings,
       label: 'Настройки',
       place: MenuPlace.Both,
       link: '/settings',

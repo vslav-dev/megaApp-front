@@ -1,5 +1,5 @@
 import { STATS_CHART_SERIES, StatsChartData, StatsChartSeries } from '@app/shared/types';
-import { dateToIsoNoTimeNoTZ, formatDateTicks, itemAt } from '@app/shared/utils';
+import { dateToIsoNoTimeNoTZ, itemAt } from '@app/shared/utils';
 
 export type AggregationPeriod = 'week' | 'month';
 
@@ -80,7 +80,7 @@ export function aggregateChartData(data: StatsChartData, period: AggregationPeri
     const isComplete = mapSeries((series) => merged.counts[series] === merged.expectedDays);
     if (!STATS_CHART_SERIES.some((series) => isComplete[series])) continue;
 
-    aggregated.dates.push(formatDateTicks(merged.startIso));
+    aggregated.dates.push(merged.startIso);
     // Not meaningful at week/month granularity — only the daily series feeds the streak calendar.
     aggregated.hasNoData.push(false);
     for (const series of STATS_CHART_SERIES) {

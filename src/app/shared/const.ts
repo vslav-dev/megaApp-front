@@ -1,3 +1,5 @@
+import { DEFAULT_DATE_FORMAT, DEFAULT_TIME_FORMAT } from '@app/shared/i18n/date-time';
+import { LanguageSetting } from '@app/shared/i18n/language';
 import { UserSettings } from './types';
 
 export const FETCH_DAYS_RANGE_OFFSET: number = 10; // TODO: create settings item out of this constant
@@ -11,6 +13,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   selectedChapterMoney: false,
   chartPaletteLight: null,
   chartPaletteDark: null,
+  language: LanguageSetting.Auto,
+  dateFormat: DEFAULT_DATE_FORMAT,
+  timeFormat: DEFAULT_TIME_FORMAT,
   userName: '',
 };
 

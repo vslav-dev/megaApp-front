@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import {
   MAX_MONEY_CHART_HEIGHT_PX,
@@ -22,7 +23,12 @@ import { TelemetryService } from '@app/services/telemetry.service';
 import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/categorical-palette';
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
-import { ChartColors, createIncomeChartConfig, formatMonthYearLabel } from '@app/shared/chart-config';
+import {
+  ChartColors,
+  createIncomeChartConfig,
+  createMoneyChartFormat,
+  formatMonthYearLabel,
+} from '@app/shared/chart-config';
 import { IncomeChartCategorySeries, IncomeChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -59,6 +65,8 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly i18nService = inject(I18nService);
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly telemetry = inject(TelemetryService);
@@ -171,20 +179,9 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createIncomeChartConfig(colors),
+      ...createIncomeChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.categoryHighlight],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        if (!ctx.parsed.y) return '';
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
@@ -304,7 +301,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
         }
       });
       yearMap.forEach((bounds, year) => this.yearBoundaries.push({ year, ...bounds }));
-      labels = effectiveData.months.map((m) => formatMonthYearLabel(m));
+      labels = effectiveData.months.map((m) => formatMonthYearLabel(m, this.i18nService));
     }
 
     chart.options.scales!['x']!.ticks!.callback = yearly

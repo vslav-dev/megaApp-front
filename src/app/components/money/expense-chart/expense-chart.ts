@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import {
   MAX_MONEY_CHART_HEIGHT_PX,
@@ -26,6 +27,7 @@ import {
   ChartColors,
   EXPENSE_SERIES_ORDER,
   createExpenseChartConfig,
+  createMoneyChartFormat,
   formatMonthYearLabel,
   seriesOrderIndex,
 } from '@app/shared/chart-config';
@@ -77,6 +79,8 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly telemetry = inject(TelemetryService);
@@ -135,7 +139,8 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     }
     series.sort(
       (a, b) =>
-        seriesOrderIndex(EXPENSE_SERIES_ORDER, a.categoryName) - seriesOrderIndex(EXPENSE_SERIES_ORDER, b.categoryName),
+        seriesOrderIndex(EXPENSE_SERIES_ORDER, a.categoryId, a.categoryName) -
+        seriesOrderIndex(EXPENSE_SERIES_ORDER, b.categoryId, b.categoryName),
     );
     return series;
   });
@@ -233,20 +238,9 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createExpenseChartConfig(colors),
+      ...createExpenseChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.categoryHighlight],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        if (!ctx.parsed.y) return '';
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
@@ -381,7 +375,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
         }
       });
       yearMap.forEach((bounds, year) => this.yearBoundaries.push({ year, ...bounds }));
-      labels = months.map((m) => formatMonthYearLabel(m));
+      labels = months.map((m) => formatMonthYearLabel(m, this.i18nService));
     }
 
     chart.options.scales!['x']!.ticks!.callback = yearly

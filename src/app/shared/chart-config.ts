@@ -1,3 +1,4 @@
+import type { I18nService } from '@app/services/i18n.service';
 import { bmiBandsPlugin } from '@app/shared/bmi-bands-plugin';
 import {
   createCategoricalPalette,
@@ -5,8 +6,10 @@ import {
   hueToColor,
   seriesColor,
 } from '@app/shared/categorical-palette';
+import { DateTimeFormats } from '@app/shared/i18n/date-time';
 import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
 import { formatMetricTickLabel } from '@app/shared/metrics-series';
+import { INCOME_VIRTUAL_SERIES } from '@app/shared/money-series';
 import { MetricGranularity, PaletteTuning } from '@app/shared/types';
 import { ChartConfiguration, ChartType, Tooltip, TooltipItem, TooltipPositionerFunction } from 'chart.js';
 
@@ -122,7 +125,8 @@ export const CHART_COLORS_DARK: ChartColors = {
   palette: DEFAULT_PALETTE_TUNING,
 };
 
-export function createWeightChartConfig(colors: ChartColors): ChartConfiguration {
+// labels are ISO days; formatDay writes one for the tooltip title, by the user's date format.
+export function createWeightChartConfig(colors: ChartColors, formatDay: (dateIso: string) => string): ChartConfiguration {
   return {
     type: 'line',
     data: {
@@ -157,6 +161,9 @@ export function createWeightChartConfig(colors: ChartColors): ChartConfiguration
       plugins: {
         legend: {
           labels: { color: colors.text },
+        },
+        tooltip: {
+          callbacks: { title: (items) => (items[0] ? formatDay(items[0].label) : '') },
         },
       },
       scales: {
@@ -299,7 +306,20 @@ export const FOOD_STATS_MONTH_LABELS_OPTIONS_DARK: MonthLabelsPluginOptions = {
 // so a stale (often light-theme) color could stick after a theme toggle. Setting it
 // explicitly at chart-(re)creation time, the same way the canonical chart always has,
 // removes that ambiguity — see rebuildBalanceChart in balances-chart.ts for the recreation.
-export function createBalanceChartConfig(colors: ChartColors): ChartConfiguration<'line'> {
+// How a money chart writes amounts: in full with the currency in the tooltip, compact on the y axis.
+export interface MoneyChartFormat {
+  amount: (value: number) => string;
+  compact: (value: number) => string;
+}
+
+export function createMoneyChartFormat(i18n: I18nService, currencySymbol: () => string): MoneyChartFormat {
+  return {
+    amount: (value) => `${i18n.formatNumber(value, { maximumFractionDigits: 0 })} ${currencySymbol()}`,
+    compact: (value) => i18n.formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 }),
+  };
+}
+
+export function createBalanceChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'line'> {
   return {
     type: 'line',
     data: { labels: [], datasets: [] },
@@ -316,14 +336,10 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
           footerAlign: 'right',
           filter: (item) => Math.abs(tooltipValue(item)) >= 1,
           callbacks: {
-            label: (ctx) => {
-              const value = tooltipValue(ctx);
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value)} ₽`;
-            },
+            label: (ctx) => ` ${ctx.dataset.label}: ${format.amount(tooltipValue(ctx))}`,
             footer: (items) => {
               if (items.length < 2) return [];
-              const sum = items.reduce((acc, item) => acc + tooltipValue(item), 0);
-              return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ₽`;
+              return format.amount(items.reduce((acc, item) => acc + tooltipValue(item), 0));
             },
           },
         },
@@ -340,8 +356,7 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -350,7 +365,7 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
 }
 
 // Same explicit-color rationale as createBalanceChartConfig above.
-export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration<'bar'> {
+export function createIncomeChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'bar'> {
   return {
     type: 'bar',
     data: { labels: [], datasets: [] },
@@ -365,9 +380,10 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
           intersect: false,
           footerAlign: 'right',
           callbacks: {
-            label: (ctx) => {
-              if (!ctx.parsed.y) return '';
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ₽`;
+            label: (ctx) => (ctx.parsed.y ? ` ${ctx.dataset.label}: ${format.amount(ctx.parsed.y)}` : ''),
+            footer: (items) => {
+              if (items.length < 2) return [];
+              return format.amount(items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0));
             },
           },
         },
@@ -385,8 +401,7 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -394,9 +409,13 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
   };
 }
 
-// Legend and stack order of the expense and income series, by name; a series that is not listed
-// goes last. Category colors are not here: they are a property of the category (its hue).
-export const EXPENSE_SERIES_ORDER: readonly string[] = [
+// Legend and stack order of the expense and income series; a series that is not listed goes last.
+// A category is listed by its name (user data, the same in any interface language), a virtual series
+// by its id (its label is interface text). Category colors are not here: they are a property of the
+// category (its hue).
+export type SeriesOrder = readonly (string | number)[];
+
+export const EXPENSE_SERIES_ORDER: SeriesOrder = [
   'Еда',
   'Алкоголь',
   'Квартплата',
@@ -414,19 +433,20 @@ export const EXPENSE_SERIES_ORDER: readonly string[] = [
   'Техника',
 ];
 
-export const INCOME_SERIES_ORDER: readonly string[] = [
+export const INCOME_SERIES_ORDER: SeriesOrder = [
   'Зарплата',
   'Проекты',
   'Проценты',
-  'Дивиденды',
-  'ЦБ закрытые',
-  'ЦБ открытые',
-  'Крипта закрытые',
-  'Крипта открытые',
+  INCOME_VIRTUAL_SERIES.DIVIDENDS,
+  INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CB_OPEN_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL,
 ];
 
-export function seriesOrderIndex(order: readonly string[], name: string): number {
-  const index = order.indexOf(name);
+// A negative id is a virtual series (see money-series.ts), looked up by id; a category by its name.
+export function seriesOrderIndex(order: SeriesOrder, id: number, name: string): number {
+  const index = order.indexOf(id < 0 ? id : name);
   return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }
 
@@ -436,13 +456,13 @@ export function rgbToRgba(rgb: string, alpha: number): string {
   return rgb.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
 }
 
-export function formatMonthYearLabel(dateISO: string): string {
+export function formatMonthYearLabel(dateISO: string, i18n: I18nService): string {
   const date = new Date(dateISO + 'T00:00:00');
-  return `${date.toLocaleDateString('en-US', { month: 'long' })} ${date.getFullYear()}`;
+  return `${i18n.formatDate(date, { month: 'long' })} ${date.getFullYear()}`;
 }
 
 // Same explicit-color rationale as createBalanceChartConfig above.
-export function createExpenseChartConfig(colors: ChartColors): ChartConfiguration<'bar'> {
+export function createExpenseChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'bar'> {
   return {
     type: 'bar',
     data: { labels: [], datasets: [] },
@@ -458,9 +478,10 @@ export function createExpenseChartConfig(colors: ChartColors): ChartConfiguratio
           intersect: false,
           footerAlign: 'right',
           callbacks: {
-            label: (ctx) => {
-              if (!ctx.parsed.y) return '';
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ₽`;
+            label: (ctx) => (ctx.parsed.y ? ` ${ctx.dataset.label}: ${format.amount(ctx.parsed.y)}` : ''),
+            footer: (items) => {
+              if (items.length < 2) return [];
+              return format.amount(items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0));
             },
           },
         },
@@ -478,8 +499,7 @@ export function createExpenseChartConfig(colors: ChartColors): ChartConfiguratio
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -545,6 +565,7 @@ export function createMetricSparseLineConfig(
   color: string,
   unit: MetricUnit,
   granularity: MetricGranularity,
+  formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
   colors: ChartColors,
 ): ChartConfiguration<'line'> {
@@ -586,7 +607,7 @@ export function createMetricSparseLineConfig(
             color: colors.text,
             maxRotation: 0,
             autoSkip: false,
-            callback: (value) => formatMetricTickLabel(value as number, granularity),
+            callback: (value) => formatMetricTickLabel(value as number, granularity, formats),
           },
         },
         y: {
@@ -604,6 +625,7 @@ export function createMetricBarConfig(
   color: string,
   unit: MetricUnit,
   granularity: MetricGranularity,
+  formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
   colors: ChartColors,
 ): ChartConfiguration<'bar'> {
@@ -642,7 +664,7 @@ export function createMetricBarConfig(
             color: colors.text,
             maxRotation: 0,
             autoSkip: false,
-            callback: (value) => formatMetricTickLabel(value as number, granularity),
+            callback: (value) => formatMetricTickLabel(value as number, granularity, formats),
           },
         },
         y: {
