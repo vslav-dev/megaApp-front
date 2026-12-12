@@ -38,6 +38,7 @@ export const ru: Dictionary = {
     kg: 'кг',
     cm: 'см',
     kcal: 'ккал',
+    height: 'Высота',
   },
   food: {
     nutrients: {
@@ -292,6 +293,7 @@ export const ru: Dictionary = {
     },
     balances: {
       title: 'Балансы',
+      chartTitle: 'Балансы счетов',
       noAccounts: 'Счета не найдены.',
       aggregated: 'Суммарно',
       byAccount: 'По счетам',
@@ -299,6 +301,7 @@ export const ru: Dictionary = {
       onlySuspended: 'Только замороженные',
     },
     expenses: {
+      title: 'Категории расходов',
       monthly: 'По месяцам',
       yearly: 'По годам',
     },
@@ -399,7 +402,11 @@ export const ru: Dictionary = {
       replace: 'Заменить',
       upload: 'Загрузить картинку',
     },
+    income: {
+      title: 'Источники дохода',
+    },
     transactions: {
+      title: 'Операции',
       new: 'Новая операция',
       noMatching: 'Нет операций по отмеченным на графиках категориям.',
       noTransactions: 'Операции не найдены.',
@@ -465,8 +472,8 @@ export const ru: Dictionary = {
     showInHeader: 'Показывать в шапке',
     customName: 'Своё название',
     severityThresholds: 'Пороги Severity, сек без новых данных',
-    warn: 'Warn',
-    error: 'Error',
+    warn: 'Предупр.',
+    error: 'Ошибка',
     noSelected: 'Нет выбранных метрик. Настройте в Settings.',
     noMetrics: 'Нет метрик',
     noComposite: 'Нет составных метрик. Настройте в Settings.',
@@ -494,6 +501,7 @@ export const ru: Dictionary = {
     invalidOption: 'Выберите вариант из списка',
     requiredField: 'Обязательное поле',
     invalidValue: 'Ошибка',
+    customColor: 'Свой цвет',
     monthsShort: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
   },
   nav: {

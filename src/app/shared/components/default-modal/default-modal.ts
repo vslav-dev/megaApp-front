@@ -14,8 +14,8 @@ export class DefaultModal {
   public readonly isModalOpen = input<boolean>(false);
   public readonly modalTitle = input<string>('');
   public readonly modalMessage = input<string>('');
-  public readonly confirmButtonLabel = input<string>('Yes');
-  public readonly cancelButtonLabel = input<string>('No');
+  public readonly confirmButtonLabel = input.required<string>();
+  public readonly cancelButtonLabel = input.required<string>();
 
   public readonly confirmOutput = output<void>();
   public readonly cancelOutput = output<void>();

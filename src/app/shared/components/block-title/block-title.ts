@@ -4,6 +4,7 @@ import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VModal } from '@ui-kit/components/v-modal/v-modal';
 import { VSlider } from '@ui-kit/components/v-slider/v-slider';
+import { I18nService } from '@app/services/i18n.service';
 
 // Block title with a settings button revealed on hover; the button opens a block height editor.
 @Component({
@@ -19,6 +20,7 @@ export class BlockTitle {
 
   public readonly heightPxOutput = output<number>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly Icon = IconName;
   protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly isModalOpen$$ = signal(false);

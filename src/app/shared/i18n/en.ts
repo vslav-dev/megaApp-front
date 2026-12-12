@@ -38,6 +38,7 @@ export const en = {
     kg: 'kg',
     cm: 'cm',
     kcal: 'kcal',
+    height: 'Height',
   },
   food: {
     nutrients: {
@@ -292,6 +293,7 @@ export const en = {
     },
     balances: {
       title: 'Balances',
+      chartTitle: 'Account Balances',
       noAccounts: 'No accounts found.',
       aggregated: 'Aggregated',
       byAccount: 'By Account',
@@ -299,6 +301,7 @@ export const en = {
       onlySuspended: 'Only Suspended',
     },
     expenses: {
+      title: 'Expense Categories',
       monthly: 'Monthly',
       yearly: 'Yearly',
     },
@@ -399,7 +402,11 @@ export const en = {
       replace: 'Replace',
       upload: 'Upload image',
     },
+    income: {
+      title: 'Income Sources',
+    },
     transactions: {
+      title: 'Transactions',
       new: 'New transaction',
       noMatching: 'No transactions match the checked chart categories.',
       noTransactions: 'No transactions found.',
@@ -494,6 +501,7 @@ export const en = {
     invalidOption: 'Please select a valid option from the list',
     requiredField: 'Required field',
     invalidValue: 'Error',
+    customColor: 'Custom color',
     monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
   nav: {

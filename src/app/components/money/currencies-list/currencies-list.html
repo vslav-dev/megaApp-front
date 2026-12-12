@@ -82,7 +82,7 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [title]="t$$().money.currencies.deleteConfirm"
+               [modalTitle]="t$$().money.currencies.deleteConfirm"
                [confirmButtonLabel]="t$$().common.yes"
                [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
