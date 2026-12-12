@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NetworkService } from '@app/services/network.service';
 import { NotificationService } from '@app/services/notification.service';
@@ -12,6 +13,7 @@ import { FOOD_IMAGE_GENERATION_FALLBACK_MS, FOOD_SEARCH_SEND_DEBOUNCE_MS } from 
 import { Catalogue, CatalogueEntry, SearchScope, WebSocketMessageType } from '@app/shared/types';
 import { Subject } from 'rxjs';
 import { FoodCatalogueService } from './food-catalogue.service';
+import { createI18nFake } from '@app/testing/i18n.fake';
 
 const SEARCH_CACHE_KEY = 'food_search_cache';
 
@@ -46,6 +48,7 @@ function setup(cachedSearches: Record<string, number[]> | null = null) {
 
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       provideHttpClient(withXhr()),
       provideHttpClientTesting(),
       { provide: NetworkService, useValue: { wsMessages$, connected$, sendMessage } },

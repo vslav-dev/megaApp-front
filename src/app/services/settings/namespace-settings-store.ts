@@ -171,7 +171,7 @@ export class NamespaceSettingsStore<T extends object> {
       rollbackCallback: () => {
         this.applyState(previous);
         this.commitLocal();
-        this.notificationService.showSyncError('Failed to save settings');
+        this.notificationService.showSyncError((t) => t.app.settingsSaveFailed);
         rollbacks?.forEach((callback, key) => callback(previous[key]));
       },
     });
@@ -192,7 +192,7 @@ export class NamespaceSettingsStore<T extends object> {
       this.confirmed$$.set(snapshot);
     } catch (error) {
       console.error(`Failed to save ${this.namespace} settings:`, error);
-      this.notificationService.showSyncError('Failed to save settings');
+      this.notificationService.showSyncError((t) => t.app.settingsSaveFailed);
     } finally {
       this.isSaving$$.set(false);
     }

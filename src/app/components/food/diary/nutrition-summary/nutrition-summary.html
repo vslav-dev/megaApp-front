@@ -5,7 +5,7 @@
                 [barColor]="proteinBar$$().barColor">
       <div v-label
            class="flex justify-between gap-2">
-        <span>Белки</span>
+        <span>{{ t$$().food.nutrients.protein }}</span>
         <span>{{ proteinPercentFormatted$$() }}</span>
       </div>
     </v-progress>
@@ -15,7 +15,7 @@
                 [barColor]="fatBar$$().barColor">
       <div v-label
            class="flex justify-between gap-2">
-        <span>Жиры</span>
+        <span>{{ t$$().food.nutrients.fat }}</span>
         <span>{{ fatPercentFormatted$$() }}</span>
       </div>
     </v-progress>
@@ -27,7 +27,7 @@
                 [barColor]="carbsBar$$().barColor">
       <div v-label
            class="flex justify-between gap-2">
-        <span>Углеводы</span>
+        <span>{{ t$$().food.nutrients.carbs }}</span>
         <span>{{ carbsPercentFormatted$$() }}</span>
       </div>
     </v-progress>
@@ -37,7 +37,7 @@
                 [barColor]="fiberBar$$().barColor">
       <div v-label
            class="flex justify-between gap-2">
-        <span>Клетчатка</span>
+        <span>{{ t$$().food.nutrients.fiber }}</span>
         <span>{{ fiberPercentFormatted$$() }}</span>
       </div>
     </v-progress>

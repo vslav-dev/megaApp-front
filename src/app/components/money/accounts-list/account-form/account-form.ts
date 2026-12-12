@@ -1,4 +1,5 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { Account, AccountKind, Currency, Organization } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -19,6 +20,7 @@ export class AccountForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
   private readonly moneyService = inject(MoneyService);
 
   protected readonly title$$ = signal('');
@@ -85,7 +87,7 @@ export class AccountForm {
 
   protected organizationItems(): DropdownItem[] {
     return [
-      { value: '', label: 'None' },
+      { value: '', label: this.t$$().money.none },
       ...this.organizationsInput().map((org) => ({
         value: String(org.id),
         label: org.title,
@@ -105,22 +107,7 @@ export class AccountForm {
   }
 
   private getKindDisplayName(kind: AccountKind): string {
-    switch (kind) {
-      case AccountKind.CASH:
-        return 'Cash';
-      case AccountKind.CARD:
-        return 'Card';
-      case AccountKind.CHECKING:
-        return 'Checking';
-      case AccountKind.DEPOSIT:
-        return 'Deposit';
-      case AccountKind.BROKERAGE:
-        return 'Brokerage';
-      case AccountKind.CRYPTO:
-        return 'Crypto';
-      default:
-        return kind;
-    }
+    return this.t$$().money.accountKinds[kind];
   }
 
   private fillForm(account: Account): void {

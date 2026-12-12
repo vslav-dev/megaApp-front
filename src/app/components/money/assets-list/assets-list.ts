@@ -45,6 +45,7 @@ export class AssetsList {
 
   private readonly moneyService = inject(MoneyService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly assets$$ = computed(() => this.moneyService.assets$$());
   protected readonly assetGroups$$ = computed(() => this.buildAssetGroups());
@@ -152,9 +153,9 @@ export class AssetsList {
 
   protected typeToggleItems(): { id: string; label: string }[] {
     return [
-      { id: AssetType.STOCK, label: 'Stock' },
-      { id: AssetType.BOND, label: 'Bond' },
-      { id: AssetType.CRYPTO, label: 'Crypto' },
+      { id: AssetType.STOCK, label: this.t$$().money.assetTypes.stock },
+      { id: AssetType.BOND, label: this.t$$().money.assetTypes.bond },
+      { id: AssetType.CRYPTO, label: this.t$$().money.assetTypes.crypto },
     ];
   }
 
@@ -168,21 +169,12 @@ export class AssetsList {
   }
 
   protected getAssetTypeLabel(type: AssetType): string {
-    switch (type) {
-      case AssetType.STOCK:
-        return 'Stock';
-      case AssetType.BOND:
-        return 'Bond';
-      case AssetType.CRYPTO:
-        return 'Crypto';
-      default:
-        return type;
-    }
+    return this.t$$().money.assetTypes[type];
   }
 
   protected getAccountTitle(accountId: number): string {
     const account = this.accounts$$().find((item) => item.id === accountId);
-    return account?.title ?? `Account #${accountId}`;
+    return account?.title ?? this.t$$().money.accounts.fallbackTitle(accountId);
   }
 
   protected getAssetAccountsLabel(asset: Asset): string {
@@ -319,9 +311,9 @@ export class AssetsList {
 
         return {
           accountId: item.accountId,
-          accountTitle: account?.title ?? `Account #${item.accountId}`,
+          accountTitle: account?.title ?? this.t$$().money.accounts.fallbackTitle(item.accountId),
           assetId: item.assetId,
-          assetTitle: asset?.title ?? `Asset #${item.assetId}`,
+          assetTitle: asset?.title ?? this.t$$().money.assets.fallbackTitle(item.assetId),
           assetTicker: asset?.ticker ?? '',
           openedAtISO: item.openedAtISO!,
           openQuantity: item.quantity,
@@ -362,8 +354,8 @@ export class AssetsList {
       .filter((a) => a.type === AssetType.CRYPTO)
       .sort((first, second) => first.title.localeCompare(second.title));
 
-    if (otherAssets.length > 0) groups.push({ title: 'Assets', assets: otherAssets });
-    if (cryptoAssets.length > 0) groups.push({ title: 'Crypto', assets: cryptoAssets });
+    if (otherAssets.length > 0) groups.push({ title: this.t$$().money.assets.title, assets: otherAssets });
+    if (cryptoAssets.length > 0) groups.push({ title: this.t$$().money.assets.cryptoGroup, assets: cryptoAssets });
 
     return groups;
   }

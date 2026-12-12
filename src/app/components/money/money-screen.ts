@@ -61,6 +61,7 @@ export class MoneyScreen implements OnInit {
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly telemetry = inject(TelemetryService);
   private readonly screenStartedAt = performance.now();
   private screenReadyRecorded = false;
@@ -146,9 +147,10 @@ export class MoneyScreen implements OnInit {
     const y = Math.floor(total / 12);
     const m = total % 12;
     const parts: string[] = [];
-    if (y > 0) parts.push(`${y} yr${y > 1 ? 's' : ''}`);
-    if (m > 0) parts.push(`${m} mo`);
-    return parts.length > 0 ? parts.join(' ') : '1 mo';
+    const plurals = this.t$$().plurals;
+    if (y > 0) parts.push(`${y} ${this.i18nService.plural(y, plurals.year)}`);
+    if (m > 0) parts.push(`${m} ${this.i18nService.plural(m, plurals.month)}`);
+    return parts.join(' ');
   });
 
   protected readonly balanceChartDataClipped$$ = computed((): BalanceChartData => {

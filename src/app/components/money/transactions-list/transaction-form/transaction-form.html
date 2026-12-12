@@ -1,6 +1,6 @@
 <div class="flex items-center justify-center gap-4 mb-4">
   <div class="w-full text-lg font-semibold">
-    {{ isEditing$$() ? 'Edit Transaction' : 'Add Transaction' }}
+    {{ isEditing$$() ? t$$().money.transactions.editTitle : t$$().money.transactions.createTitle }}
     <v-icon class="hidden"
             [name]="Icon.CalendarMonth"
             [size]="0"></v-icon>
@@ -69,9 +69,9 @@
     <div class="flex flex-col gap-2">
       <div class="flex gap-4">
         <v-dropdown class="w-2/3"
-                    [label]="'Account'"
+                    [label]="t$$().money.transactions.account"
                     [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
-                    [placeholder]="'Select an account'"
+                    [placeholder]="t$$().money.transactions.selectAccount"
                     [isDisabled]="isEditing$$()"
                     [items]="accountItems()"
                     [isRequired]="true"
@@ -82,7 +82,7 @@
           <v-input #amountInputElem
                    class="amount-input w-1/3"
                    inputmode="decimal"
-                   label="Amount"
+                   [label]="t$$().money.transactions.amount"
                    placeholder="0.00"
                    textAlign="right"
                    [(value)]="amount$$">
@@ -121,15 +121,15 @@
       <div class="flex flex-col gap-2">
         <div class="flex items-end gap-4">
           <v-dropdown class="flex-1 min-w-0"
-                      [label]="'Category (optional)'"
-                      [placeholder]="'No category'"
+                      [label]="t$$().money.transactions.category"
+                      [placeholder]="t$$().money.transactions.noCategory"
                       [items]="categoryItems()"
                       [(value)]="categoryId$$"></v-dropdown>
 
           <div class="shrink-0 pb-1">
             <v-checkbox [value]="isGift$$()"
                         (valueChange)="isGift$$.set($event)">
-              Gift
+              {{ t$$().money.transactions.gift }}
             </v-checkbox>
           </div>
         </div>
@@ -147,8 +147,8 @@
         </div>
       </div>
     } @else {
-      <v-dropdown [label]="'Asset'"
-                  [placeholder]="'Select an asset'"
+      <v-dropdown [label]="t$$().money.transactions.asset"
+                  [placeholder]="t$$().money.transactions.selectAsset"
                   [items]="assetItems$$()"
                   [isRequired]="true"
                   [isDisabled]="!canEditInvestIdentity$$()"
@@ -167,13 +167,13 @@
         <div class="flex gap-4">
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Quantity"
+                   [label]="t$$().money.transactions.quantity"
                    placeholder="0"
                    [(value)]="quantity$$" />
 
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Price"
+                   [label]="t$$().money.transactions.price"
                    placeholder="0.00"
                    [(value)]="price$$" />
         </div>
@@ -181,13 +181,13 @@
         <div class="flex gap-4">
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Commission"
+                   [label]="t$$().money.transactions.commission"
                    placeholder="0.00"
                    [(value)]="commissionAmount$$" />
 
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Accrued Interest"
+                   [label]="t$$().money.transactions.accruedInterest"
                    placeholder="0.00"
                    [isDisabled]="!selectedAssetIsBond$$()"
                    [(value)]="accruedInterestAmount$$" />
@@ -196,7 +196,7 @@
 
       @if (!isInvestDividendMode$$()) {
         <v-input inputmode="decimal"
-                 label="Amount"
+                 [label]="t$$().money.transactions.amount"
                  placeholder="0.00"
                  [isDisabled]="true"
                  textAlign="right"
@@ -215,7 +215,7 @@
       } @else {
         <v-input #investDividendAmountElem
                  inputmode="decimal"
-                 label="Amount"
+                 [label]="t$$().money.transactions.amount"
                  placeholder="0.00"
                  textAlign="right"
                  [(value)]="amount$$">
@@ -240,9 +240,9 @@
   @else {
     <div class="flex gap-4">
       <v-dropdown class="w-2/3"
-                  [label]="'Account from'"
+                  [label]="t$$().money.transactions.accountFrom"
                   [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
-                  [placeholder]="'Select an account'"
+                  [placeholder]="t$$().money.transactions.selectAccount"
                   [isDisabled]="isEditing$$()"
                   [items]="accountItems()"
                   [isRequired]="true"
@@ -251,7 +251,7 @@
       <v-input #amountFromElem
                class="amount-input w-1/3"
                inputmode="decimal"
-               label="Amount from"
+               [label]="t$$().money.transactions.amountFrom"
                placeholder="0.00"
                textAlign="right"
                [(value)]="amount$$">
@@ -272,9 +272,9 @@
 
     <div class="flex gap-4">
       <v-dropdown class="w-2/3"
-                  [label]="'Account to'"
+                  [label]="t$$().money.transactions.accountTo"
                   [labelRight]="getSelectedAccountBalanceLabel(accountToId$$())"
-                  [placeholder]="'Select an account'"
+                  [placeholder]="t$$().money.transactions.selectAccount"
                   [isDisabled]="isEditing$$()"
                   [items]="accountItems()"
                   [isRequired]="true"
@@ -283,7 +283,7 @@
       <v-input #amountToElem
                class="amount-input w-1/3"
                inputmode="decimal"
-               label="Amount to"
+               [label]="t$$().money.transactions.amountTo"
                placeholder="0.00"
                textAlign="right"
                [(value)]="amountTo$$">
@@ -304,8 +304,8 @@
   }
 
   <div class="flex flex-col gap-2">
-    <v-input label="Notes (optional)"
-             placeholder="Add any notes about this transaction..."
+    <v-input [label]="t$$().money.transactions.notes"
+             [placeholder]="t$$().money.transactions.notesPlaceholder"
              [isTextarea]="true"
              [rows]="2"
              [(value)]="notes$$"
@@ -326,19 +326,19 @@
                 surface="flat"
                 [isDisabled]="!isFormValid()"
                 (clickOutput)="duplicate()">
-        Duplicate
+        {{ t$$().money.transactions.duplicate }}
       </v-button>
     }
 
     <v-button class="v-primary"
               [isDisabled]="!isFormValid()"
               (clickOutput)="save()">
-      {{ isEditing$$() ? 'Update' : 'Add' }}
+      {{ isEditing$$() ? t$$().money.update : t$$().common.add }}
     </v-button>
 
     <v-button surface="flat"
               (clickOutput)="cancel()">
-      Cancel
+      {{ t$$().common.cancel }}
     </v-button>
   </div>
 </div>

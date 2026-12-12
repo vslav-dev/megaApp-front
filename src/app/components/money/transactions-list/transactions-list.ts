@@ -71,6 +71,7 @@ export class TransactionsList {
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly keyboardService = inject(KeyboardService);
   private readonly telemetry = inject(TelemetryService);
 
@@ -241,22 +242,7 @@ export class TransactionsList {
   }
 
   protected getKindDisplayName(kind: TransactionKind): string {
-    switch (kind) {
-      case TransactionKind.INCOME:
-        return 'Income';
-      case TransactionKind.EXPENSE:
-        return 'Expense';
-      case TransactionKind.TRANSFER:
-        return 'Transfer';
-      case TransactionKind.INVEST_BUY:
-        return 'invest buy';
-      case TransactionKind.INVEST_SELL:
-        return 'invest sell';
-      case TransactionKind.INVEST_DIVIDEND:
-        return 'invest dividend';
-      default:
-        return kind;
-    }
+    return this.t$$().money.kinds[kind];
   }
 
   protected getPrimaryLine(transaction: Transaction): string {
@@ -331,12 +317,12 @@ export class TransactionsList {
     if (quantity == null) return ticker;
 
     const sign = transaction.kind === TransactionKind.INVEST_BUY ? '+' : '-';
-    return `${sign}${this.formatSharesQuantity(quantity)} shares ${ticker}`;
+    return this.t$$().money.transactions.shares(`${sign}${this.formatSharesQuantity(quantity)}`, ticker);
   }
 
   protected getAccountTitle(accountId: number): string {
     const account = this.accounts$$().find((a) => a.id === accountId);
-    return account ? account.title : 'Unknown Account';
+    return account ? account.title : this.t$$().money.accounts.unknown;
   }
 
   protected getTransferAccountLine(transaction: Transaction): string {
@@ -349,7 +335,7 @@ export class TransactionsList {
     if (!categoryId) return null;
     const normalizedCategoryId = Number(categoryId);
     const category = this.categories$$().find((c) => Number(c.id) === normalizedCategoryId);
-    if (!category) return 'Unknown Category';
+    if (!category) return this.t$$().money.categories.unknown;
     return category.name;
   }
 
@@ -404,7 +390,7 @@ export class TransactionsList {
 
   private getAssetTicker(assetId: number): string {
     const asset = this.assets$$().find((item: Asset) => item.id === assetId);
-    return asset?.ticker ?? `asset #${assetId}`;
+    return asset?.ticker ?? this.t$$().money.transactions.assetFallback(assetId);
   }
 
   private toPositiveNumber(value: unknown): number | null {

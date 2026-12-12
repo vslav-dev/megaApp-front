@@ -1,5 +1,6 @@
 import { effect, inject, Service, signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { NotificationService } from '@app/services/notification.service';
 import { FOOD_IMAGE_GENERATION_FALLBACK_MS, FOOD_SEARCH_SEND_DEBOUNCE_MS } from '@app/shared/const';
 import { exhaustRequest } from '@app/shared/decorators/exhaust-request.decorator';
@@ -30,6 +31,8 @@ import { BaseFoodService } from './food-base.service';
 
 @Service()
 export class FoodCatalogueService extends BaseFoodService {
+  private readonly t$$ = inject(I18nService).t$$;
+
   private readonly CATALOGUE_STORAGE_KEY = 'food_catalogue';
   private readonly CATALOGUE_VERSION_STORAGE_KEY = 'food_catalogue_version';
   private readonly SEARCH_CACHE_KEY = 'food_search_cache';
@@ -380,7 +383,7 @@ export class FoodCatalogueService extends BaseFoodService {
     const name = this.catalogue$$()[catalogueId]?.name;
     this.notificationService.addNotification(
       'error',
-      name ? `Не удалось сгенерировать картинку: ${name}` : 'Не удалось сгенерировать картинку',
+      name ? this.t$$().food.catalogue.imageFailedFor(name) : this.t$$().food.catalogue.imageFailed,
     );
   }
 

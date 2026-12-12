@@ -14,7 +14,7 @@
           <v-icon v-prefix
                   [name]="Icon.Add"
                   [size]="5"></v-icon>
-          New transaction
+          {{ t$$().money.transactions.new }}
         </v-button>
       </div>
     </div>
@@ -144,9 +144,9 @@
           } @else {
             <div class="opacity-70 py-8 text-center">
               @if (isLinkedToCharts$$()) {
-                No transactions match the checked chart categories.
+                {{ t$$().money.transactions.noMatching }}
               } @else {
-                No transactions found.
+                {{ t$$().money.transactions.noTransactions }}
               }
             </div>
           }
@@ -170,9 +170,9 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [modalTitle]="'Are you sure you want to delete this transaction?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [modalTitle]="t$$().money.transactions.deleteConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeConfirmationModal()"
                (closeOutput)="closeConfirmationModal()" />

@@ -13,7 +13,7 @@
           <v-icon v-prefix
                   [name]="Icon.Settings"
                   [size]="7"></v-icon>
-          Setup
+          {{ t$$().money.tabs.setup }}
         </v-button>
 
         <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Categories"
@@ -25,7 +25,7 @@
           <v-icon v-prefix
                   [name]="Icon.Category"
                   [size]="7"></v-icon>
-          Categories
+          {{ t$$().money.tabs.categories }}
         </v-button>
 
         <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Assets"
@@ -37,7 +37,7 @@
           <v-icon v-prefix
                   [name]="Icon.Enterprise"
                   [size]="7"></v-icon>
-          Assets
+          {{ t$$().money.tabs.assets }}
         </v-button>
 
         <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Transactions"
@@ -49,7 +49,7 @@
           <v-icon v-prefix
                   [name]="Icon.List"
                   [size]="7"></v-icon>
-          Transactions
+          {{ t$$().money.tabs.transactions }}
         </v-button>
       </div>
     </v-card>
@@ -74,12 +74,12 @@
              class="flex items-center gap-2 p-2">
           <v-icon [name]="Icon.Settings"
                   [size]="5"></v-icon>
-          <span class="text-sm">Settings</span>
+          <span class="text-sm">{{ t$$().money.settings }}</span>
         </div>
         <div v-body
              class="flex flex-col gap-2 p-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">Display currency</span>
+            <span class="text-sm text-gray-400">{{ t$$().money.displayCurrency }}</span>
             <div class="flex items-center gap-2">
               <div class="flex gap-1">
                 @for (item of currencyToggleItems; track item.id) {
@@ -104,7 +104,7 @@
             </div>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">Transactions follow chart checkboxes</span>
+            <span class="text-sm text-gray-400">{{ t$$().money.linkTransactionsToCharts }}</span>
             <v-button surface="flat"
                       [class.v-primary]="linkTransactionsToCharts$$()"
                       [isLabelHidden]="true"
@@ -125,7 +125,7 @@
             <div class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)]">
               <div class="flex justify-between mb-2 text-xs text-gray-400">
                 <span>{{ sliderStartLabel$$() }}</span>
-                <span>Selected: {{ sliderRangeLabel$$() }}</span>
+                <span>{{ t$$().money.selected(sliderRangeLabel$$()) }}</span>
                 <span>{{ sliderEndLabel$$() }}</span>
               </div>
               <v-slider [range]="sliderRange$$()"

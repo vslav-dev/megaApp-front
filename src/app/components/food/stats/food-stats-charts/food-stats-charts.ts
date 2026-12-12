@@ -90,6 +90,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly monthLabelsPadding = FOOD_STATS_MONTH_LABELS_PADDING;
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private monthLabelsOptions: MonthLabelsPluginOptions = this.chartThemeService.monthLabelsOptions$$();
 
   private readonly monthLabelsPlugin: Plugin = {
@@ -583,8 +584,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private initializeCharts(colors: ChartColors): void {
     this.monthLabelsOptions = this.chartThemeService.monthLabelsOptions$$();
     this.appliedBmiBands = null;
-    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(createWeightChartConfig(colors, (dateIso) => this.i18nService.formatIsoDate(dateIso)))));
-    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(createKcalsChartConfig(colors))));
+    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(createWeightChartConfig(colors, this.t$$().food.charts, (dateIso) => this.i18nService.formatIsoDate(dateIso)))));
+    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(createKcalsChartConfig(colors, this.t$$().food.charts))));
   }
 
   private recreateCharts(colors: ChartColors): void {

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VInput } from '@ui-kit/components/v-input/v-input';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { Organization } from '@app/shared/types';
 
@@ -27,6 +28,8 @@ export class OrganizationForm {
   private readonly moneyService = inject(MoneyService);
   private readonly fileInputElem = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
+
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly title$$ = signal('');
   protected readonly logoBase64$$ = signal<string | null>(null);
 

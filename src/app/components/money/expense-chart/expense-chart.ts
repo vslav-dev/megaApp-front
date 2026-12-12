@@ -31,7 +31,7 @@ import {
   formatMonthYearLabel,
   seriesOrderIndex,
 } from '@app/shared/chart-config';
-import { EXPENSE_VIRTUAL_SERIES, EXPENSE_VIRTUAL_SERIES_NAMES } from '@app/shared/money-series';
+import { EXPENSE_VIRTUAL_SERIES } from '@app/shared/money-series';
 import { convertAmount } from '@app/shared/money-utils';
 import { ExpenseChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -80,6 +80,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
 
   private readonly moneyService = inject(MoneyService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
@@ -123,10 +124,10 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     this.chart$$()?.update('none');
   });
 
-  protected readonly viewToggleItems: VToggleItem[] = [
-    { id: 'monthly', label: 'Monthly' },
-    { id: 'yearly', label: 'Yearly' },
-  ];
+  protected readonly viewToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'monthly', label: this.t$$().money.expenses.monthly },
+    { id: 'yearly', label: this.t$$().money.expenses.yearly },
+  ]);
 
   protected readonly allSeriesList$$ = computed((): ExpenseChartSeries[] => {
     const categories = this.dataInput().categories;
@@ -134,7 +135,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     if (this.dataInput().monthRows.some((r) => r.uncategorizedAmount > 0)) {
       series.push({
         categoryId: EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED,
-        categoryName: EXPENSE_VIRTUAL_SERIES_NAMES[EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED],
+        categoryName: this.t$$().money.series.uncategorized,
       });
     }
     series.sort(
@@ -259,7 +260,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     return this.allSeriesList$$().every((s) => enabled.has(s.categoryId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected viewToggleValue(): string[] {
     return this.yearlyMode$$() ? ['yearly'] : ['monthly'];

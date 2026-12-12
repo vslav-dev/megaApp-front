@@ -1,7 +1,7 @@
 <v-card [borderRadius]="2"
         [padding]="4">
   <div class="group relative flex items-center mb-1">
-    <div class="text-lg font-semibold">Balances</div>
+    <div class="text-lg font-semibold">{{ t$$().money.balances.title }}</div>
     @if (totalBalance$$(); as total) {
       <div class="hover-actions text-sm font-semibold">{{ total }}</div>
     }
@@ -28,6 +28,6 @@
       </div>
     </div>
   } @empty {
-    <div class="opacity-70 py-4 text-sm text-center">No accounts found.</div>
+    <div class="opacity-70 py-4 text-sm text-center">{{ t$$().money.balances.noAccounts }}</div>
   }
 </v-card>

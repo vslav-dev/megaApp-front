@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { convertAmount, parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
@@ -20,6 +21,8 @@ import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
   imports: [VCard, VIcon],
 })
 export class AccountsBalance {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   // Edit this array to control the display order of accounts (by account ID).
   // Accounts not listed here will appear at the end in their default order.
   private readonly ACCOUNT_DISPLAY_ORDER: readonly number[] = [3, 15, 16, 1, 14];

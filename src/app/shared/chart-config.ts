@@ -7,7 +7,8 @@ import {
   seriesColor,
 } from '@app/shared/categorical-palette';
 import { DateTimeFormats } from '@app/shared/i18n/date-time';
-import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
+import { Dictionary } from '@app/shared/i18n/en';
+import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { formatMetricTickLabel } from '@app/shared/metrics-series';
 import { INCOME_VIRTUAL_SERIES } from '@app/shared/money-series';
 import { MetricGranularity, PaletteTuning } from '@app/shared/types';
@@ -125,15 +126,21 @@ export const CHART_COLORS_DARK: ChartColors = {
   palette: DEFAULT_PALETTE_TUNING,
 };
 
+type FoodChartTexts = Dictionary['food']['charts'];
+
 // labels are ISO days; formatDay writes one for the tooltip title, by the user's date format.
-export function createWeightChartConfig(colors: ChartColors, formatDay: (dateIso: string) => string): ChartConfiguration {
+export function createWeightChartConfig(
+  colors: ChartColors,
+  texts: FoodChartTexts,
+  formatDay: (dateIso: string) => string,
+): ChartConfiguration {
   return {
     type: 'line',
     data: {
       labels: [],
       datasets: [
         {
-          label: 'Вес',
+          label: texts.weight,
           data: [],
           order: 2,
           fill: false,
@@ -143,7 +150,7 @@ export function createWeightChartConfig(colors: ChartColors, formatDay: (dateIso
           pointHitRadius: 20,
         },
         {
-          label: 'Средний вес за 7 дней',
+          label: texts.weightAverage,
           data: [],
           order: 1,
           borderColor: colors.secondary,
@@ -194,14 +201,14 @@ export function selectedProductsColor(colors: ChartColors): string {
 // The bar is a two-segment stack: the tracked products at the base (a shared baseline makes their
 // height comparable from day to day), the rest of the day above. Their sum is the day's calories,
 // so the bar height and the target line keep their meaning with or without a selection.
-export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration {
+export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartTexts): ChartConfiguration {
   return {
     type: 'bar',
     data: {
       labels: [],
       datasets: [
         {
-          label: 'Выбранные продукты',
+          label: texts.selectedProducts,
           data: [],
           order: 2,
           stack: 'kcals',
@@ -212,7 +219,7 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
           maxBarThickness: 30,
         },
         {
-          label: 'Ккал за день',
+          label: texts.kcalsPerDay,
           data: [],
           order: 2,
           stack: 'kcals',
@@ -223,7 +230,7 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
           maxBarThickness: 30,
         },
         {
-          label: 'Целевое значение',
+          label: texts.target,
           data: [],
           order: 1,
           type: 'line',
@@ -564,6 +571,7 @@ function metricSparseTooltipOptions() {
 export function createMetricSparseLineConfig(
   color: string,
   unit: MetricUnit,
+  units: MetricUnitTexts,
   granularity: MetricGranularity,
   formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
@@ -614,7 +622,7 @@ export function createMetricSparseLineConfig(
           display: true,
           grid: { color: colors.grid },
           border: { color: colors.grid },
-          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number) },
+          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number, units) },
         },
       },
     },
@@ -624,6 +632,7 @@ export function createMetricSparseLineConfig(
 export function createMetricBarConfig(
   color: string,
   unit: MetricUnit,
+  units: MetricUnitTexts,
   granularity: MetricGranularity,
   formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
@@ -672,7 +681,7 @@ export function createMetricBarConfig(
           display: true,
           grid: { color: colors.grid },
           border: { color: colors.grid },
-          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number) },
+          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number, units) },
         },
       },
     },

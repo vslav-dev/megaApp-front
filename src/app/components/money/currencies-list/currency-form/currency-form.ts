@@ -3,6 +3,7 @@ import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
 import { VInput } from '@ui-kit/components/v-input/v-input';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { Currency, SymbolPosition } from '@app/shared/types';
 
@@ -17,6 +18,7 @@ export class CurrencyForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
   private readonly moneyService = inject(MoneyService);
 
   protected readonly title$$ = signal('');
@@ -78,8 +80,8 @@ export class CurrencyForm {
 
   protected symbolPositionItems(): DropdownItem[] {
     return [
-      { value: SymbolPosition.BEFORE, label: 'Before' },
-      { value: SymbolPosition.AFTER, label: 'After' },
+      { value: SymbolPosition.BEFORE, label: this.t$$().money.currencies.before },
+      { value: SymbolPosition.AFTER, label: this.t$$().money.currencies.after },
     ];
   }
 

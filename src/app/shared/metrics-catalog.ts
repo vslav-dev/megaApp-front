@@ -1,3 +1,4 @@
+import { DICTIONARIES } from '@app/shared/i18n/dictionaries';
 import { Language } from '@app/shared/i18n/language';
 import { MetricUnit } from '@app/shared/metric-units';
 import { MetricAggregation } from '@app/shared/metrics-aggregation';
@@ -21,7 +22,6 @@ const UNCATALOGUED_DEFAULTS = {
   integerValued: true,
   unit: 'count' as MetricUnit,
   color: DEFAULT_METRIC_COLOR,
-  description: 'Метрика ещё не описана в каталоге — показано значение по умолчанию.',
 };
 
 interface ResolvedCatalog {
@@ -109,11 +109,12 @@ export function metricLabel(service: string, name: string, language: Language): 
 
 export function metricDescription(service: string, name: string, language: Language): string {
   const config = lookupMetric(service, name);
-  if (!config) return UNCATALOGUED_DEFAULTS.description;
+  const texts = DICTIONARIES[language].metrics;
+  if (!config) return texts.uncatalogued;
   const description = config.description[language];
   if (!config.removed) return description;
-  const note = config.removedNote?.[language] ?? 'замены нет';
-  return `${description}\n\nМетрика удалена, больше не собирается. ${note}.`;
+  const note = config.removedNote?.[language] ?? texts.noReplacement;
+  return `${description}\n\n${texts.removed(note)}`;
 }
 
 export function metricAggregation(service: string, name: string): MetricAggregation {

@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MetricsHealthService } from '@app/services/metrics-health.service';
 import { severityDotClass } from '@app/shared/metrics-severity';
 
@@ -10,6 +11,8 @@ import { severityDotClass } from '@app/shared/metrics-severity';
   templateUrl: './metrics-health-dot.html',
 })
 export class MetricsHealthDot {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   protected readonly metricsHealthService = inject(MetricsHealthService);
 
   protected readonly dotClass$$ = computed(() => severityDotClass(this.metricsHealthService.overallSeverity$$()));

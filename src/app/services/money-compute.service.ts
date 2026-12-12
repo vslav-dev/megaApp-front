@@ -1,11 +1,11 @@
 import { Service, Signal, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { SeriesColor, SeriesColorInput, assignSeriesColors } from '@app/shared/categorical-palette';
 import { EXPENSE_SERIES_ORDER, INCOME_SERIES_ORDER, SeriesOrder, seriesOrderIndex } from '@app/shared/chart-config';
 import {
   EXPENSE_VIRTUAL_SERIES,
-  EXPENSE_VIRTUAL_SERIES_NAMES,
   INCOME_VIRTUAL_SERIES,
-  INCOME_VIRTUAL_SERIES_NAMES,
+  incomeVirtualSeriesName,
   SeriesChart,
   SeriesResolver,
   createSeriesResolver,
@@ -71,6 +71,8 @@ function toSeriesShares(
 
 @Service()
 export class MoneyComputeService {
+  private readonly t$$ = inject(I18nService).t$$;
+
   private readonly moneyService = inject(MoneyService);
   private readonly telemetry = inject(TelemetryService);
   private readonly fxTickers = new Set(['USD', 'EUR']);
@@ -530,12 +532,14 @@ export class MoneyComputeService {
     }
 
     const categoryNames = new Map(this.moneyService.categories$$().map((c) => [c.id, c.name]));
+    const seriesTexts = this.t$$().money.series;
     const categorySeries: IncomeChartCategorySeries[] = [];
     for (const [seriesId, values] of seriesValues) {
       if (seriesId !== INCOME_VIRTUAL_SERIES.DIVIDENDS && !values.some((v) => v !== 0)) continue;
       categorySeries.push({
         categoryId: seriesId,
-        categoryName: INCOME_VIRTUAL_SERIES_NAMES[seriesId] ?? categoryNames.get(seriesId) ?? 'Other',
+        categoryName:
+          incomeVirtualSeriesName(seriesId, seriesTexts) ?? categoryNames.get(seriesId) ?? seriesTexts.other,
         values,
       });
     }
@@ -591,7 +595,7 @@ export class MoneyComputeService {
     }
 
     const expenseCategories: ExpenseCategory[] = Array.from(uniqueDisplayCategoryIds)
-      .map((id) => ({ id, name: categoryMap.get(id)?.name ?? 'Other' }))
+      .map((id) => ({ id, name: categoryMap.get(id)?.name ?? this.t$$().money.series.other }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
     const allMonths = new Set([...monthAmounts.keys(), ...monthUncategorized.keys()]);
@@ -672,7 +676,7 @@ export class MoneyComputeService {
   private buildExpenseSeriesShares(): SeriesShare[] {
     const { categories, monthRows } = this.expenseChartData$$();
     const names = new Map<number, string>(categories.map((category) => [category.id, category.name]));
-    names.set(EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED, EXPENSE_VIRTUAL_SERIES_NAMES[EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED]);
+    names.set(EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED, this.t$$().money.series.uncategorized);
 
     const totals = new Map<number, number>();
     const addToTotal = (seriesId: number, amount: number): void => {

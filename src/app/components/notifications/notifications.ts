@@ -1,5 +1,6 @@
 import { Component, effect, inject, viewChild } from '@angular/core';
-import { NotificationService } from '@app/services/notification.service';
+import { I18nService } from '@app/services/i18n.service';
+import { NotificationService, NotificationText, resolveNotificationText } from '@app/services/notification.service';
 import { ANIMATION_CLASSES } from '@app/shared/animations';
 import { VToast } from '@ui-kit/components/v-toast/v-toast';
 import { VTopLayerDirective } from '@ui-kit/directives/top-layer.directive';
@@ -18,6 +19,7 @@ export class Notifications {
 
   private readonly topLayer = viewChild.required(VTopLayerDirective);
 
+  private readonly t$$ = inject(I18nService).t$$;
   // The top layer stacks by order of entry: toasts re-enter it on every new toast and every modal opening to stay above modals.
   private readonly raiseOnNewToastEffect = effect(() => {
     this.notificationService.notifications$$();
@@ -26,6 +28,10 @@ export class Notifications {
 
   protected raise(): void {
     this.topLayer().bringToFront();
+  }
+
+  protected text(message: NotificationText): string {
+    return resolveNotificationText(message, this.t$$());
   }
 
   protected dismiss(id: string): void {

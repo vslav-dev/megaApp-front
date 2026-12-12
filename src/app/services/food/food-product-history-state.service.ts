@@ -4,6 +4,7 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { FoodProductHistoryService } from '@app/services/food/food-product-history.service';
+import { I18nService } from '@app/services/i18n.service';
 import { CatalogueEntry, ProductHistoryEntry } from '@app/shared/types';
 import { Subscription } from 'rxjs';
 
@@ -20,6 +21,8 @@ const isSameIdList = (a: readonly number[], b: readonly number[]): boolean =>
 // (food-product-history-url.ts, plan 53), so a bookmark brings it back after a reload.
 @Service()
 export class FoodProductHistoryStateService implements OnDestroy {
+  private readonly t$$ = inject(I18nService).t$$;
+
   private readonly foodProductHistoryService = inject(FoodProductHistoryService);
   private readonly foodCatalogueService = inject(FoodCatalogueService);
   private readonly foodDiaryService = inject(FoodDiaryService);
@@ -165,7 +168,7 @@ export class FoodProductHistoryStateService implements OnDestroy {
         this.isLoading$$.set(false);
         if (isBackground) return;
         this.entries$$.set([]);
-        this.error$$.set('Не удалось загрузить историю продукта');
+        this.error$$.set(this.t$$().food.notify.historyLoadFailed);
       },
     });
   }

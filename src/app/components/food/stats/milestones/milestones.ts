@@ -17,6 +17,7 @@ export class Milestones {
   private readonly insightsService = inject(FoodStatsInsightsService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly milestones$$: Signal<FoodStatsMilestones> = this.insightsService.milestones$$;
   protected readonly Icon = IconName;

@@ -139,7 +139,6 @@ interface PersistedOperation {
   operationId: string;
 }
 
-const DEFAULT_PENDING_MESSAGE = 'Сохраняю...';
 const PENDING_OPERATION_STORAGE_KEY = 'sync_pending_operation';
 
 @Service()
@@ -186,7 +185,7 @@ export class SyncEngineService {
       queuedOperation.pendingTimeoutId = setTimeout(() => {
         queuedOperation.pendingNotificationId = this.notificationService.addNotification(
           'warning',
-          queuedOperation.feedback!.pendingMessage ?? DEFAULT_PENDING_MESSAGE,
+          queuedOperation.feedback!.pendingMessage ?? ((t) => t.app.saving),
           { persistent: true },
         );
       }, NOTIFICATION_PENDING_DELAY_MS);

@@ -3,11 +3,10 @@
         [padding]="2">
   <div class="flex flex-col gap-3">
     <div class="flex items-center justify-between gap-2">
-      <div class="text-lg font-semibold">История продукта</div>
+      <div class="text-lg font-semibold">{{ t$$().food.productHistory.title }}</div>
       <food-stats-help-icon>
         <div class="flex flex-col gap-2">
-          <div>Добавьте один или несколько продуктов, чтобы увидеть все дни, когда вы их ели: сколько грамм и какой это
-            был процент от суточной нормы.</div>
+          <div>{{ t$$().food.productHistory.help }}</div>
         </div>
       </food-stats-help-icon>
     </div>
@@ -17,12 +16,12 @@
         <v-chip (removeOutput)="state.removeProduct(product.id)">
           {{ product.name }}
           @if (product.archived) {
-            <span class="ml-1 text-xs text-[color:var(--v-color-text-muted)]">архив</span>
+            <span class="ml-1 text-xs text-[color:var(--v-color-text-muted)]">{{ t$$().common.archived }}</span>
           }
         </v-chip>
       }
       @if (isLimitReached$$()) {
-        <span class="ml-auto text-[color:var(--v-color-text-muted)]">Максимум {{ maxTrackedProducts }} продуктов</span>
+        <span class="ml-auto text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.maxProducts(maxTrackedProducts) }}</span>
       }
       <v-button surface="flat"
                 [class.ml-auto]="!isLimitReached$$()"
@@ -33,14 +32,14 @@
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6" />
-        {{ trackedProducts$$().length === 0 ? 'Выбрать' : 'Добавить' }}
+        {{ trackedProducts$$().length === 0 ? t$$().food.productHistory.pick : t$$().common.add }}
       </v-button>
     </div>
 
     @if (error$$()) {
       <div class="text-sm text-[color:var(--v-color-danger)]">{{ error$$() }}</div>
     } @else if (trackedProducts$$().length === 0) {
-      <div class="text-sm text-[color:var(--v-color-text-muted)]">Выберите продукт, чтобы увидеть, когда вы его ели</div>
+      <div class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.pickHint }}</div>
     } @else if (isLoading$$() || rows$$().length > 0) {
       <div class="relative history-container">
         @if (isLoading$$()) {
@@ -53,12 +52,12 @@
         @if (rows$$().length > 0) {
           <div class="history-grid text-sm"
                [class.with-product-col]="showProductColumn$$()">
-            <div class="history-header text-[color:var(--v-color-text-muted)]">Дата</div>
+            <div class="history-header text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.date }}</div>
             @if (showProductColumn$$()) {
-              <div class="history-header text-[color:var(--v-color-text-muted)]">Продукт</div>
+              <div class="history-header text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.product }}</div>
             }
-            <div class="history-header text-[color:var(--v-color-text-muted)] text-right">Граммы</div>
-            <div title="Процент от суточной нормы"
+            <div class="history-header text-[color:var(--v-color-text-muted)] text-right">{{ t$$().food.productHistory.grams }}</div>
+            <div [title]="t$$().food.productHistory.percentOfTarget"
                  class="history-header text-[color:var(--v-color-text-muted)] text-right">%</div>
             <div class="history-header history-header-empty"></div>
 
@@ -69,11 +68,11 @@
                   <span class="truncate"
                         [title]="row.productName">{{ row.productName }}</span>
                   @if (row.isProductArchived) {
-                    <span class="shrink-0 text-xs text-[color:var(--v-color-text-muted)]">архив</span>
+                    <span class="shrink-0 text-xs text-[color:var(--v-color-text-muted)]">{{ t$$().common.archived }}</span>
                   }
                 </div>
               }
-              <div class="history-cell text-right">{{ row.foodWeight }} г.</div>
+              <div class="history-cell text-right">{{ row.foodWeight }} {{ t$$().common.grams }}</div>
               <div class="history-cell text-right">{{ row.percentOfNorm }}%</div>
               <div class="history-cell text-right">
                 <v-button surface="link"
@@ -94,7 +93,7 @@
         }
       </div>
     } @else {
-      <div class="text-sm text-[color:var(--v-color-text-muted)]">Записей не найдено</div>
+      <div class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.noEntries }}</div>
     }
   </div>
 </v-card>

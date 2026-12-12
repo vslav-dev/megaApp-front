@@ -66,6 +66,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
 
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
@@ -200,7 +201,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     return this.dataInput().categorySeries.every((s) => enabled.has(s.categoryId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected toggleAll(): void {
     this.moneyService.setEnabledIncomeSeriesIds(

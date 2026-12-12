@@ -13,12 +13,12 @@
               @if (position.assetTicker) {
                 <span class="shrink-0">{{ position.assetTicker }}</span>
               }
-              <span class="shrink-0">{{ formatQuantity(position.openQuantity) }} shares</span>
+              <span class="shrink-0">{{ t$$().money.assets.shares(formatQuantity(position.openQuantity)) }}</span>
             </div>
 
             <div class="opacity-70 gap-x-4 gap-y-1 flex flex-wrap text-xs">
-              <span>Opened: {{ formatOpenedDate(position.openedAtISO) }}</span>
-              <span>Account: {{ position.accountTitle }}</span>
+              <span>{{ t$$().money.assets.opened(formatOpenedDate(position.openedAtISO)) }}</span>
+              <span>{{ t$$().money.assets.account(position.accountTitle) }}</span>
             </div>
           </div>
         }
@@ -28,9 +28,9 @@
     <div class="mb-4">
       <v-card [borderRadius]="2"
               [padding]="4">
-        <div class="mb-4 text-lg font-semibold">Opened Positions</div>
+        <div class="mb-4 text-lg font-semibold">{{ t$$().money.assets.openedPositions }}</div>
         <div class="opacity-70 py-4 text-sm">
-          No opened positions.
+          {{ t$$().money.assets.noOpenedPositions }}
         </div>
       </v-card>
     </div>
@@ -38,7 +38,7 @@
 
   <form-modal [isModalOpen]="showForm$$()"
               (closeOutput)="onCancelled()">
-    <div class="mb-4 text-lg font-semibold">{{ isEditing() ? 'Edit Asset' : 'Add New Asset' }}</div>
+    <div class="mb-4 text-lg font-semibold">{{ isEditing() ? t$$().money.assets.editTitle : t$$().money.assets.createTitle }}</div>
 
     <div class="flex flex-col gap-4">
       <v-toggle [items]="typeToggleItems()"
@@ -46,7 +46,7 @@
                 (valueChange)="onTypeToggleChange($event)"></v-toggle>
 
       <div class="border border-[color:var(--v-outline-color)] rounded-md p-3">
-        <div class="opacity-80 mb-2 text-sm">Brokerage Accounts</div>
+        <div class="opacity-80 mb-2 text-sm">{{ t$$().money.assets.brokerageAccounts }}</div>
 
         @for (account of brokerageAccounts$$(); track account.id) {
           <div class="py-1">
@@ -60,12 +60,12 @@
 
       <div class="flex gap-4">
         <v-input class="flex-1"
-                 label="Title"
-                 placeholder="Sberbank"
+                 [label]="t$$().money.title"
+                 [placeholder]="t$$().money.assets.titlePlaceholder"
                  [(value)]="title$$" />
 
         <v-input class="flex-1"
-                 label="Ticker"
+                 [label]="t$$().money.ticker"
                  placeholder="SBER"
                  [(value)]="ticker$$" />
       </div>
@@ -74,19 +74,19 @@
         <div class="border border-[color:var(--v-outline-color)] rounded-md p-3 flex flex-col gap-3">
           <v-checkbox [value]="isSuspended$$()"
                       (valueChange)="onSuspendedCheckboxChange($event)">
-            Suspended Asset
+            {{ t$$().money.assets.suspended }}
           </v-checkbox>
 
           @if (isSuspended$$()) {
             <div class="flex gap-3">
               <v-input class="flex-1"
-                       label="Suspended Since"
-                       placeholder="YYYY-MM-DD"
+                       [label]="t$$().money.assets.suspendedSince"
+                       [placeholder]="t$$().money.assets.datePlaceholder"
                        [(value)]="suspendedSince$$" />
 
               <v-input class="flex-1"
-                       label="Suspended Until"
-                       placeholder="YYYY-MM-DD"
+                       [label]="t$$().money.assets.suspendedUntil"
+                       [placeholder]="t$$().money.assets.datePlaceholder"
                        [isDisabled]="!suspendedSince$$()"
                        [(value)]="suspendedUntil$$" />
             </div>
@@ -98,12 +98,12 @@
         <v-button class="v-primary"
                   [isDisabled]="!title$$() || !ticker$$() || !type$$() || selectedAccountIds$$().length === 0"
                   (clickOutput)="saveAsset()">
-          {{ isEditing() ? 'Update' : 'Create' }}
+          {{ isEditing() ? t$$().money.update : t$$().money.create }}
         </v-button>
 
         <v-button surface="flat"
                   (clickOutput)="onCancelled()">
-          Cancel
+          {{ t$$().common.cancel }}
         </v-button>
       </div>
     </div>
@@ -112,20 +112,20 @@
   <v-card [borderRadius]="2"
           [padding]="4">
     <div class="flex items-center justify-between mb-4">
-      <div class="text-lg font-semibold">Assets</div>
+      <div class="text-lg font-semibold">{{ t$$().money.assets.title }}</div>
       <v-button surface="flat"
                 [paddingY]="1"
                 (clickOutput)="showCreateForm()">
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6"></v-icon>
-        New Asset
+        {{ t$$().money.assets.new }}
       </v-button>
     </div>
 
     @if (assets$$().length === 0) {
       <div class="opacity-70 py-8 text-center">
-        No assets found.
+        {{ t$$().money.assets.noAssets }}
       </div>
     }
 
@@ -176,9 +176,9 @@
 </div>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [modalTitle]="'Are you sure you want to delete this asset?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [modalTitle]="t$$().money.assets.deleteConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeConfirmationModal()"
                (closeOutput)="closeConfirmationModal()" />

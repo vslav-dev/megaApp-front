@@ -19,7 +19,7 @@ export class MainAppComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   private readonly telemetryService = inject(TelemetryService);
   // Created at boot so <html lang> follows the language from the first render.
-  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = inject(I18nService).t$$;
 
   public ngOnInit(): void {
     void this.authService.ensureBootstrapped();

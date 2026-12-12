@@ -1,6 +1,7 @@
 import { computed, inject, Service, signal } from '@angular/core';
 
 import { AuthService } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { RouterService } from '@app/services/router.service';
 import { SettingsService } from '@app/services/settings.service';
 import { SettingsChapterNames } from '@app/shared/types';
@@ -23,9 +24,8 @@ export const MenuButtonId = {
 
 export type MenuButtonId = (typeof MenuButtonId)[keyof typeof MenuButtonId];
 
-export interface MenuButton {
+interface MenuButtonDefinition {
   id: MenuButtonId;
-  label: string;
   place: MenuPlace;
   link: string | string[];
   selected?: boolean;
@@ -33,6 +33,10 @@ export interface MenuButton {
   adminOnly?: boolean;
   iconName: IconName;
   bgClass?: string;
+}
+
+export interface MenuButton extends MenuButtonDefinition {
+  label: string;
 }
 
 @Service()
@@ -45,10 +49,9 @@ export class NavigationService {
     return `${this.navbarWidthPx$$()}px`;
   });
 
-  private readonly buttons: MenuButton[] = [
+  private readonly buttons: MenuButtonDefinition[] = [
     {
       id: MenuButtonId.Food,
-      label: 'Дневник питания',
       place: MenuPlace.Both,
       link: '/food',
       chapterSettingName: 'selectedChapterFood',
@@ -57,7 +60,6 @@ export class NavigationService {
     },
     {
       id: MenuButtonId.Money,
-      label: 'Дневник финансов',
       place: MenuPlace.Both,
       link: '/money',
       chapterSettingName: 'selectedChapterMoney',
@@ -66,7 +68,6 @@ export class NavigationService {
     },
     {
       id: MenuButtonId.Metrics,
-      label: 'Метрики',
       place: MenuPlace.Both,
       link: '/metrics',
       adminOnly: true,
@@ -75,7 +76,6 @@ export class NavigationService {
     },
     {
       id: MenuButtonId.Settings,
-      label: 'Настройки',
       place: MenuPlace.Both,
       link: '/settings',
       iconName: IconName.Settings,
@@ -86,6 +86,7 @@ export class NavigationService {
   private readonly routerService = inject(RouterService);
   private readonly settingsService = inject(SettingsService);
   private readonly authService = inject(AuthService);
+  private readonly i18nService = inject(I18nService);
 
   public toggleCollapse(): void {
     this.settingsService.navbarCollapsed$$.update((collapsed) => !collapsed);
@@ -95,8 +96,8 @@ export class NavigationService {
     this.navbarWidthPx$$.set(Math.max(0, Math.ceil(width)));
   }
 
-  // Reads the settings, the admin flag and the current route, so a computed that calls it
-  // re-evaluates on any of them — `selected` is derived here, never stored on the buttons.
+  // Reads the settings, the admin flag, the language and the current route, so a computed that calls it
+  // re-evaluates on any of them — `selected` and `label` are derived here, never stored on the buttons.
   public prepButtons(place: 'mobile' | 'desktop'): MenuButton[] {
     const route = this.routerService.currentRoute$$();
     return this.buttons
@@ -106,7 +107,11 @@ export class NavigationService {
         const adminAllowed = !button.adminOnly || this.authService.isAdmin$$();
         return (button.place === place || button.place === 'both') && chapterSelected && adminAllowed;
       })
-      .map((button) => ({ ...button, selected: this.isLinkActive(button.link, route) }));
+      .map((button) => ({
+        ...button,
+        label: this.i18nService.t$$().nav[button.id],
+        selected: this.isLinkActive(button.link, route),
+      }));
   }
 
   private isLinkActive(link: string | string[], route: string): boolean {

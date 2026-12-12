@@ -1,5 +1,6 @@
 import { computed, effect, inject, Service, signal, Signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import {
   BodyWeightInterface,
@@ -52,6 +53,8 @@ const DEFAULT_NUTRIENTS = {
 
 @Service()
 export class FoodDiaryService extends BaseFoodService {
+  private readonly t$$ = inject(I18nService).t$$;
+
   private readonly diaryRaw$$: WritableSignal<Diary> = signal({});
   private readonly deletedDaySnapshot$$: WritableSignal<DeletedDiaryDaySnapshot | null> = signal(null);
 
@@ -250,7 +253,7 @@ export class FoodDiaryService extends BaseFoodService {
   ): Promise<{ result: boolean; diaryId: number }> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for creating diary entry');
-      this.notificationService.addNotification('error', 'Нет соединения — запись не сохранена');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineEntryNotSaved);
       return { result: false, diaryId: 0 };
     }
 
@@ -295,9 +298,9 @@ export class FoodDiaryService extends BaseFoodService {
       successCallback: successCallback,
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'Запись добавлена',
-        errorMessage: 'Не удалось сохранить запись',
-        pendingMessage: 'Сохраняю запись...',
+        successMessage: this.t$$().food.notify.entryAdded,
+        errorMessage: this.t$$().food.notify.entrySaveFailed,
+        pendingMessage: this.t$$().food.notify.entrySaving,
       },
     });
 
@@ -307,7 +310,7 @@ export class FoodDiaryService extends BaseFoodService {
   public async editDiaryEntry(diaryEntry: DiaryEntry): Promise<boolean> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for editing diary entry');
-      this.notificationService.addNotification('error', 'Нет соединения — изменения не сохранены');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineChangesNotSaved);
       return false;
     }
 
@@ -318,7 +321,7 @@ export class FoodDiaryService extends BaseFoodService {
 
     if (!originalEntry) {
       console.error('Cannot edit diary entry: entry not found');
-      this.notificationService.addNotification('error', 'Не удалось найти запись для редактирования');
+      this.notificationService.addNotification('error', this.t$$().food.notify.entryToEditNotFound);
       return false;
     }
 
@@ -385,9 +388,9 @@ export class FoodDiaryService extends BaseFoodService {
       successCallback: successCallback,
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'Изменения сохранены',
-        errorMessage: 'Не удалось сохранить изменения',
-        pendingMessage: 'Сохраняю изменения...',
+        successMessage: this.t$$().food.notify.changesSaved,
+        errorMessage: this.t$$().food.notify.changesSaveFailed,
+        pendingMessage: this.t$$().food.notify.changesSaving,
       },
     });
 
@@ -397,7 +400,7 @@ export class FoodDiaryService extends BaseFoodService {
   public async deleteDiaryEntry(diaryEntryId: number): Promise<boolean> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for deleting diary entry');
-      this.notificationService.addNotification('error', 'Нет соединения — запись не удалена');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineEntryNotDeleted);
       return false;
     }
 
@@ -408,7 +411,7 @@ export class FoodDiaryService extends BaseFoodService {
 
     if (!deletedEntry) {
       console.error('Cannot delete diary entry: entry not found');
-      this.notificationService.addNotification('error', 'Не удалось найти запись для удаления');
+      this.notificationService.addNotification('error', this.t$$().food.notify.entryToDeleteNotFound);
       return false;
     }
 
@@ -446,9 +449,9 @@ export class FoodDiaryService extends BaseFoodService {
       },
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'Запись удалена',
-        errorMessage: 'Не удалось удалить запись',
-        pendingMessage: 'Удаляю запись...',
+        successMessage: this.t$$().food.notify.entryDeleted,
+        errorMessage: this.t$$().food.notify.entryDeleteFailed,
+        pendingMessage: this.t$$().food.notify.entryDeleting,
       },
     });
 
@@ -458,7 +461,7 @@ export class FoodDiaryService extends BaseFoodService {
   public async deleteSelectedDayEntries(): Promise<boolean> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for deleting diary day entries');
-      this.notificationService.addNotification('error', 'Нет соединения — записи не удалены');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineEntriesNotDeleted);
       return false;
     }
 
@@ -495,9 +498,9 @@ export class FoodDiaryService extends BaseFoodService {
       successCallback: () => this.mutationApplied$.next(selectedDay),
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'Записи за день удалены',
-        errorMessage: 'Не удалось удалить записи за день',
-        pendingMessage: 'Удаляю записи за день...',
+        successMessage: this.t$$().food.notify.dayDeleted,
+        errorMessage: this.t$$().food.notify.dayDeleteFailed,
+        pendingMessage: this.t$$().food.notify.dayDeleting,
       },
     });
 
@@ -507,7 +510,7 @@ export class FoodDiaryService extends BaseFoodService {
   public async restoreSelectedDayEntries(): Promise<boolean> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for restoring diary day entries');
-      this.notificationService.addNotification('error', 'Нет соединения — день не восстановлен');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineDayNotRestored);
       return false;
     }
 
@@ -555,9 +558,9 @@ export class FoodDiaryService extends BaseFoodService {
       successCallback: successCallback,
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'День восстановлен',
-        errorMessage: 'Не удалось восстановить записи за день',
-        pendingMessage: 'Восстанавливаю день...',
+        successMessage: this.t$$().food.notify.dayRestored,
+        errorMessage: this.t$$().food.notify.dayRestoreFailed,
+        pendingMessage: this.t$$().food.notify.dayRestoring,
       },
     });
 
@@ -579,7 +582,7 @@ export class FoodDiaryService extends BaseFoodService {
   public async setUserBodyWeight(bodyWeight: BodyWeightInterface): Promise<boolean> {
     if (!this.checkNetworkAvailability()) {
       console.error('Network not available for setting body weight');
-      this.notificationService.addNotification('error', 'Нет соединения — вес не сохранён');
+      this.notificationService.addNotification('error', this.t$$().food.notify.offlineWeightNotSaved);
       return false;
     }
 
@@ -616,9 +619,9 @@ export class FoodDiaryService extends BaseFoodService {
       successCallback: () => this.mutationApplied$.next(dateISO),
       rollbackCallback: rollbackFunction,
       feedback: {
-        successMessage: 'Вес сохранён',
-        errorMessage: 'Не удалось сохранить вес',
-        pendingMessage: 'Сохраняю вес...',
+        successMessage: this.t$$().food.notify.weightSaved,
+        errorMessage: this.t$$().food.notify.weightSaveFailed,
+        pendingMessage: this.t$$().food.notify.weightSaving,
       },
     });
 

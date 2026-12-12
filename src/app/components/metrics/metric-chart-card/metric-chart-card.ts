@@ -22,7 +22,7 @@ import {
   MetricTooltipInteractionMode,
 } from '@app/shared/chart-config';
 import { DateTimeFormats } from '@app/shared/i18n/date-time';
-import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
+import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   buildIntermediateYTicks,
@@ -200,7 +200,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
     const candidates = [this.displayValueInput() || String(this.valueInput())];
     for (const point of this.seriesInput()) {
       if (point.value === null) continue;
-      candidates.push(formatMetricUnitValue(unit, point.value));
+      candidates.push(formatMetricUnitValue(unit, point.value, this.units()));
     }
     return Math.max(...candidates.map((text) => measureTextWidthPx(text, font)));
   });
@@ -221,7 +221,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
       return HOVER_NO_VALUE_PLACEHOLDER;
     }
 
-    return formatMetricUnitValue(this.unitInput(), nearest.value);
+    return formatMetricUnitValue(this.unitInput(), nearest.value, this.units());
   });
 
   // Bucket the header value above corresponds to, formatted per granularity
@@ -256,10 +256,11 @@ export class MetricChartCard implements OnInit, OnDestroy {
     if (first === undefined || last === undefined || scaleValues.length === 0) return null;
 
     const unit = this.unitInput();
-    const open = formatMetricUnitValue(unit, first);
-    const high = formatMetricUnitValue(unit, Math.max(...scaleValues));
-    const low = formatMetricUnitValue(unit, Math.min(...scaleValues));
-    const close = formatMetricUnitValue(unit, last);
+    const units = this.units();
+    const open = formatMetricUnitValue(unit, first, units);
+    const high = formatMetricUnitValue(unit, Math.max(...scaleValues), units);
+    const low = formatMetricUnitValue(unit, Math.min(...scaleValues), units);
+    const close = formatMetricUnitValue(unit, last, units);
     return `O: ${open} — H: ${high} — L: ${low} — C: ${close}`;
   });
 
@@ -362,6 +363,10 @@ export class MetricChartCard implements OnInit, OnDestroy {
     this.chartSignature = '';
   }
 
+  private units(): MetricUnitTexts {
+    return this.i18nService.t$$().metrics.units;
+  }
+
   private createChartConfig(
     chartMode: MetricChartMode,
     color: string,
@@ -374,9 +379,9 @@ export class MetricChartCard implements OnInit, OnDestroy {
     const tooltipInteractionMode: MetricTooltipInteractionMode =
       tooltipMode === TooltipMode.Vertical ? 'index' : 'nearest';
     if (chartMode === 'bar') {
-      return createMetricBarConfig(color, unit, granularity, formats, tooltipInteractionMode, colors);
+      return createMetricBarConfig(color, unit, this.units(), granularity, formats, tooltipInteractionMode, colors);
     }
-    return createMetricSparseLineConfig(color, unit, granularity, formats, tooltipInteractionMode, colors);
+    return createMetricSparseLineConfig(color, unit, this.units(), granularity, formats, tooltipInteractionMode, colors);
   }
 
   private ensureChart(

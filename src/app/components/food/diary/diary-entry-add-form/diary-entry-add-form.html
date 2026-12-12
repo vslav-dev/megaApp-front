@@ -13,7 +13,7 @@
         <span class="readable-text-bg py-[1px] px-[6px]">
           {{ foodAddModalService.selectedProduct$$()?.name }}
           @if (isProductArchived$$()) {
-            <span class="ml-1 text-sm font-normal text-[color:var(--v-color-text-muted)]">архив</span>
+            <span class="ml-1 text-sm font-normal text-[color:var(--v-color-text-muted)]">{{ t$$().common.archived }}</span>
           }
         </span>
       </div>
@@ -44,13 +44,13 @@
       <div class="relative">
         <v-input [formField]="diaryEntryForm.foodWeight"
                  inputmode="numeric"
-                 label="Вес"
+                 [label]="t$$().food.entry.weight"
                  fontSize="20px"
                  [fontWeight]="500"
                  textAlign="right"
                  (inputChangedOutput)="onFoodWeightInput()">
           <span v-postfix
-                class="ml-1 mr-3">г.</span>
+                class="ml-1 mr-3">{{ t$$().common.grams }}</span>
         </v-input>
       </div>
     </div>
@@ -68,7 +68,7 @@
       <v-button class="v-primary"
                 type="submit"
                 [isDisabled]="diaryEntryForm().invalid() || diaryEntryForm().submitting() || isProductArchived$$()">
-        Добавить
+        {{ t$$().common.add }}
       </v-button>
     </div>
   </div>

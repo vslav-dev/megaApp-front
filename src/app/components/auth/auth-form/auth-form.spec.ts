@@ -2,8 +2,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { SettingsService } from '@app/services/settings.service';
 import { AuthForm } from './auth-form';
+import { createI18nFake } from '@app/testing/i18n.fake';
 
 const RETURN_URL = '/money';
 
@@ -20,6 +22,7 @@ function setup() {
 
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       { provide: AuthService, useValue: authFake },
       { provide: SettingsService, useValue: settingsFake },
       { provide: Router, useValue: routerFake },

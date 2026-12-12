@@ -2,7 +2,7 @@
   <div class="mb-4">
     <v-card [borderRadius]="2"
             [padding]="0">
-      <div class="w-full my-2 text-xl font-semibold text-center">Дневник</div>
+      <div class="w-full my-2 text-xl font-semibold text-center">{{ t$$().food.diary.title }}</div>
     </v-card>
   </div>
 } -->
@@ -29,8 +29,8 @@
       }
 
       @if (selectedDaysConsumedPercentText$$(); as percentText) {
-        <span class="day-progress-label font-normal">Съедено <v-rolling-number [textInput]="`${percentText}%`" /> от
-          дневной нормы</span>
+        <span class="day-progress-label font-normal">{{ t$$().food.diary.eatenBefore }} <v-rolling-number [textInput]="`${percentText}%`" />
+          {{ t$$().food.diary.eatenAfter }}</span>
       }
     </div>
 
@@ -76,7 +76,7 @@
 
           <div class="col-animated-width whitespace-nowrap overflow-hidden text-right"
                [style.width.px]="columnWidths$$().weight">
-            <span #foodWeightMeasureElem>{{ food.foodWeight }} <span class="text-xs"> Г.</span></span>
+            <span #foodWeightMeasureElem>{{ food.foodWeight }} <span class="text-xs"> {{ t$$().common.grams }}</span></span>
           </div>
 
           <div class="col-animated-width whitespace-nowrap ml-2 overflow-hidden text-right"
@@ -97,7 +97,7 @@
   }
   @empty {
     <div class="text-slate-500 p-4 text-center">
-      Записей за этот день ещё нет
+      {{ t$$().food.diary.empty }}
     </div>
   }
 </v-accordion>
@@ -132,7 +132,7 @@
       <v-button class="v-primary grow"
                 width="100%"
                 (clickOutput)="openAddFoodModal()">
-        Добавить запись
+        {{ t$$().food.diary.addEntry }}
       </v-button>
     }
   </div>
@@ -151,20 +151,20 @@
          (closeOutput)="closeDeleteDayConfirmationModal()">
   <div class="flex flex-col gap-4">
     <div class="text-3xl font-extrabold leading-tight text-center text-red-600">
-      Вы уверены, что хотите удалить все записи за этот день?
+      {{ t$$().food.diary.deleteDayConfirm }}
     </div>
 
     <div class="flex gap-4">
       <v-button surface="flat"
                 width="100%"
                 (clickOutput)="closeDeleteDayConfirmationModal()">
-        Нет
+        {{ t$$().common.no }}
       </v-button>
 
       <v-button class="v-danger"
                 width="100%"
                 (clickOutput)="onDeleteDayConfirmed()">
-        Да
+        {{ t$$().common.yes }}
       </v-button>
     </div>
   </div>

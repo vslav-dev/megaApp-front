@@ -6,10 +6,9 @@ import { I18nService } from '@app/services/i18n.service';
 import { foodTodayIso } from '@app/shared/food-day';
 import {
   FOOD_DAY_BAND_COLOR_VAR,
-  FOOD_DAY_BAND_LABEL,
-  FOOD_DAY_BAND_RANGE_LABEL,
   FOOD_DAY_BAND_TEXT_COLOR_VAR,
   FoodDayBand,
+  foodDayBandRangeLabel,
 } from '@app/shared/food-day-band';
 import { parseIsoParts } from '@app/shared/utils';
 import { VCard } from '@ui-kit/components/v-card/v-card';
@@ -27,8 +26,6 @@ interface CalendarCell {
   imports: [VCard, StatsHelpIcon],
 })
 export class Streak {
-  protected readonly BandLabel = FOOD_DAY_BAND_LABEL;
-  protected readonly BandRangeLabel = FOOD_DAY_BAND_RANGE_LABEL;
   protected readonly legendBands: FoodDayBand[] = [
     FoodDayBand.Under,
     FoodDayBand.Normal,
@@ -39,6 +36,7 @@ export class Streak {
   private readonly insightsService = inject(FoodStatsInsightsService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly streak$$: Signal<FoodStatsStreak> = this.insightsService.streak$$;
 
@@ -77,9 +75,15 @@ export class Streak {
 
   protected cellTitle(cell: CalendarCell): string {
     const date = this.i18nService.formatIsoDate(cell.dateIso);
-    if (cell.isToday) return `${date} — сегодня`;
-    if (cell.hasNoData) return `${date} — день не заполнен`;
-    return `${date} — ${FOOD_DAY_BAND_LABEL[cell.band!]}`;
+    const texts = this.t$$().food;
+    if (cell.isToday) return `${date} — ${texts.streak.today}`;
+    if (cell.hasNoData) return `${date} — ${texts.streak.noData}`;
+    return `${date} — ${texts.bands[cell.band!]}`;
+  }
+
+  protected bandLegend(band: FoodDayBand): string {
+    const texts = this.t$$().food.bands;
+    return `${texts[band]} — ${foodDayBandRangeLabel(band, texts)} ${texts.ofTarget}`;
   }
 
   // Sun=0..Sat=6 -> Mon=0..Sun=6.

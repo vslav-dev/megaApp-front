@@ -5,9 +5,10 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NetworkService } from '@app/services/network.service';
-import { NotificationService } from '@app/services/notification.service';
+import { NotificationService, resolveNotificationText } from '@app/services/notification.service';
 import { SyncEngineService } from '@app/services/sync-engine.service';
 import { SETTINGS_AUTO_SAVE_DEBOUNCE_MS } from '@app/shared/const';
+import { en } from '@app/shared/i18n/en';
 import { IncomingWsMessage } from '@app/shared/types';
 import { Subject } from 'rxjs';
 import { NamespaceSettingsStore } from './namespace-settings-store';
@@ -92,7 +93,8 @@ describe('NamespaceSettingsStore.set — debounced auto-save', () => {
 
     expect(store.value$$().a).toBe(0); // pre-burst value, not 1 (the first intermediate set())
     expect(onRollback).toHaveBeenCalledWith(0);
-    expect(notificationServiceFake.showSyncError).toHaveBeenCalledWith('Failed to save settings');
+    const [text] = vi.mocked(notificationServiceFake.showSyncError).mock.calls[0]!;
+    expect(resolveNotificationText(text, en)).toBe('Failed to save settings');
   });
 });
 

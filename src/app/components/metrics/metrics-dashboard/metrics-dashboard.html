@@ -8,7 +8,7 @@
       <v-button [class.v-primary]="isDashboardExpanded"
                 [surface]="isDashboardExpanded ? 'raised' : 'flat'"
                 (clickOutput)="toggleServiceExpanded(dashboardPanelKey)">
-        Dashboard
+        {{ t$$().metrics.dashboard }}
       </v-button>
 
       @if (!deviceInfoService.isMobileScreen$$()) {
@@ -37,7 +37,7 @@
             </v-button>
           }
         } @empty {
-          <div class="opacity-60 text-sm">Нет сервисов</div>
+          <div class="opacity-60 text-sm">{{ t$$().metrics.noServices }}</div>
         }
       }
     </div>
@@ -53,13 +53,13 @@
           <v-icon v-prefix
                   [name]="Icon.Check"
                   [size]="5" />
-          Сохранить
+          {{ t$$().common.save }}
         </v-button>
       }
 
       @if (metricCardExpansionService.hasExpanded$$()) {
         <v-button surface="flat"
-                  title="Свернуть все развёрнутые карточки"
+                  [title]="t$$().metrics.collapseAll"
                   [isLabelHidden]="true"
                   [padding]="2"
                   (clickOutput)="metricCardExpansionService.collapseAll()">
@@ -73,7 +73,7 @@
            (mouseenter)="onSettingsHoverStart()"
            (mouseleave)="onSettingsHoverEnd()">
         <v-button [surface]="isServiceExpanded(settingsPanelKey) ? 'raised' : 'flat'"
-                  title="Настройки дашборда: размер карточек, коридор аномалий, список метрик"
+                  [title]="t$$().metrics.settingsHint"
                   [isLabelHidden]="true"
                   [padding]="2"
                   (clickOutput)="toggleServiceExpanded(settingsPanelKey)">
@@ -84,7 +84,7 @@
 
         @if (isQuickRefreshVisible$$()) {
           <v-button surface="flat"
-                    title="Принудительно обновить метрики"
+                    [title]="t$$().metrics.refresh"
                     [isLabelHidden]="true"
                     [isDisabled]="metricsService.isRefreshing$$()"
                     [padding]="2"
@@ -99,7 +99,7 @@
 
       <v-button [class.v-primary]="isCardEditMode$$()"
                 [surface]="isCardEditMode$$() ? 'raised' : 'flat'"
-                title="Режим редактирования: выбрать метрики и задать их порядок на карточках"
+                [title]="t$$().metrics.editMode"
                 [isLabelHidden]="true"
                 [padding]="2"
                 (clickOutput)="toggleCardEditMode()">
@@ -115,7 +115,7 @@
                    (valueChange)="onAnomalyCorridorPercentChange($event)"
                    type="number"
                    inputmode="numeric"
-                   title="Коридор аномалий, % значений"
+                   [title]="t$$().metrics.corridorPercent"
                    [isDisabled]="isSavingSettings$$()"
                    textAlign="right">
             <span v-postfix
@@ -125,7 +125,7 @@
 
         <v-button [class.v-primary]="anomalyCorridorEnabled$$()"
                   [surface]="anomalyCorridorEnabled$$() ? 'raised' : 'flat'"
-                  title="Коридор аномалий: обрезает ось Y графика по проценту значений, скрывая редкие выбросы"
+                  [title]="t$$().metrics.corridorToggle"
                   [isLabelHidden]="true"
                   [padding]="2"
                   (clickOutput)="toggleAnomalyCorridorEnabled()">
@@ -136,7 +136,7 @@
       </toolbar-group>
 
       <v-button surface="flat"
-                title="Переключить размер карточек: широкие / узкие"
+                [title]="t$$().metrics.cardSizeToggle"
                 [isLabelHidden]="true"
                 [padding]="2"
                 (clickOutput)="cycleCardLayoutMode()">
@@ -148,7 +148,7 @@
 
       <v-button [class.v-primary]="forceZeroBaselineEnabled$$()"
                 [surface]="forceZeroBaselineEnabled$$() ? 'raised' : 'flat'"
-                title="Начинать ось Y графика с нуля"
+                [title]="t$$().metrics.zeroBaseline"
                 [isLabelHidden]="true"
                 [padding]="2"
                 (clickOutput)="toggleForceZeroBaseline()">
@@ -159,7 +159,7 @@
       </v-button>
 
       <v-button surface="flat"
-                title="Переключить подсказку на графике: по ближайшей точке / по вертикальной линии"
+                [title]="t$$().metrics.tooltipToggle"
                 [isLabelHidden]="true"
                 [padding]="2"
                 (clickOutput)="cycleTooltipMode()">
@@ -170,7 +170,7 @@
       </v-button>
 
       <v-toggle [items]="granularityToggleItems"
-                title="Гранулярность данных на графиках"
+                [title]="t$$().metrics.granularity"
                 [value]="granularityToggleValue()"
                 [isDisabled]="isSavingSettings$$()"
                 (valueChange)="onGranularityToggleChange($event)" />
@@ -183,14 +183,14 @@
       <div v-body
            class="flex flex-col gap-8 p-4">
         <div class="flex flex-col gap-3">
-          <div class="opacity-70 font-semibold">Размер карточек</div>
+          <div class="opacity-70 font-semibold">{{ t$$().metrics.cardSize }}</div>
           <div class="flex flex-wrap items-end gap-3 pl-2">
             <v-input class="w-32"
                      [value]="targetWidthPx$$().toString()"
                      (valueChange)="onCardWidthChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Целевая ширина, px"
+                     [label]="t$$().metrics.targetWidth"
                      [isDisabled]="isSavingSettings$$()"
                      textAlign="right" />
             <v-input class="w-32"
@@ -198,7 +198,7 @@
                      (valueChange)="onCardHeightChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Высота, px"
+                     [label]="t$$().metrics.height"
                      [isDisabled]="isSavingSettings$$()"
                      textAlign="right" />
             <v-input class="w-32"
@@ -206,7 +206,7 @@
                      (valueChange)="onCardExpandedHeightChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Высота развёрнутой, px"
+                     [label]="t$$().metrics.expandedHeight"
                      [isDisabled]="isSavingSettings$$()"
                      textAlign="right" />
           </div>
@@ -216,38 +216,35 @@
                      (valueChange)="onYTickCountCardChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Насечек на карточке"
+                     [label]="t$$().metrics.ticksCard"
                      textAlign="right" />
             <v-input class="w-32"
                      [value]="yTickCountFullWidth$$().toString()"
                      (valueChange)="onYTickCountFullWidthChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Насечек на большом графике"
+                     [label]="t$$().metrics.ticksFullWidth"
                      textAlign="right" />
             <v-input class="w-32"
                      [value]="yTickSnapTolerancePercent$$().toString()"
                      (valueChange)="onYTickSnapTolerancePercentChange($event)"
                      type="number"
                      inputmode="numeric"
-                     label="Допуск округления насечек, % (0–50)"
+                     [label]="t$$().metrics.tickSnap"
                      textAlign="right" />
           </div>
         </div>
 
         <div class="flex flex-col gap-3">
           <div class="opacity-70 font-semibold">
-            Коридор аномалий (вкл/выкл — кнопка с иконкой порога данных на верхней панели)
+            {{ t$$().metrics.corridorTitle }}
           </div>
           <div class="flex flex-wrap items-end gap-3 pl-2">
             <div class="flex flex-col gap-1">
               <v-tooltip>
-                <span class="opacity-70 text-sm">Коридор, % значений</span>
+                <span class="opacity-70 text-sm">{{ t$$().metrics.corridorLabel }}</span>
                 <span v-panel>
-                  Ось Y графика обрезается по коридору, в который попадает указанный процент значений
-                  (по стольку же лишних с каждого края). Сами данные и точки на графике не трогаются —
-                  меняется только видимый диапазон оси, поэтому редкие выбросы уезжают за край графика
-                  вместо того, чтобы растягивать его под себя.
+                  {{ t$$().metrics.corridorHelp }}
                 </span>
               </v-tooltip>
               <v-input class="w-32"
@@ -267,7 +264,7 @@
                         (changedOutput)="onSyncCrosshairEnabledChange($event)"
                         mode="switch"
                         [isDisabled]="isSavingSettings$$()" />
-            <span>Синхролиния наведения</span>
+            <span>{{ t$$().metrics.syncCrosshair }}</span>
           </label>
 
           <v-button class="v-primary"
@@ -277,19 +274,19 @@
             <v-icon v-prefix
                     [name]="Icon.Delete"
                     [size]="5" />
-            Очистить кэш метрик
+            {{ t$$().metrics.clearCache }}
           </v-button>
 
           <v-button class="v-primary"
                     [isDisabled]="metricsService.isRefreshing$$()"
                     [paddingX]="3"
                     (clickOutput)="forceRefreshMetrics()">
-            Принудительно обновить метрики
+            {{ t$$().metrics.refresh }}
           </v-button>
         </div>
 
         <div class="flex flex-col gap-3">
-          <div class="opacity-70 font-semibold">Метрики дэшборда</div>
+          <div class="opacity-70 font-semibold">{{ t$$().metrics.dashboardMetrics }}</div>
 
           <div class="flex flex-col gap-1">
             <div class="text-l flex items-center gap-3 font-medium">
@@ -301,7 +298,7 @@
                             [size]="4"
                             [gap]="1"
                             [checkIconSize]="3" />
-                <span>Show in dashboard</span>
+                <span>{{ t$$().metrics.showInDashboard }}</span>
               </label>
               @if (isDashboardServiceEnabled(compositeServiceKey)) {
                 <v-input class="shrink-0 w-12"
@@ -320,7 +317,7 @@
                             [size]="4"
                             [gap]="1"
                             [checkIconSize]="3" />
-                <span>Show in header</span>
+                <span>{{ t$$().metrics.showInHeader }}</span>
               </label>
               <v-input class="shrink-0 w-24"
                        [value]="serviceCustomLabelShort(compositeServiceKey)"
@@ -330,7 +327,7 @@
               <v-input class="shrink-0 w-40"
                        [value]="serviceCustomLabelLong(compositeServiceKey)"
                        (valueChange)="setServiceCustomLabelLong(compositeServiceKey, $event)"
-                       placeholder="Custom name"
+                       [placeholder]="t$$().metrics.customName"
                        [isDisabled]="isSavingSettings$$()"
                        [inputSize]="3" />
             </div>
@@ -347,7 +344,7 @@
                               [size]="4"
                               [gap]="1"
                               [checkIconSize]="3" />
-                  <span>Show in dashboard</span>
+                  <span>{{ t$$().metrics.showInDashboard }}</span>
                 </label>
                 @if (isDashboardServiceEnabled(service.service)) {
                   <v-input class="shrink-0 w-12"
@@ -366,7 +363,7 @@
                               [size]="4"
                               [gap]="1"
                               [checkIconSize]="3" />
-                  <span>Show in header</span>
+                  <span>{{ t$$().metrics.showInHeader }}</span>
                 </label>
                 <v-input class="shrink-0 w-24"
                          [value]="serviceCustomLabelShort(service.service)"
@@ -376,7 +373,7 @@
                 <v-input class="shrink-0 w-40"
                          [value]="serviceCustomLabelLong(service.service)"
                          (valueChange)="setServiceCustomLabelLong(service.service, $event)"
-                         placeholder="Custom name"
+                         [placeholder]="t$$().metrics.customName"
                          [isDisabled]="isSavingSettings$$()"
                          [inputSize]="3" />
               </div>
@@ -385,7 +382,7 @@
         </div>
 
         <div class="flex flex-col gap-3">
-          <div class="opacity-70 font-semibold">Пороги Severity, сек без новых данных</div>
+          <div class="opacity-70 font-semibold">{{ t$$().metrics.severityThresholds }}</div>
           <div class="flex flex-wrap gap-8 pl-2">
             @for (service of serviceOptions$$(); track service.service) {
               <div class="flex flex-col gap-1">
@@ -396,7 +393,7 @@
                            (valueChange)="setWarnAfterSeconds(service.service, $event)"
                            type="number"
                            inputmode="numeric"
-                           label="Warn"
+                           [label]="t$$().metrics.warn"
                            [isDisabled]="isSavingSettings$$()"
                            [inputSize]="4"
                            textAlign="right" />
@@ -405,7 +402,7 @@
                            (valueChange)="setErrorAfterSeconds(service.service, $event)"
                            type="number"
                            inputmode="numeric"
-                           label="Error"
+                           [label]="t$$().metrics.error"
                            [isDisabled]="isSavingSettings$$()"
                            [inputSize]="4"
                            textAlign="right" />
@@ -468,7 +465,7 @@
           </div>
         </v-card>
       } @empty {
-        <div class="opacity-60 mb-4 text-sm">Нет выбранных метрик. Настройте в Settings.</div>
+        <div class="opacity-60 mb-4 text-sm">{{ t$$().metrics.noSelected }}</div>
       }
     }
 
@@ -504,7 +501,7 @@
             </div>
           </v-card>
         } @empty {
-          <div class="opacity-60 mb-4 text-sm">Нет метрик</div>
+          <div class="opacity-60 mb-4 text-sm">{{ t$$().metrics.noMetrics }}</div>
         }
       }
     }
@@ -538,7 +535,7 @@
           </div>
         </v-card>
       } @empty {
-        <div class="opacity-60 mb-4 text-sm">Нет составных метрик. Настройте в Settings.</div>
+        <div class="opacity-60 mb-4 text-sm">{{ t$$().metrics.noComposite }}</div>
       }
     }
   </div>

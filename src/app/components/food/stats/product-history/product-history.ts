@@ -37,6 +37,7 @@ export class ProductHistory {
 
   protected readonly state = inject(FoodProductHistoryStateService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   protected readonly trackedProducts$$ = this.state.trackedProducts$$;
   protected readonly isLoading$$ = this.state.isLoading$$;
   protected readonly error$$ = this.state.error$$;

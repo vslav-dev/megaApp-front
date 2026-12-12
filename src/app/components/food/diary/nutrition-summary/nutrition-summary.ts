@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { DayTotals, DiaryEntry } from '@app/shared/types';
 import { VProgress } from '@ui-kit/components/v-progress/v-progress';
 
@@ -30,6 +31,7 @@ export class NutritionSummary {
   protected readonly NutrientType = NutrientType;
   public readonly diaryEntry = input<DiaryEntry | undefined>(undefined);
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly totals$$ = computed(() => {
     const entry = this.diaryEntry();
     if (entry) {

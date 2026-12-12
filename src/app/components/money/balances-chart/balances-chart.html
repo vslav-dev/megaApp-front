@@ -6,11 +6,11 @@
                  [maxHeightPxInput]="maxHeightPx"
                  (heightPxOutput)="heightPx$$.set($event)" />
     <div class="flex items-center gap-2">
-      <v-toggle [items]="suspensionToggleItems"
+      <v-toggle [items]="suspensionToggleItems$$()"
                 [value]="suspensionToggleValue()"
                 [fitContent]="true"
                 (valueChange)="onSuspensionToggleChange($event)"></v-toggle>
-      <v-toggle [items]="viewToggleItems"
+      <v-toggle [items]="viewToggleItems$$()"
                 [value]="viewToggleValue()"
                 (valueChange)="onViewToggleChange($event)"></v-toggle>
     </div>

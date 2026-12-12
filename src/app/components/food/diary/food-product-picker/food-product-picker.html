@@ -82,7 +82,7 @@
        class="shadow-orange-500/30 flex-nowrap flex items-center gap-2 px-2 py-1 mx-4 mt-4 font-medium text-white origin-top bg-orange-500 rounded-lg shadow-lg">
     <v-icon [name]="Icon.Warning"
             [size]="5" />
-    <span class="text-nowrap text-ellipsis">Используется устаревший поиск</span>
+    <span class="text-nowrap text-ellipsis">{{ t$$().food.picker.legacySearch }}</span>
   </div>
 }
 
@@ -104,12 +104,12 @@
             <div>
               <span class="catalogue-entry-name">{{ getDisplayName(catalogueEntry) }}</span>
               @if (catalogueEntry.archived) {
-                <span class="catalogue-entry-badge ml-1">архив</span>
+                <span class="catalogue-entry-badge ml-1">{{ t$$().common.archived }}</span>
               }
             </div>
             @if (extractedWeight$$() !== null) {
               <div class="flex justify-end">
-                <span class="catalogue-entry-weight">{{ extractedWeight$$() }} г.</span>
+                <span class="catalogue-entry-weight">{{ extractedWeight$$() }} {{ t$$().common.grams }}</span>
               </div>
             }
           </div>

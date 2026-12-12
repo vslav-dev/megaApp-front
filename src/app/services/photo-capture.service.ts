@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TelemetryService } from './telemetry.service';
+import { I18nService } from '@app/services/i18n.service';
 
 interface PhotoAnalysisResult {
   result: boolean;
@@ -20,6 +21,8 @@ interface PhotoAnalysisResult {
 
 @Service()
 export class PhotoCaptureService {
+  private readonly t$$ = inject(I18nService).t$$;
+
   private readonly http: HttpClient = inject(HttpClient);
   private readonly telemetry = inject(TelemetryService);
 
@@ -46,7 +49,7 @@ export class PhotoCaptureService {
       this.telemetry.record('food.photo_analysis', performance.now() - startedAt, { imageBytes: file.size }, 'error');
       return {
         result: false,
-        error: 'Failed to analyze image',
+        error: this.t$$().app.photoAnalysisFailed,
       };
     }
   }

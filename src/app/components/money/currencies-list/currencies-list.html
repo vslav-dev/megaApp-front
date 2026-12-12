@@ -3,14 +3,14 @@
   <v-card [borderRadius]="2"
           [padding]="4">
     <div class="flex items-center justify-between mb-4">
-      <div class="text-lg font-semibold">Currencies</div>
+      <div class="text-lg font-semibold">{{ t$$().money.currencies.title }}</div>
       <v-button surface="flat"
                 [paddingY]="1"
                 (clickOutput)="showCreateForm()">
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6"></v-icon>
-        New Currency
+        {{ t$$().money.currencies.new }}
       </v-button>
     </div>
 
@@ -27,17 +27,17 @@
             <div class="opacity-70 flex gap-3 text-xs">
               <span>
                 @if (currency.symbolPosEnum === 'after') {
-                  After
+                  {{ t$$().money.currencies.after }}
                 } @else {
-                  Before
+                  {{ t$$().money.currencies.before }}
                 }
               </span>
 
               <span>
                 @if (currency.whitespace) {
-                  With whitespace
+                  {{ t$$().money.currencies.withWhitespace }}
                 } @else {
-                  No whitespace
+                  {{ t$$().money.currencies.noWhitespace }}
                 }
               </span>
             </div>
@@ -67,7 +67,7 @@
       </div>
     } @empty {
       <div class="opacity-70 py-8 text-center">
-        No currencies found.
+        {{ t$$().money.currencies.noCurrencies }}
       </div>
     }
   </v-card>
@@ -82,9 +82,9 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [title]="'Are you sure you want to delete this currency?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [title]="t$$().money.currencies.deleteConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeConfirmationModal()"
                (closeOutput)="closeConfirmationModal()" />

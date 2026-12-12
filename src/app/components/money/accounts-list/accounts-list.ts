@@ -29,6 +29,7 @@ export class AccountsList {
 
   private readonly moneyService = inject(MoneyService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly accounts$$ = computed(() => this.moneyService.accounts$$());
   protected readonly activeAccounts$$ = computed(() => this.accounts$$().filter((a) => !a.isArchived));
@@ -144,7 +145,7 @@ export class AccountsList {
 
   protected getAccountKindLabel(account: Account): string {
     const kindLabel = this.getKindLabel(account.kind);
-    return account.isInvest ? `Investment ${kindLabel}` : kindLabel;
+    return account.isInvest ? this.t$$().money.accounts.investment(kindLabel) : kindLabel;
   }
 
   protected getCurrencyTicker(currencyId: number): string {
@@ -171,22 +172,7 @@ export class AccountsList {
   }
 
   private getKindLabel(kind: AccountKind): string {
-    switch (kind) {
-      case AccountKind.CASH:
-        return 'Cash';
-      case AccountKind.CARD:
-        return 'Card';
-      case AccountKind.CHECKING:
-        return 'Checking';
-      case AccountKind.DEPOSIT:
-        return 'Deposit';
-      case AccountKind.BROKERAGE:
-        return 'Brokerage';
-      case AccountKind.CRYPTO:
-        return 'Crypto';
-      default:
-        return kind;
-    }
+    return this.t$$().money.accountKinds[kind];
   }
 
   private isBrokerAccount(account: Account): boolean {

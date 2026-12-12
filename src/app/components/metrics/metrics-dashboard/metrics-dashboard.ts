@@ -77,7 +77,6 @@ const QUICK_REFRESH_SHOW_DELAY_MS = 3_000;
 const QUICK_REFRESH_HIDE_DELAY_MS = 2_000;
 const SETTINGS_PANEL_KEY = '__settings__';
 const DASHBOARD_PANEL_KEY = '__dashboard__';
-const DEFAULT_COMPOSITE_LABEL = 'Составные метрики';
 const COLLAPSED_MINUTE_STEP_SECONDS = 5 * 60;
 
 // Hardcoded — was a user-editable list (add/remove sum, per-sum "treat missing as 0"
@@ -249,6 +248,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly metricsSettingsService = inject(MetricsSettingsService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly telemetry = inject(TelemetryService);
 
   private readonly now$$ = signal(Date.now());
@@ -491,7 +491,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       return filterMetricPointsByWindow(points(), window.startBucket, window.endBucket);
     });
     const value = computed(() => windowedPoints().at(-1)?.value ?? 0);
-    const displayValue = computed(() => formatMetricUnitValue(unit, value()));
+    const displayValue = computed(() => formatMetricUnitValue(unit, value(), this.t$$().metrics.units));
     // Collapsing only applies to the fitted-to-columns minute view — see
     // collapsedDisplayAggregation's own comment for why 5-minute collapsing exists at all.
     const display = computed(() =>
@@ -595,7 +595,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       granularity: this.selectedGranularity$$,
       color: metricColor(definition.serviceA, definition.metricName),
       chartMode: live.chartMode,
-      description: `Сумма «${definition.metricName}»: ${definition.serviceA} + ${definition.serviceB}. Если у сервиса нет данных за период, он считается как 0.`,
+      description: this.t$$().metrics.compositeDescription(definition.metricName, definition.serviceA, definition.serviceB),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       // No per-card dashboard toggle for composite metrics — the whole section is one
@@ -638,14 +638,14 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       group.metrics.filter((config) => config.removed).map((config) => config.name),
     );
     if (removedNames.length > 0) {
-      groups.push({ id: 'removed', label: 'Removed', cards: removedNames.map(buildCard) });
+      groups.push({ id: 'removed', label: this.t$$().metrics.removedGroup, cards: removedNames.map(buildCard) });
     }
     return groups;
   });
 
   protected readonly compositeGroups$$ = computed<MetricGroupData[]>(() => {
     if (this.expandedPanel$$() !== COMPOSITE_SERVICE_KEY) return [];
-    return [{ id: 'composite', label: DEFAULT_COMPOSITE_LABEL, cards: this.compositeCards() }];
+    return [{ id: 'composite', label: this.t$$().metrics.composite, cards: this.compositeCards() }];
   });
 
   // Every dashboard-selected metric across every service — genuinely wide by design
@@ -767,7 +767,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected resolvedServiceLabel(service: string): string {
     const long = this.metricsSettingsService.serviceCustomLabels$$()[service]?.long?.trim();
     if (long) return long;
-    return service === COMPOSITE_SERVICE_KEY ? DEFAULT_COMPOSITE_LABEL : service;
+    return service === COMPOSITE_SERVICE_KEY ? this.t$$().metrics.composite : service;
   }
 
   // Compact form shown by default on the top header buttons — expands to the full

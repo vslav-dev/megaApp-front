@@ -1,14 +1,14 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? 'Edit Category' : 'Add New Category' }}</div>
+<div class="mb-4 text-lg font-semibold">{{ isEditing() ? t$$().money.categories.editTitle : t$$().money.categories.createTitle }}</div>
 
 <div class="flex flex-col gap-4">
-  <v-input label="Name"
-           placeholder="Food & Restaurants"
+  <v-input [label]="t$$().money.categories.name"
+           [placeholder]="t$$().money.categories.namePlaceholder"
            [(value)]="name$$" />
 
   <div class="flex gap-4">
     <v-dropdown class="flex-1"
-                [label]="'Type'"
-                [placeholder]="'Select type'"
+                [label]="t$$().money.categories.type"
+                [placeholder]="t$$().money.categories.selectType"
                 [items]="categoryTypeItems()"
                 [isRequired]="true"
                 [isDisabled]="isTypeLocked$$()"
@@ -16,8 +16,8 @@
                 (valueChange)="onCategoryTypeChange($event)"></v-dropdown>
 
     <v-dropdown class="flex-1"
-                [label]="'Parent category (optional)'"
-                [placeholder]="'No parent'"
+                [label]="t$$().money.categories.parent"
+                [placeholder]="t$$().money.categories.noParent"
                 [items]="parentCategoryItems()"
                 [(value)]="parentId$$"></v-dropdown>
   </div>
@@ -27,11 +27,11 @@
               [gap]="2"
               [checkIconSize]="4"
               (changedOutput)="hiddenOnCharts$$.set($event)">
-    <span class="text-sm">Hide on charts</span>
+    <span class="text-sm">{{ t$$().money.categories.hideOnCharts }}</span>
   </v-checkbox>
 
   <div class="flex flex-col gap-3">
-    <span class="text-sm text-gray-400">Chart color</span>
+    <span class="text-sm text-gray-400">{{ t$$().money.categories.chartColor }}</span>
 
     <div class="flex h-8 overflow-hidden rounded-sm">
       @for (segment of previewSegments$$(); track segment.id) {
@@ -45,11 +45,11 @@
 
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
-        <span class="text-sm">Color</span>
+        <span class="text-sm">{{ t$$().money.categories.color }}</span>
         <v-button surface="flat"
                   [class.v-primary]="hue$$() === null"
                   [padding]="1"
-                  (clickOutput)="hue$$.set(null)">Auto</v-button>
+                  (clickOutput)="hue$$.set(null)">{{ t$$().money.categories.auto }}</v-button>
       </div>
       <v-slider [min]="0"
                 [max]="360"
@@ -62,11 +62,11 @@
 
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
-        <span class="text-sm">Lightness: {{ lightnessValue$$() }}%</span>
+        <span class="text-sm">{{ t$$().money.categories.lightness(lightnessValue$$()) }}</span>
         <v-button surface="flat"
                   [class.v-primary]="lightness$$() === null"
                   [padding]="1"
-                  (clickOutput)="lightness$$.set(null)">Default</v-button>
+                  (clickOutput)="lightness$$.set(null)">{{ t$$().money.categories.default }}</v-button>
       </div>
       <v-slider [min]="PaletteLimits.lightness.min"
                 [max]="PaletteLimits.lightness.max"
@@ -79,11 +79,11 @@
 
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between">
-        <span class="text-sm">Saturation: {{ saturationValue$$() }}%</span>
+        <span class="text-sm">{{ t$$().money.categories.saturation(saturationValue$$()) }}</span>
         <v-button surface="flat"
                   [class.v-primary]="saturation$$() === null"
                   [padding]="1"
-                  (clickOutput)="saturation$$.set(null)">Default</v-button>
+                  (clickOutput)="saturation$$.set(null)">{{ t$$().money.categories.default }}</v-button>
       </div>
       <v-slider [min]="PaletteLimits.saturation.min"
                 [max]="PaletteLimits.saturation.max"
@@ -95,15 +95,15 @@
     </div>
 
     <div class="flex items-center justify-between">
-      <span class="text-sm text-gray-400">Default for all chart colors, {{ themeLabel$$() }} theme</span>
+      <span class="text-sm text-gray-400">{{ t$$().money.categories.paletteDefault(isDarkTheme$$()) }}</span>
       <v-button surface="flat"
                 [isDisabled]="isPaletteDefaultUntouched$$()"
                 [padding]="1"
-                (clickOutput)="resetPaletteDefault()">Reset</v-button>
+                (clickOutput)="resetPaletteDefault()">{{ t$$().money.categories.reset }}</v-button>
     </div>
 
     <div class="flex flex-col gap-2">
-      <span class="text-sm">Lightness: {{ paletteDefault$$().lightness }}%</span>
+      <span class="text-sm">{{ t$$().money.categories.lightness(paletteDefault$$().lightness) }}</span>
       <v-slider [min]="PaletteLimits.lightness.min"
                 [max]="PaletteLimits.lightness.max"
                 [value]="paletteDefault$$().lightness"
@@ -113,7 +113,7 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <span class="text-sm">Saturation: {{ paletteDefault$$().saturation }}%</span>
+      <span class="text-sm">{{ t$$().money.categories.saturation(paletteDefault$$().saturation) }}</span>
       <v-slider [min]="PaletteLimits.saturation.min"
                 [max]="PaletteLimits.saturation.max"
                 [value]="paletteDefault$$().saturation"
@@ -127,12 +127,12 @@
     <v-button class="v-primary"
               [isDisabled]="!name$$() || !categoryType$$()"
               (clickOutput)="save()">
-      {{ isEditing() ? 'Update' : 'Create' }}
+      {{ isEditing() ? t$$().money.update : t$$().money.create }}
     </v-button>
 
     <v-button surface="flat"
               (clickOutput)="cancel()">
-      Cancel
+      {{ t$$().common.cancel }}
     </v-button>
   </div>
 </div>

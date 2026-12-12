@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyService } from '@app/services/money.service';
 import {
@@ -51,6 +52,8 @@ export class CategoryForm {
   // true while a slider is held down, false when it is let go.
   public readonly sliderDragOutput = output<boolean>();
 
+
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly name$$ = signal('');
   protected readonly categoryType$$ = signal<CategoryType>(CategoryType.EXPENSE);
   protected readonly parentId$$ = signal<string | null>(null);
@@ -81,7 +84,7 @@ export class CategoryForm {
       this.paletteDefault$$().lightness === DEFAULT_PALETTE_TUNING.lightness &&
       this.paletteDefault$$().saturation === DEFAULT_PALETTE_TUNING.saturation,
   );
-  protected readonly themeLabel$$ = computed(() => (this.chartThemeService.colors$$().isDark ? 'dark' : 'light'));
+  protected readonly isDarkTheme$$ = computed(() => this.chartThemeService.colors$$().isDark);
 
   // Slider values as the chart will use them: the category's own, else the shared default.
   protected readonly lightnessValue$$ = computed(() => this.lightness$$() ?? this.paletteDefault$$().lightness);
@@ -121,7 +124,7 @@ export class CategoryForm {
 
     const series = shares.some((item) => item.id === editedId)
       ? shares
-      : [...shares, { id: editedId, name: this.name$$() || 'New category', share: 1 / Math.max(shares.length, 1) }];
+      : [...shares, { id: editedId, name: this.name$$() || this.t$$().money.categories.newCategory, share: 1 / Math.max(shares.length, 1) }];
     return series.map((item) => ({
       ...item,
       color: seriesColorById(seriesColors, item.id, colors),
@@ -262,14 +265,7 @@ export class CategoryForm {
   }
 
   private getCategoryTypeDisplayName(categoryType: CategoryType): string {
-    switch (categoryType) {
-      case CategoryType.INCOME:
-        return 'Income';
-      case CategoryType.EXPENSE:
-        return 'Expense';
-      default:
-        return categoryType;
-    }
+    return this.t$$().money.kinds[categoryType];
   }
 
   private getParentCategories(): Category[] {
@@ -282,7 +278,7 @@ export class CategoryForm {
 
   protected parentCategoryItems(): DropdownItem[] {
     return [
-      { value: '', label: 'No parent' },
+      { value: '', label: this.t$$().money.categories.noParent },
       ...this.getParentCategories().map((category) => ({
         value: String(category.id),
         label: category.name,

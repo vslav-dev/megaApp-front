@@ -3,16 +3,10 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { SettingsService } from '@app/services/settings.service';
 import { persistedSignal } from '@app/services/settings/persisted-signal';
 import { dateLocaleOf, DateTimeFormats, formatNumericDate, formatTime } from '@app/shared/i18n/date-time';
-import { Dictionary, en } from '@app/shared/i18n/en';
+import { DICTIONARIES } from '@app/shared/i18n/dictionaries';
 import { formatDate, formatNumber, PluralForms, selectPlural } from '@app/shared/i18n/format';
-import { Language, LanguageSetting, localeOf, resolveLanguage } from '@app/shared/i18n/language';
-import { ru } from '@app/shared/i18n/ru';
+import { LanguageSetting, localeOf, resolveLanguage } from '@app/shared/i18n/language';
 import { parseIsoParts } from '@app/shared/utils';
-
-const DICTIONARIES: Readonly<Record<Language, Dictionary>> = {
-  [Language.En]: en,
-  [Language.Ru]: ru,
-};
 
 // The current interface language and everything that depends on it: the dictionary, and number,
 // date and plural formatting. Dates and times follow their own format settings, not the language.

@@ -1,30 +1,30 @@
 <div class="flex w-full gap-6">
   <div class="justify-evenly flex flex-col min-w-0 gap-1">
     <div class="flex justify-between gap-3">
-      <div>Калории</div>
-      <div class="whitespace-nowrap font-medium text-right">{{ kcalsPer100$$() }} ккал</div>
+      <div>{{ t$$().food.nutrients.kcals }}</div>
+      <div class="whitespace-nowrap font-medium text-right">{{ kcalsPer100$$() }} {{ t$$().common.kcal }}</div>
     </div>
 
     <div class="flex justify-between gap-3">
-      <div>Клетчатка</div>
-      <div class="whitespace-nowrap font-medium text-right">{{ fiberPer100$$() }} г</div>
+      <div>{{ t$$().food.nutrients.fiber }}</div>
+      <div class="whitespace-nowrap font-medium text-right">{{ fiberPer100$$() }} {{ t$$().common.grams }}</div>
     </div>
   </div>
 
   <div class="grow flex flex-col min-w-0 gap-1">
     <div class="flex justify-between gap-3">
-      <div>Белки</div>
-      <div class="whitespace-nowrap font-medium text-right">{{ proteinPer100$$() }} г</div>
+      <div>{{ t$$().food.nutrients.protein }}</div>
+      <div class="whitespace-nowrap font-medium text-right">{{ proteinPer100$$() }} {{ t$$().common.grams }}</div>
     </div>
 
     <div class="flex justify-between gap-3">
-      <div>Жиры</div>
-      <div class="whitespace-nowrap font-medium text-right">{{ fatPer100$$() }} г</div>
+      <div>{{ t$$().food.nutrients.fat }}</div>
+      <div class="whitespace-nowrap font-medium text-right">{{ fatPer100$$() }} {{ t$$().common.grams }}</div>
     </div>
 
     <div class="flex justify-between gap-3">
-      <div>Углеводы</div>
-      <div class="whitespace-nowrap font-medium text-right">{{ carbsPer100$$() }} г</div>
+      <div>{{ t$$().food.nutrients.carbs }}</div>
+      <div class="whitespace-nowrap font-medium text-right">{{ carbsPer100$$() }} {{ t$$().common.grams }}</div>
     </div>
   </div>
 </div>

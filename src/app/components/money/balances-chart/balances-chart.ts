@@ -68,6 +68,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
 
   private readonly moneyService = inject(MoneyService);
   private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly telemetry = inject(TelemetryService);
@@ -212,16 +213,16 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     this.chart$$()?.destroy();
   }
 
-  protected readonly viewToggleItems: VToggleItem[] = [
-    { id: 'aggregated', label: 'Aggregated' },
-    { id: 'by-account', label: 'By Account' },
-  ];
+  protected readonly viewToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'aggregated', label: this.t$$().money.balances.aggregated },
+    { id: 'by-account', label: this.t$$().money.balances.byAccount },
+  ]);
 
-  protected readonly suspensionToggleItems: VToggleItem[] = [
-    { id: 'all', label: 'All' },
-    { id: 'exclude', label: 'Exclude Suspended' },
-    { id: 'only', label: 'Only Suspended' },
-  ];
+  protected readonly suspensionToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'all', label: this.t$$().money.all },
+    { id: 'exclude', label: this.t$$().money.balances.excludeSuspended },
+    { id: 'only', label: this.t$$().money.balances.onlySuspended },
+  ]);
 
   protected viewToggleValue(): string[] {
     return this.showByAccount$$() ? ['by-account'] : ['aggregated'];
@@ -249,7 +250,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     return series.every((s) => !disabled.has(s.accountId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected toggleAll(): void {
     const series = this.dataInput().accountSeries;
@@ -311,7 +312,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       chart.data.labels = labels;
       chart.data.datasets = [
         {
-          label: 'Баланс',
+          label: this.t$$().money.series.balance,
           data: filteredTotals,
           fill: true,
           borderColor: colors.main,

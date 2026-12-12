@@ -6,115 +6,115 @@ export const MEGAAPP_METRICS_DEFINITION: MetricsServiceDefinition = {
   groups: [
     {
       id: 'activity',
-      label: { en: 'Activity', ru: 'Activity' },
+      label: { en: 'Activity', ru: 'Активность' },
       metrics: [
         metric('food_diary_entry_created', {
-          label: { en: 'Food Entries Created', ru: 'Food Entries Created' },
+          label: { en: 'Food Entries Created', ru: 'Создано записей еды' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько новых записей о приёме еды было добавлено в дневник питания за эту минуту. Каждая такая запись — это одно сохранённое блюдо или продукт за конкретный день.',
+            en: 'How many new food entries were added to the food diary this minute. Each entry is one saved dish or product for a specific day.',
             ru: 'Сколько новых записей о приёме еды было добавлено в дневник питания за эту минуту. Каждая такая запись — это одно сохранённое блюдо или продукт за конкретный день.',
           },
         }),
         metric('food_diary_entry_updated', {
-          label: { en: 'Food Entries Updated', ru: 'Food Entries Updated' },
+          label: { en: 'Food Entries Updated', ru: 'Изменено записей еды' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько уже существующих записей о приёме еды было изменено за эту минуту — например, поменяли вес продукта или сам продукт в уже сохранённой записи.',
+            en: 'How many existing food entries were changed this minute, for example the product weight or the product itself in a saved entry.',
             ru: 'Сколько уже существующих записей о приёме еды было изменено за эту минуту — например, поменяли вес продукта или сам продукт в уже сохранённой записи.',
           },
         }),
         metric('food_diary_entry_deleted', {
-          label: { en: 'Food Entries Deleted', ru: 'Food Entries Deleted' },
+          label: { en: 'Food Entries Deleted', ru: 'Удалено записей еды' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько записей о приёме еды было удалено из дневника питания за эту минуту.',
+            en: 'How many food entries were deleted from the food diary this minute.',
             ru: 'Сколько записей о приёме еды было удалено из дневника питания за эту минуту.',
           },
         }),
         metric('food_diary_day_deleted', {
-          label: { en: 'Food Days Deleted', ru: 'Food Days Deleted' },
+          label: { en: 'Food Days Deleted', ru: 'Удалено дней еды' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько раз за эту минуту был полностью удалён целый день дневника питания — все записи о еде за конкретную дату сразу.',
+            en: 'How many times this minute a whole food diary day was deleted: all food entries for a specific date at once.',
             ru: 'Сколько раз за эту минуту был полностью удалён целый день дневника питания — все записи о еде за конкретную дату сразу.',
           },
         }),
         metric('food_diary_day_restored', {
-          label: { en: 'Food Days Restored', ru: 'Food Days Restored' },
+          label: { en: 'Food Days Restored', ru: 'Восстановлено дней еды' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько раз за эту минуту был восстановлен ранее удалённый день дневника питания (отмена удаления всего дня).',
+            en: 'How many times this minute a previously deleted food diary day was restored (undoing the deletion of the whole day).',
             ru: 'Сколько раз за эту минуту был восстановлен ранее удалённый день дневника питания (отмена удаления всего дня).',
           },
         }),
         metric('food_body_weight_updated', {
-          label: { en: 'Body Weight Updates', ru: 'Body Weight Updates' },
+          label: { en: 'Body Weight Updates', ru: 'Обновления веса' },
           color: MetricColor.Green600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько раз за эту минуту было сохранено новое значение веса тела пользователя.',
+            en: 'How many times this minute a new body weight value was saved for the user.',
             ru: 'Сколько раз за эту минуту было сохранено новое значение веса тела пользователя.',
           },
         }),
         metric('food_catalogue_entry_created', {
-          label: { en: 'Products Created', ru: 'Products Created' },
+          label: { en: 'Products Created', ru: 'Создано продуктов' },
           color: MetricColor.Cyan600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько новых продуктов было добавлено в каталог продуктов за эту минуту.',
+            en: 'How many new products were added to the product catalog this minute.',
             ru: 'Сколько новых продуктов было добавлено в каталог продуктов за эту минуту.',
           },
         }),
         metric('food_catalogue_entry_updated', {
-          label: { en: 'Products Updated', ru: 'Products Updated' },
+          label: { en: 'Products Updated', ru: 'Изменено продуктов' },
           color: MetricColor.Cyan600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько существующих продуктов в каталоге было изменено за эту минуту — например, обновили калорийность или состав КБЖУ.',
+            en: 'How many existing catalog products were changed this minute, for example their calories or macros were updated.',
             ru: 'Сколько существующих продуктов в каталоге было изменено за эту минуту — например, обновили калорийность или состав КБЖУ.',
           },
         }),
         metric('food_catalogue_entry_deleted', {
-          label: { en: 'Products Deleted', ru: 'Products Deleted' },
+          label: { en: 'Products Deleted', ru: 'Удалено продуктов' },
           color: MetricColor.Cyan600,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Сколько продуктов было удалено из каталога продуктов за эту минуту.',
+            en: 'How many products were deleted from the product catalog this minute.',
             ru: 'Сколько продуктов было удалено из каталога продуктов за эту минуту.',
           },
         }),
         metric('food_personal_kcal_job_ran', {
-          label: { en: 'Personal Kcal Job Runs', ru: 'Personal Kcal Job Runs' },
+          label: { en: 'Personal Kcal Job Runs', ru: 'Запуски задачи персональных ккал' },
           color: MetricColor.Slate500,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Показывает, что в эту минуту отработала фоновая ежемесячная задача пересчёта личной калорийности продуктов и нормы для пользователей — она запускается по расписанию один раз в месяц, 1-го числа. Значение 1 означает, что задача запустилась; в остальные минуты месяца эта метрика просто не приходит, и это нормально.',
+            en: "Shows that the monthly background job recalculating users' personal product calories and targets ran this minute. It runs on a schedule once a month, on the 1st. A value of 1 means the job started; in other minutes of the month this metric simply does not arrive, which is normal.",
             ru: 'Показывает, что в эту минуту отработала фоновая ежемесячная задача пересчёта личной калорийности продуктов и нормы для пользователей — она запускается по расписанию один раз в месяц, 1-го числа. Значение 1 означает, что задача запустилась; в остальные минуты месяца эта метрика просто не приходит, и это нормально.',
           },
         }),
         metric('backup_job_ran', {
-          label: { en: 'Backup Job Runs', ru: 'Backup Job Runs' },
+          label: { en: 'Backup Job Runs', ru: 'Запуски задачи бэкапа' },
           color: MetricColor.Slate500,
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'Показывает, что в эту минуту отработала фоновая ежедневная задача резервного копирования базы данных — она запускается по расписанию один раз в сутки. Значение 1 означает, что задача запустилась; в остальное время суток эта метрика не приходит, и это нормально.',
+            en: 'Shows that the daily background database backup job ran this minute. It runs on a schedule once a day. A value of 1 means the job started; at other times of day this metric does not arrive, which is normal.',
             ru: 'Показывает, что в эту минуту отработала фоновая ежедневная задача резервного копирования базы данных — она запускается по расписанию один раз в сутки. Значение 1 означает, что задача запустилась; в остальное время суток эта метрика не приходит, и это нормально.',
           },
         }),
@@ -122,32 +122,32 @@ export const MEGAAPP_METRICS_DEFINITION: MetricsServiceDefinition = {
     },
     {
       id: 'process',
-      label: { en: 'MegaApp Process', ru: 'MegaApp Process' },
+      label: { en: 'MegaApp Process', ru: 'Процесс MegaApp' },
       metrics: [
         metric('process_cpu_ratio_avg', {
-          label: { en: 'MegaApp CPU Avg', ru: 'MegaApp CPU Avg' },
+          label: { en: 'MegaApp CPU Avg', ru: 'CPU MegaApp: средн.' },
           color: MetricColor.Red600,
           aggregation: 'avg',
           description: {
-            en: 'Средняя доля общей CPU-мощности сервера, которую за минуту съел сам процесс megaapp-back.',
+            en: "Average share of the server's total CPU power that the megaapp-back process itself used over the minute.",
             ru: 'Средняя доля общей CPU-мощности сервера, которую за минуту съел сам процесс megaapp-back.',
           },
         }),
         metric('process_cpu_ratio_max', {
-          label: { en: 'MegaApp CPU Peak', ru: 'MegaApp CPU Peak' },
+          label: { en: 'MegaApp CPU Peak', ru: 'CPU MegaApp: пик' },
           color: MetricColor.Red500,
           aggregation: 'max',
           description: {
-            en: 'Пиковая доля CPU сервера, которую занимал процесс megaapp-back в одном из 5-секундных замеров этой минуты.',
+            en: 'Peak share of server CPU taken by the megaapp-back process in one of the 5-second samples of this minute.',
             ru: 'Пиковая доля CPU сервера, которую занимал процесс megaapp-back в одном из 5-секундных замеров этой минуты.',
           },
         }),
         metric('process_rss_bytes', {
-          label: { en: 'MegaApp RSS', ru: 'MegaApp RSS' },
+          label: { en: 'MegaApp RSS', ru: 'RSS MegaApp' },
           color: MetricColor.Orange600,
           aggregation: 'avg',
           description: {
-            en: 'Текущий RSS процесса megaapp-back: сколько физической памяти реально держит сам сервис прямо сейчас.',
+            en: 'Current RSS of the megaapp-back process: how much physical memory the service itself holds right now.',
             ru: 'Текущий RSS процесса megaapp-back: сколько физической памяти реально держит сам сервис прямо сейчас.',
           },
         }),

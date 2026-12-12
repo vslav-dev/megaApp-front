@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
+import { I18nService } from '@app/services/i18n.service';
 import { DiaryEntry } from '@app/shared/types';
 
 @Component({
@@ -9,6 +10,7 @@ import { DiaryEntry } from '@app/shared/types';
 export class DiaryEntryProductInfo {
   public readonly diaryEntry = input.required<DiaryEntry>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
   private readonly foodCatalogueService = inject(FoodCatalogueService);
 
   protected readonly product$$ = computed(() => {

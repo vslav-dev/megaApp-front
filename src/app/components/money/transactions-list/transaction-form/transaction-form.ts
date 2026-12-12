@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { evaluateAmountExpression, normalizeAmountInput } from '@app/shared/amount-expression';
 import { parseTransactionDetails } from '@app/shared/money-utils';
@@ -56,6 +57,8 @@ export class TransactionForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
+
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly dateISO$$ = signal('');
   protected readonly accountId$$ = signal<string | null>(null);
   protected readonly accountToId$$ = signal<string | null>(null);
@@ -155,13 +158,14 @@ export class TransactionForm {
   protected readonly canEditInvestIdentity$$ = computed(() => !this.isEditing$$());
 
   protected readonly kindToggleItems$$ = computed(() => {
-    const expenseLabel = this.isInvestMode$$() ? 'Buy' : 'Expense';
-    const incomeLabel = this.isInvestMode$$() ? 'Sell' : 'Income';
+    const texts = this.t$$().money;
+    const expenseLabel = this.isInvestMode$$() ? texts.transactions.buy : texts.kinds.expense;
+    const incomeLabel = this.isInvestMode$$() ? texts.transactions.sell : texts.kinds.income;
 
     return [
       { id: TransactionKind.EXPENSE, label: expenseLabel },
       { id: TransactionKind.INCOME, label: incomeLabel },
-      { id: TransactionKind.TRANSFER, label: 'Transfer' },
+      { id: TransactionKind.TRANSFER, label: texts.kinds.transfer },
     ];
   });
 
@@ -185,7 +189,9 @@ export class TransactionForm {
     return String(amount);
   });
 
-  protected readonly couponDividendLabel$$ = computed(() => (this.selectedAssetIsBond$$() ? 'Coupon' : 'Dividend'));
+  protected readonly couponDividendLabel$$ = computed(() =>
+    this.selectedAssetIsBond$$() ? this.t$$().money.transactions.coupon : this.t$$().money.transactions.dividend,
+  );
 
   private readonly transactionFormSyncEffect$$ = effect(() => {
     const date = this.dateIsoInput();
@@ -492,16 +498,7 @@ export class TransactionForm {
   }
 
   private getKindDisplayName(kind: TransactionKind): string {
-    switch (kind) {
-      case TransactionKind.INCOME:
-        return 'Income';
-      case TransactionKind.EXPENSE:
-        return 'Expense';
-      case TransactionKind.TRANSFER:
-        return 'Transfer';
-      default:
-        return kind;
-    }
+    return this.t$$().money.kinds[kind];
   }
 
   protected kindToggleValue(): string[] {
@@ -592,7 +589,7 @@ export class TransactionForm {
 
   protected categoryItems(): DropdownItem[] {
     return [
-      { value: '', label: 'No category' },
+      { value: '', label: this.t$$().money.transactions.noCategory },
       ...this.getTransactionCategories().map((category) => ({
         value: String(category.id),
         label: this.getCategoryLabel(category),
@@ -736,7 +733,7 @@ export class TransactionForm {
     if (!accountId) return '';
     const account = this.moneyService.accounts$$().find((a) => a.id === Number(accountId)) ?? null;
     if (!account) return '';
-    return `Balance: ${this.getAccountBalanceLabel(account)}`;
+    return this.t$$().money.transactions.balance(this.getAccountBalanceLabel(account));
   }
 
   private getTwinTransaction(transaction: Transaction): Transaction | null {

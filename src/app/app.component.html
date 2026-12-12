@@ -1,9 +1,9 @@
 @if (authService.sessionState$$() === AuthSessionState.Unknown) {
   <div class="flex items-center justify-center w-screen h-screen text-lg">
     @if (authService.bootstrapError$$()) {
-      <button type="button" (click)="authService.retryBootstrap()">Сервис недоступен. Повторить</button>
+      <button type="button" (click)="authService.retryBootstrap()">{{ t$$().app.serviceUnavailable }}</button>
     } @else {
-      Загрузка...
+      {{ t$$().app.loading }}
     }
   </div>
 } @else {

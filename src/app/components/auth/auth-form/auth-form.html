@@ -3,10 +3,10 @@
 
     @if (authService.bootstrapError$$()) {
       <div class="flex items-center justify-between gap-2 mb-4 text-red-700">
-        <span>Не удалось связаться с сервером.</span>
+        <span>{{ t$$().auth.serverUnreachable }}</span>
         <v-button class="v-primary"
                   (click)="retryBootstrap()">
-          Повторить
+          {{ t$$().auth.retry }}
         </v-button>
       </div>
     }
@@ -15,33 +15,33 @@
           class="flex flex-col gap-2 mt-6">
       @if (!isLoginMode$$() && justRegistered$$()) {
         <div class="w-full font-bold text-green-800">
-          Регистрация прошла успешно! Теперь вы можете войти со своими логином и паролем:
+          {{ t$$().auth.registered }}
         </div>
       }
 
       <v-input [formField]="authForm.username"
                class="w-full"
-               label="Логин">
+               [label]="t$$().auth.username">
       </v-input>
 
       <v-input [formField]="authForm.password"
                class="w-full"
                type="password"
-               label="Пароль">
+               [label]="t$$().auth.password">
       </v-input>
 
       <v-button class="v-primary w-full text-lg"
                 type="submit"
                 [isDisabled]="authForm().invalid() || authForm().submitting()">
-        {{ isLoginMode$$() ? "Войти" : "Зарегистрироваться" }}
+        {{ isLoginMode$$() ? t$$().auth.signIn : t$$().auth.signUp }}
       </v-button>
     </form>
 
     <div class="flex justify-end gap-2 mt-6 mb-6 text-right">
-      <div class="mt-2">{{ isLoginMode$$() ? "Нет аккаунта?" : "Уже есть аккаунт?" }}</div>
+      <div class="mt-2">{{ isLoginMode$$() ? t$$().auth.noAccount : t$$().auth.haveAccount }}</div>
       <v-button class="v-primary"
                 (click)="toggleMode()">
-        {{ isLoginMode$$() ? "Зарегистрироваться" : "Войти" }}
+        {{ isLoginMode$$() ? t$$().auth.signUp : t$$().auth.signIn }}
       </v-button>
     </div>
 

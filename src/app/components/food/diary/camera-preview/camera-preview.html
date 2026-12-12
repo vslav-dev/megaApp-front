@@ -5,7 +5,7 @@
     <div class="background-black flex flex-col justify-end h-full p-4 text-xl text-center">
       <p class="text-red-500">{{ error$$() }}</p>
 
-      <p class="mb-4 text-white">Попробовать снова?</p>
+      <p class="mb-4 text-white">{{ t$$().food.camera.tryAgain }}</p>
 
       <div class="flex justify-center w-full gap-2">
         <v-button class="v-danger mr-auto"
@@ -73,7 +73,7 @@
           <v-icon class="animate-spin"
                   [name]="Icon.Cached"
                   [size]="10" />
-          <p>Подключение к камере...</p>
+          <p>{{ t$$().food.camera.connecting }}</p>
         </div>
       }
 

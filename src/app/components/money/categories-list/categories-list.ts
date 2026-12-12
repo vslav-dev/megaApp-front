@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyService } from '@app/services/money.service';
 import { seriesColorById } from '@app/shared/categorical-palette';
@@ -18,6 +19,8 @@ import { CategoryForm } from './category-form/category-form';
   imports: [CategoryForm, DefaultModal, FormModal, VButton, VCard, VIcon],
 })
 export class CategoriesList {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   protected readonly Icon = IconName;
   protected readonly iconButton = ICON_BUTTON;
 
@@ -87,14 +90,7 @@ export class CategoriesList {
   }
 
   protected getCategoryTypeDisplayName(categoryType: CategoryType): string {
-    switch (categoryType) {
-      case CategoryType.INCOME:
-        return 'Income';
-      case CategoryType.EXPENSE:
-        return 'Expense';
-      default:
-        return categoryType;
-    }
+    return this.t$$().money.kinds[categoryType];
   }
 
   // The color the category's chart series actually gets (its own hue, or the automatic one).
