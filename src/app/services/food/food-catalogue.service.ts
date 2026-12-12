@@ -66,10 +66,6 @@ export class FoodCatalogueService extends BaseFoodService {
   private searchStartedAt: number | null = null;
   private searchSendTimer: ReturnType<typeof setTimeout> | null = null;
 
-  protected getStorageKey(): string {
-    return this.CATALOGUE_STORAGE_KEY;
-  }
-
   private readonly authService = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
   private readonly notificationService = inject(NotificationService);
@@ -125,7 +121,7 @@ export class FoodCatalogueService extends BaseFoodService {
 
       this.catalogue$$.set(response.entries);
       this.catalogueVersion$$.set(response.version);
-      this.saveToLocalStorage(response.entries);
+      this.localStorageService.setUserScoped(this.CATALOGUE_STORAGE_KEY, response.entries);
       this.saveCatalogueVersionToLocalStorage(response.version);
       void this.telemetry.recordAfterPaint('food.catalogue_load', startedAt, {
         source: 'server',
@@ -141,7 +137,7 @@ export class FoodCatalogueService extends BaseFoodService {
 
   private loadCatalogueFromLocalStorage(): void {
     const startedAt = performance.now();
-    const savedCatalogue = this.loadFromLocalStorage<Catalogue>();
+    const savedCatalogue = this.localStorageService.getUserScoped<Catalogue>(this.CATALOGUE_STORAGE_KEY);
     if (savedCatalogue) {
       this.catalogue$$.set(savedCatalogue);
     }
@@ -412,7 +408,7 @@ export class FoodCatalogueService extends BaseFoodService {
       };
 
       this.catalogue$$.set(updatedCatalogue);
-      this.saveToLocalStorage(updatedCatalogue);
+      this.localStorageService.setUserScoped(this.CATALOGUE_STORAGE_KEY, updatedCatalogue);
 
       const currentSearchResults = this.searchResults$$();
       const updatedSearchResults = currentSearchResults.map((item) => (item.id === catalogueId ? updatedEntry : item));
@@ -620,7 +616,7 @@ export class FoodCatalogueService extends BaseFoodService {
     };
 
     this.catalogue$$.set(updatedCatalogue);
-    this.saveToLocalStorage(updatedCatalogue);
+    this.localStorageService.setUserScoped(this.CATALOGUE_STORAGE_KEY, updatedCatalogue);
 
     // A product whose archive flag changed may no longer belong to the results of the current scope.
     this.searchResults$$.update((results) =>
@@ -636,7 +632,7 @@ export class FoodCatalogueService extends BaseFoodService {
     delete updatedCatalogue[catalogueId];
 
     this.catalogue$$.set(updatedCatalogue);
-    this.saveToLocalStorage(updatedCatalogue);
+    this.localStorageService.setUserScoped(this.CATALOGUE_STORAGE_KEY, updatedCatalogue);
 
     this.searchResults$$.update((results) => results.filter((item) => item.id !== catalogueId));
     this.legacySearchResults$$.update((results) => results.filter((item) => item.id !== catalogueId));

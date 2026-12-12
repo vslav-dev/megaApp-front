@@ -116,7 +116,6 @@ export class FoodDiaryService extends BaseFoodService {
 
   public readonly height$$: Signal<number | null> = computed(() => this.foodSettingsService.height$$());
 
-  private readonly DIARY_STORAGE_KEY = 'food_diary';
   private readonly DELETED_DAY_SNAPSHOT_STORAGE_KEY = 'food_diary_deleted_day_snapshot';
 
   // Batch size for a segment (a contiguous range of dates confirmed with the server this
@@ -144,13 +143,6 @@ export class FoodDiaryService extends BaseFoodService {
   // pre-commit data for these IDs while the write is still queued/in flight — the fix is to
   // keep our own optimistic state for them instead of letting the refetch response win.
   private readonly pendingDiaryEntryIds = new Set<number>();
-
-  // Vestigial: diary data moved to IndexedDB (per-day records), saveToLocalStorage/
-  // loadFromLocalStorage are no longer called. Kept only to satisfy BaseFoodService's abstract
-  // contract.
-  protected getStorageKey(): string {
-    return this.DIARY_STORAGE_KEY;
-  }
 
   private readonly catalogueService = inject(FoodCatalogueService);
   private readonly personalKcalsService = inject(FoodPersonalKcalsService);

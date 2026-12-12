@@ -32,31 +32,31 @@ function setup() {
 describe('persistedSignal — user scope', () => {
   it('seeds its initial value from user-scoped storage when present', () => {
     const { store } = setup();
-    store.set('nav_collapsed', true);
-    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('nav_collapsed', false));
+    store.set('navbar_collapsed', true);
+    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('navbar_collapsed', false));
     expect(value$$()).toBe(true);
   });
 
   it('falls back to the default value when nothing is stored', () => {
     setup();
-    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('nav_collapsed', false));
+    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('navbar_collapsed', false));
     expect(value$$()).toBe(false);
   });
 
   it('set() writes to user-scoped storage and updates the signal', () => {
     const { store } = setup();
-    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('nav_collapsed', false));
+    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('navbar_collapsed', false));
     value$$.set(true);
     expect(value$$()).toBe(true);
-    expect(store.get('nav_collapsed')).toBe(true);
+    expect(store.get('navbar_collapsed')).toBe(true);
   });
 
   it('update() derives the next value from the current one, writes it, and updates the signal', () => {
     const { store } = setup();
-    const count$$ = TestBed.runInInjectionContext(() => persistedSignal('counter', 1));
+    const count$$ = TestBed.runInInjectionContext(() => persistedSignal('metrics_y_tick_count_card', 1));
     count$$.update((current) => current + 1);
     expect(count$$()).toBe(2);
-    expect(store.get('counter')).toBe(2);
+    expect(store.get('metrics_y_tick_count_card')).toBe(2);
   });
 });
 
@@ -64,18 +64,18 @@ describe('persistedSignal — session-generation re-seed', () => {
   it('re-reads storage once per new authenticated sessionGeneration$$, resets to default on Guest, and does not re-read on a same-generation renewal', () => {
     const { store, sessionState$$, sessionGeneration$$ } = setup();
     const appRef = TestBed.inject(ApplicationRef);
-    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('theme', 'light'));
+    const value$$ = TestBed.runInInjectionContext(() => persistedSignal('language', 'light'));
     expect(value$$()).toBe('light');
 
     // A fresh login (generation 1): storage now has a value written after the signal was created.
-    store.set('theme', 'dark');
+    store.set('language', 'dark');
     sessionState$$.set(AuthSessionState.Authenticated);
     sessionGeneration$$.set(1);
     appRef.tick();
     expect(value$$()).toBe('dark');
 
     // Renewal: state re-confirmed Authenticated, generation unchanged -> no re-read even if storage changes.
-    store.set('theme', 'blue');
+    store.set('language', 'blue');
     sessionState$$.set(AuthSessionState.Authenticated);
     appRef.tick();
     expect(value$$()).toBe('dark');
@@ -96,8 +96,6 @@ describe('persistedSignal — session-generation re-seed', () => {
 describe('persistedSignal — device scope', () => {
   it('routes reads/writes through the device-scoped storage methods, not the user-scoped ones', () => {
     const { store } = setup();
-    // Must be a key registered in CACHE_KEY_VERSIONS (shared/const.ts) — buildDeviceCacheKey()
-    // throws for any unregistered baseKey, by design (see shared/cache.ts).
     const value$$ = TestBed.runInInjectionContext(() =>
       persistedSignal('metrics_active_card_layout_mode', 240, 'device'),
     );

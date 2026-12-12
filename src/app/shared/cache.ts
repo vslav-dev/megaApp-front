@@ -1,4 +1,7 @@
-import { CACHE_KEY_VERSIONS } from '@app/shared/const';
+import { CACHE_KEY_VERSIONS, CacheKey } from '@app/shared/const';
+
+// Stored keys are arbitrary strings: parsing them looks up any baseKey, registered or not.
+const REGISTERED_VERSIONS: Readonly<Partial<Record<string, number>>> = CACHE_KEY_VERSIONS;
 
 let cacheUserId = 'guest';
 
@@ -18,24 +21,14 @@ function getCacheUserId(): string {
   return cacheUserId;
 }
 
-function resolveCacheKeyVersion(baseKey: string): number {
-  const version = CACHE_KEY_VERSIONS[baseKey];
-  if (version !== undefined) return version;
-
-  // No safe fallback version exists here: any vN we pick still gets swept by the next purge
-  // pass (it treats an unregistered baseKey as stale regardless of version), so writing under
-  // it would silently vanish every session instead of failing loudly.
-  throw new Error(`Cache key "${baseKey}" is not registered in CACHE_KEY_VERSIONS`);
-}
-
-export function buildCacheKey(baseKey: string): string {
-  return `${baseKey}:${getCacheUserId()}:v${resolveCacheKeyVersion(baseKey)}`;
+export function buildCacheKey(baseKey: CacheKey): string {
+  return `${baseKey}:${getCacheUserId()}:v${CACHE_KEY_VERSIONS[baseKey]}`;
 }
 
 // For keys that intentionally stay tied to the browser, not the logged-in user (e.g. navbar
 // collapsed state) — same registry/versioning, just no userId segment.
-export function buildDeviceCacheKey(baseKey: string): string {
-  return `${baseKey}:v${resolveCacheKeyVersion(baseKey)}`;
+export function buildDeviceCacheKey(baseKey: CacheKey): string {
+  return `${baseKey}:v${CACHE_KEY_VERSIONS[baseKey]}`;
 }
 
 const USER_SCOPED_KEY_PATTERN = /^([a-z_]+):[^:]*:v(\d+)$/; // matches "baseKey:userId:vN"
@@ -66,12 +59,12 @@ function parseCacheKey(key: string): ParsedCacheKey | null {
 export function isStaleCacheKey(key: string): boolean {
   const parsed = parseCacheKey(key);
   if (!parsed) return false;
-  return CACHE_KEY_VERSIONS[parsed.baseKey] !== parsed.version;
+  return REGISTERED_VERSIONS[parsed.baseKey] !== parsed.version;
 }
 
 export function isUserScopedCacheKey(key: string): boolean {
   const parsed = parseCacheKey(key);
-  return parsed !== null && parsed.isUserScoped && parsed.baseKey in CACHE_KEY_VERSIONS;
+  return parsed !== null && parsed.isUserScoped && parsed.baseKey in REGISTERED_VERSIONS;
 }
 
 export function clearAllUserScopedCaches(): void {

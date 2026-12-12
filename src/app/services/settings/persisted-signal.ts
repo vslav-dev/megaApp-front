@@ -2,6 +2,7 @@ import { effect, inject, signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { buildDeviceCacheKey } from '@app/shared/cache';
+import { CacheKey } from '@app/shared/const';
 
 export type PersistedSignalScope = 'user' | 'device';
 
@@ -10,7 +11,7 @@ export type PersistedSignalScope = 'user' | 'device';
 // keys it globally for the browser (e.g. navbar collapsed state, which shouldn't follow the
 // user between devices). Must be called from an injection context, same as signal()/inject().
 export function persistedSignal<T>(
-  key: string,
+  key: CacheKey,
   defaultValue: T,
   scope: PersistedSignalScope = 'user',
 ): WritableSignal<T> {

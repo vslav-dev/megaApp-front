@@ -47,10 +47,6 @@ export class FoodStatsService extends BaseFoodService {
 
   private readonly STATS_STORAGE_KEY = 'food_stats';
 
-  protected getStorageKey(): string {
-    return this.STATS_STORAGE_KEY;
-  }
-
   private readonly foodSettingsService = inject(FoodSettingsService);
   private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
@@ -514,11 +510,11 @@ export class FoodStatsService extends BaseFoodService {
       topProductsWindowTotalWeight: this.topProductsWindowTotalWeightSignal$$(),
       totalEntries: this.totalEntriesSignal$$(),
     };
-    this.saveToLocalStorage(response);
+    this.localStorageService.setUserScoped(this.STATS_STORAGE_KEY, response);
   }
 
   private loadStatsFromLocalStorage(): FoodStatsResponse | null {
-    const saved = this.loadFromLocalStorage<FoodStatsResponse>();
+    const saved = this.localStorageService.getUserScoped<FoodStatsResponse>(this.STATS_STORAGE_KEY);
     // Stale cache from before the {days, topProducts, totalEntries} envelope was introduced —
     // saved.days would be undefined and crash Object.keys() downstream. Treat as no cache.
     if (!saved || typeof saved.days !== 'object' || saved.days === null) return null;

@@ -1,5 +1,6 @@
 import { Service } from '@angular/core';
 import { buildCacheKey, hasCacheUser } from '@app/shared/cache';
+import { CacheKey } from '@app/shared/const';
 import {
   idbClearAllUserScopedKvEntries,
   idbClearDays,
@@ -15,17 +16,17 @@ import {
 
 @Service()
 export class IndexedDbCacheService {
-  public get<T>(baseKey: string): Promise<T | null> {
+  public get<T>(baseKey: CacheKey): Promise<T | null> {
     if (!hasCacheUser()) return Promise.resolve(null);
     return idbGet<T>(buildCacheKey(baseKey));
   }
 
-  public set<T>(baseKey: string, value: T): Promise<void> {
+  public set<T>(baseKey: CacheKey, value: T): Promise<void> {
     if (!hasCacheUser()) return Promise.resolve();
     return idbSet<T>(buildCacheKey(baseKey), value);
   }
 
-  public remove(baseKey: string): Promise<void> {
+  public remove(baseKey: CacheKey): Promise<void> {
     if (!hasCacheUser()) return Promise.resolve();
     return idbRemove(buildCacheKey(baseKey));
   }

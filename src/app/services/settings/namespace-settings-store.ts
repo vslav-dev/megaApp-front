@@ -5,7 +5,7 @@ import { LocalStorageService } from '@app/services/local-storage.service';
 import { NetworkService } from '@app/services/network.service';
 import { NotificationService } from '@app/services/notification.service';
 import { SyncEngineService, SyncOperationMode, SyncOperationType } from '@app/services/sync-engine.service';
-import { SETTINGS_AUTO_SAVE_DEBOUNCE_MS } from '@app/shared/const';
+import { CacheKey, SETTINGS_AUTO_SAVE_DEBOUNCE_MS } from '@app/shared/const';
 import { IncomingWsMessage, WebSocketMessageType } from '@app/shared/types';
 import { isDeepEqual } from '@app/shared/utils';
 import { firstValueFrom } from 'rxjs';
@@ -21,6 +21,8 @@ import { firstValueFrom } from 'rxjs';
 //
 // `key` is always a namespace object's top-level field — its value can be arbitrarily nested
 // (e.g. cardSize), but is always replaced as one opaque unit, never merged deeper.
+type SettingsNamespace = 'core' | 'food' | 'money' | 'metrics';
+
 export class NamespaceSettingsStore<T extends object> {
   private readonly http = inject(HttpClient);
   private readonly localStorageService = inject(LocalStorageService);
@@ -29,7 +31,7 @@ export class NamespaceSettingsStore<T extends object> {
   private readonly syncEngine = inject(SyncEngineService);
   private readonly authService = inject(AuthService);
 
-  private readonly storageKey: string;
+  private readonly storageKey: CacheKey;
   private readonly state$$: WritableSignal<T>;
   // Last value known to match the server — equal to state$$ at all times in auto-save mode
   // (every set() is immediately optimistic-applied), and only in sync with it in batched mode
@@ -62,7 +64,7 @@ export class NamespaceSettingsStore<T extends object> {
   private pendingFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
   public constructor(
-    private readonly namespace: string,
+    private readonly namespace: SettingsNamespace,
     private readonly defaults: T,
   ) {
     this.storageKey = `settings_${namespace}`;

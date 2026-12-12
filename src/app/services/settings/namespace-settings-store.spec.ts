@@ -47,7 +47,7 @@ function setup() {
     ],
   });
 
-  const store = TestBed.runInInjectionContext(() => new NamespaceSettingsStore<TestSettings>('test-ns', DEFAULTS));
+  const store = TestBed.runInInjectionContext(() => new NamespaceSettingsStore<TestSettings>('core', DEFAULTS));
 
   return {
     store,
@@ -105,7 +105,7 @@ describe('NamespaceSettingsStore — load binding to sessionGeneration$$', () =>
     const pending = store.ready();
     if (expectsNewRequest) {
       await Promise.resolve();
-      httpMock.expectOne('/api/settings/test-ns').flush({ a: 5, b: 'server' });
+      httpMock.expectOne('/api/settings/core').flush({ a: 5, b: 'server' });
     }
     await pending;
   }

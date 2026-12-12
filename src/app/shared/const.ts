@@ -45,7 +45,7 @@ export const FOOD_IMAGE_GENERATION_FALLBACK_MS: number = 8 * 60 * 1000;
 // how a genuinely removed key (renamed or dropped) gets cleaned out, no separate obsolete-list
 // needed. `food_diary` (pre-IndexedDB-migration localStorage blob) is intentionally absent for
 // that reason — any leftover copy just gets purged.
-export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
+export const CACHE_KEY_VERSIONS = {
   settings_core: 1,
   settings_food: 1,
   settings_money: 1,
@@ -75,7 +75,11 @@ export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
   food_sync_checkpoint: 1,
   navbar_collapsed: 1,
   dark_theme: 1,
-};
+  language: 1,
+} as const satisfies Record<string, number>;
+
+// Only registered keys compile: an unregistered key is a type error, not a boot-time throw.
+export type CacheKey = keyof typeof CACHE_KEY_VERSIONS;
 
 // Owned here (not in idb-cache.ts) so IDB_STORE_SCHEMA_CHECKPOINTS below can key off the same
 // constant instead of a bare string literal that could silently drift out of sync with it.
