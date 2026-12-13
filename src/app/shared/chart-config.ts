@@ -1,13 +1,12 @@
+import type { I18nService } from '@app/services/i18n.service';
 import { bmiBandsPlugin } from '@app/shared/bmi-bands-plugin';
-import {
-  createCategoricalPalette,
-  DEFAULT_PALETTE_TUNING,
-  hueToColor,
-  seriesColor,
-} from '@app/shared/categorical-palette';
-import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
+import { createCategoricalPalette, hueToColor, seriesColor } from '@app/shared/categorical-palette';
+import { ChartColors } from '@app/shared/chart-colors';
+import { DateTimeFormats } from '@app/shared/i18n/date-time';
+import { Dictionary } from '@app/shared/i18n/en';
+import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { formatMetricTickLabel } from '@app/shared/metrics-series';
-import { MetricGranularity, PaletteTuning } from '@app/shared/types';
+import { MetricGranularity } from '@app/shared/types';
 import { ChartConfiguration, ChartType, Tooltip, TooltipItem, TooltipPositionerFunction } from 'chart.js';
 
 declare module 'chart.js' {
@@ -43,93 +42,21 @@ export function tooltipValue(item: TooltipItem<'line'>): number {
   return raw?.[item.dataIndex] ?? item.parsed.y ?? 0;
 }
 
-export interface ChartColors {
-  main: string;
-  mainAlpha: string;
-  secondary: string;
-  secondaryAlpha: string;
-  text: string;
-  grid: string;
-  isDark: boolean;
-  // How vivid/light category colors are (see hueToColor); the user's override of the default.
-  palette: PaletteTuning;
-}
+type FoodChartTexts = Dictionary['food']['charts'];
 
-export interface MonthLabelsPluginOptions {
-  lineColor: string;
-  lineWidth: number;
-  segmentColor: string;
-  segmentWidth: number;
-  separatorColorChart: string;
-  separatorColorLegend: string;
-  separatorWidth: number;
-  separatorHeight: number;
-  labelColor: string;
-  labelFont: string;
-  labelPadding: number;
-  lineOffset: number;
-  labelOffset: number;
-  shortMonthSwitchMonths: number;
-  yearSwitchMonths: number;
-}
-
-// Previous palette (cool teal, ~183°), kept in case we go back to it:
-// export const CHART_COLORS_LIGHT: ChartColors = {
-//   main: '#578f92',
-//   mainAlpha: '#578f9250',
-//   secondary: '#345b5b',
-//   secondaryAlpha: '#345b5b50',
-//   virtual: '#9fc9cb',
-//   virtualAlpha: '#9fc9cb80',
-// };
-//
-// export const CHART_COLORS_DARK: ChartColors = {
-//   main: '#5a8487',
-//   mainAlpha: '#5a848750',
-//   secondary: '#89b1b3',
-//   secondaryAlpha: '#89b1b350',
-//   virtual: '#496365',
-//   virtualAlpha: '#49636580',
-// };
-
-// Same blue hue (~225°, matching --v-color-primary) in both palettes, but lightness ranking
-// is flipped: on a white surface a darker tone reads as the more prominent one, so light mode
-// goes secondary(darkest) > main; on a dark surface it's the opposite — a
-// lighter tone pops more — so dark mode goes secondary(lightest) > main,
-// keeping the same relative emphasis order in both themes instead of reusing light values as-is.
-// text/grid match --v-color-text-muted / --v-color-border-subtle from flat-blue.css, so
-// axis labels and gridlines read like the rest of the app's chrome instead of Chart.js's
-// own default gray.
-export const CHART_COLORS_LIGHT: ChartColors = {
-  main: '#6278bc',
-  mainAlpha: '#6278bc50',
-  secondary: '#2d3f76',
-  secondaryAlpha: '#2d3f7650',
-  text: '#64748b',
-  grid: '#e2e8f0',
-  isDark: false,
-  palette: DEFAULT_PALETTE_TUNING,
-};
-
-export const CHART_COLORS_DARK: ChartColors = {
-  main: '#545f83',
-  mainAlpha: '#545f8350',
-  secondary: '#8d98b9',
-  secondaryAlpha: '#8d98b950',
-  text: '#94a3b8',
-  grid: '#334155',
-  isDark: true,
-  palette: DEFAULT_PALETTE_TUNING,
-};
-
-export function createWeightChartConfig(colors: ChartColors): ChartConfiguration {
+// labels are ISO days; formatDay writes one for the tooltip title, by the user's date format.
+export function createWeightChartConfig(
+  colors: ChartColors,
+  texts: FoodChartTexts,
+  formatDay: (dateIso: string) => string,
+): ChartConfiguration {
   return {
     type: 'line',
     data: {
       labels: [],
       datasets: [
         {
-          label: 'Вес',
+          label: texts.weight,
           data: [],
           order: 2,
           fill: false,
@@ -139,7 +66,7 @@ export function createWeightChartConfig(colors: ChartColors): ChartConfiguration
           pointHitRadius: 20,
         },
         {
-          label: 'Средний вес за 7 дней',
+          label: texts.weightAverage,
           data: [],
           order: 1,
           borderColor: colors.secondary,
@@ -157,6 +84,9 @@ export function createWeightChartConfig(colors: ChartColors): ChartConfiguration
       plugins: {
         legend: {
           labels: { color: colors.text },
+        },
+        tooltip: {
+          callbacks: { title: (items) => (items[0] ? formatDay(items[0].label) : '') },
         },
       },
       scales: {
@@ -187,14 +117,14 @@ export function selectedProductsColor(colors: ChartColors): string {
 // The bar is a two-segment stack: the tracked products at the base (a shared baseline makes their
 // height comparable from day to day), the rest of the day above. Their sum is the day's calories,
 // so the bar height and the target line keep their meaning with or without a selection.
-export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration {
+export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartTexts): ChartConfiguration {
   return {
     type: 'bar',
     data: {
       labels: [],
       datasets: [
         {
-          label: 'Выбранные продукты',
+          label: texts.selectedProducts,
           data: [],
           order: 2,
           stack: 'kcals',
@@ -205,7 +135,7 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
           maxBarThickness: 30,
         },
         {
-          label: 'Ккал за день',
+          label: texts.kcalsPerDay,
           data: [],
           order: 2,
           stack: 'kcals',
@@ -216,7 +146,7 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
           maxBarThickness: 30,
         },
         {
-          label: 'Целевое значение',
+          label: texts.target,
           data: [],
           order: 1,
           type: 'line',
@@ -242,7 +172,9 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
       scales: {
         x: {
           stacked: true,
-          ticks: {},
+          grid: { color: colors.grid },
+          border: { color: colors.grid },
+          ticks: { color: colors.text },
         },
         y: {
           stacked: true,
@@ -259,37 +191,6 @@ export function createKcalsChartConfig(colors: ChartColors): ChartConfiguration 
 
 export const FOOD_STATS_MONTH_LABELS_PADDING = 24;
 
-export const FOOD_STATS_MONTH_LABELS_OPTIONS_LIGHT: MonthLabelsPluginOptions = {
-  lineColor: 'rgba(0, 0, 0, 0.2)',
-  lineWidth: 1,
-  segmentColor: 'rgba(0, 0, 0, 0.35)',
-  segmentWidth: 2,
-  separatorColorChart: 'rgba(0, 0, 0, 0.1)',
-  separatorColorLegend: 'rgba(0, 0, 0, 0.45)',
-  separatorWidth: 1,
-  separatorHeight: 10,
-  labelColor: '#3f4a5a',
-  labelFont: '12px system-ui, -apple-system, sans-serif',
-  labelPadding: 8,
-  lineOffset: 26,
-  labelOffset: 3,
-  shortMonthSwitchMonths: 6,
-  yearSwitchMonths: 8,
-};
-
-// Same structure as the light variant, but every color anchors to white instead
-// of black — on a dark surface, black-based rgba lines/labels just read as a
-// dirty smudge instead of a clean divider, so opacity blends toward white and
-// labelColor moves to --v-color-text-muted (dark) from flat-blue.css.
-export const FOOD_STATS_MONTH_LABELS_OPTIONS_DARK: MonthLabelsPluginOptions = {
-  ...FOOD_STATS_MONTH_LABELS_OPTIONS_LIGHT,
-  lineColor: 'rgba(255, 255, 255, 0.2)',
-  segmentColor: 'rgba(255, 255, 255, 0.35)',
-  separatorColorChart: 'rgba(255, 255, 255, 0.12)',
-  separatorColorLegend: 'rgba(255, 255, 255, 0.45)',
-  labelColor: '#94a3b8',
-};
-
 // Same grid/border/ticks treatment as createWeightChartConfig (the reference look for the
 // whole app): subtle grid.color/border.color, muted ticks.color, both from the same
 // ChartColors the theme is currently resolved to. Money/metrics charts used to leave these
@@ -299,7 +200,20 @@ export const FOOD_STATS_MONTH_LABELS_OPTIONS_DARK: MonthLabelsPluginOptions = {
 // so a stale (often light-theme) color could stick after a theme toggle. Setting it
 // explicitly at chart-(re)creation time, the same way the canonical chart always has,
 // removes that ambiguity — see rebuildBalanceChart in balances-chart.ts for the recreation.
-export function createBalanceChartConfig(colors: ChartColors): ChartConfiguration<'line'> {
+// How a money chart writes amounts: in full with the currency in the tooltip, compact on the y axis.
+export interface MoneyChartFormat {
+  amount: (value: number) => string;
+  compact: (value: number) => string;
+}
+
+export function createMoneyChartFormat(i18n: I18nService, currencySymbol: () => string): MoneyChartFormat {
+  return {
+    amount: (value) => `${i18n.formatNumber(value, { maximumFractionDigits: 0 })} ${currencySymbol()}`,
+    compact: (value) => i18n.formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 }),
+  };
+}
+
+export function createBalanceChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'line'> {
   return {
     type: 'line',
     data: { labels: [], datasets: [] },
@@ -316,14 +230,10 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
           footerAlign: 'right',
           filter: (item) => Math.abs(tooltipValue(item)) >= 1,
           callbacks: {
-            label: (ctx) => {
-              const value = tooltipValue(ctx);
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value)} ₽`;
-            },
+            label: (ctx) => ` ${ctx.dataset.label}: ${format.amount(tooltipValue(ctx))}`,
             footer: (items) => {
               if (items.length < 2) return [];
-              const sum = items.reduce((acc, item) => acc + tooltipValue(item), 0);
-              return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ₽`;
+              return format.amount(items.reduce((acc, item) => acc + tooltipValue(item), 0));
             },
           },
         },
@@ -340,8 +250,7 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -350,7 +259,7 @@ export function createBalanceChartConfig(colors: ChartColors): ChartConfiguratio
 }
 
 // Same explicit-color rationale as createBalanceChartConfig above.
-export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration<'bar'> {
+export function createIncomeChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'bar'> {
   return {
     type: 'bar',
     data: { labels: [], datasets: [] },
@@ -365,9 +274,10 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
           intersect: false,
           footerAlign: 'right',
           callbacks: {
-            label: (ctx) => {
-              if (!ctx.parsed.y) return '';
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ₽`;
+            label: (ctx) => (ctx.parsed.y ? ` ${ctx.dataset.label}: ${format.amount(ctx.parsed.y)}` : ''),
+            footer: (items) => {
+              if (items.length < 2) return [];
+              return format.amount(items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0));
             },
           },
         },
@@ -385,8 +295,7 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -394,55 +303,20 @@ export function createIncomeChartConfig(colors: ChartColors): ChartConfiguration
   };
 }
 
-// Legend and stack order of the expense and income series, by name; a series that is not listed
-// goes last. Category colors are not here: they are a property of the category (its hue).
-export const EXPENSE_SERIES_ORDER: readonly string[] = [
-  'Еда',
-  'Алкоголь',
-  'Квартплата',
-  'Развл.',
-  'Отдых',
-  'Проезд',
-  'Одежда',
-  'Связь',
-  'Рекуррентка',
-  'Лекарства',
-  'Хоз.товары',
-  'Запчасти',
-  'Прочее',
-  'Подарок',
-  'Техника',
-];
-
-export const INCOME_SERIES_ORDER: readonly string[] = [
-  'Зарплата',
-  'Проекты',
-  'Проценты',
-  'Дивиденды',
-  'ЦБ закрытые',
-  'ЦБ открытые',
-  'Крипта закрытые',
-  'Крипта открытые',
-];
-
-export function seriesOrderIndex(order: readonly string[], name: string): number {
-  const index = order.indexOf(name);
-  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-}
-
+// Legend and stack order of the expense and income series; a series that is not listed goes last.
 export const balanceCategoricalPalette = createCategoricalPalette();
 
 export function rgbToRgba(rgb: string, alpha: number): string {
   return rgb.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
 }
 
-export function formatMonthYearLabel(dateISO: string): string {
+export function formatMonthYearLabel(dateISO: string, i18n: I18nService): string {
   const date = new Date(dateISO + 'T00:00:00');
-  return `${date.toLocaleDateString('en-US', { month: 'long' })} ${date.getFullYear()}`;
+  return `${i18n.formatDate(date, { month: 'long' })} ${date.getFullYear()}`;
 }
 
 // Same explicit-color rationale as createBalanceChartConfig above.
-export function createExpenseChartConfig(colors: ChartColors): ChartConfiguration<'bar'> {
+export function createExpenseChartConfig(colors: ChartColors, format: MoneyChartFormat): ChartConfiguration<'bar'> {
   return {
     type: 'bar',
     data: { labels: [], datasets: [] },
@@ -458,9 +332,10 @@ export function createExpenseChartConfig(colors: ChartColors): ChartConfiguratio
           intersect: false,
           footerAlign: 'right',
           callbacks: {
-            label: (ctx) => {
-              if (!ctx.parsed.y) return '';
-              return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ₽`;
+            label: (ctx) => (ctx.parsed.y ? ` ${ctx.dataset.label}: ${format.amount(ctx.parsed.y)}` : ''),
+            footer: (items) => {
+              if (items.length < 2) return [];
+              return format.amount(items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0));
             },
           },
         },
@@ -478,8 +353,7 @@ export function createExpenseChartConfig(colors: ChartColors): ChartConfiguratio
           border: { color: colors.grid },
           ticks: {
             color: colors.text,
-            callback: (value) =>
-              new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 }).format(value as number),
+            callback: (value) => format.compact(value as number),
           },
         },
       },
@@ -544,7 +418,9 @@ function metricSparseTooltipOptions() {
 export function createMetricSparseLineConfig(
   color: string,
   unit: MetricUnit,
+  units: MetricUnitTexts,
   granularity: MetricGranularity,
+  formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
   colors: ChartColors,
 ): ChartConfiguration<'line'> {
@@ -586,14 +462,14 @@ export function createMetricSparseLineConfig(
             color: colors.text,
             maxRotation: 0,
             autoSkip: false,
-            callback: (value) => formatMetricTickLabel(value as number, granularity),
+            callback: (value) => formatMetricTickLabel(value as number, granularity, formats),
           },
         },
         y: {
           display: true,
           grid: { color: colors.grid },
           border: { color: colors.grid },
-          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number) },
+          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number, units) },
         },
       },
     },
@@ -603,7 +479,9 @@ export function createMetricSparseLineConfig(
 export function createMetricBarConfig(
   color: string,
   unit: MetricUnit,
+  units: MetricUnitTexts,
   granularity: MetricGranularity,
+  formats: DateTimeFormats,
   tooltipMode: MetricTooltipInteractionMode,
   colors: ChartColors,
 ): ChartConfiguration<'bar'> {
@@ -642,7 +520,7 @@ export function createMetricBarConfig(
             color: colors.text,
             maxRotation: 0,
             autoSkip: false,
-            callback: (value) => formatMetricTickLabel(value as number, granularity),
+            callback: (value) => formatMetricTickLabel(value as number, granularity, formats),
           },
         },
         y: {
@@ -650,7 +528,7 @@ export function createMetricBarConfig(
           display: true,
           grid: { color: colors.grid },
           border: { color: colors.grid },
-          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number) },
+          ticks: { color: colors.text, callback: (value) => formatMetricUnitValue(unit, value as number, units) },
         },
       },
     },

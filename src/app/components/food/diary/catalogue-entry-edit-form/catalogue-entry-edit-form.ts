@@ -14,8 +14,9 @@ import {
 import { AuthService } from '@app/services/auth.service';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
+import { I18nService } from '@app/services/i18n.service';
 import { NotificationService } from '@app/services/notification.service';
-import { syncFailureReason } from '@app/services/sync-engine.service';
+import { ApiErrorCode, syncFailureCode } from '@app/services/sync-engine.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { CatalogueEntry, ProductPreviewData, ProductSaveRequest } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -46,6 +47,8 @@ function maxAmount(path: SchemaPath<string>, max: number): void {
   imports: [DefaultModal, FormField, FormRoot, VButton, VCheckbox, VIcon, VInput],
 })
 export class CatalogueEntryEditForm implements OnInit {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   protected readonly Icon = IconName;
 
   private readonly authService = inject(AuthService);
@@ -89,10 +92,11 @@ export class CatalogueEntryEditForm implements OnInit {
     () => this.authService.isAdmin$$() && this.mode$$() === this.formMode.Edit,
   );
   protected readonly regenerateButtonLabel$$ = computed(() => {
+    const texts = this.t$$().food.catalogue;
     if (this.isImageGenerating$$()) {
-      return 'Генерация картинки...';
+      return texts.imageGenerating;
     }
-    return this.imageUrl$$() ? 'Перегенерировать картинку' : 'Сгенерировать картинку';
+    return this.imageUrl$$() ? texts.regenerateImage : texts.generateImage;
   });
   protected readonly isRegenerateConfirmOpen$$ = signal(false);
 
@@ -140,7 +144,7 @@ export class CatalogueEntryEditForm implements OnInit {
     console.log('[CatalogueEditForm] Loading existing product data:', product);
 
     if (!product) {
-      this.error$$.set('No product selected for editing');
+      this.error$$.set(this.t$$().food.catalogue.noProductSelected);
       return;
     }
 
@@ -174,7 +178,7 @@ export class CatalogueEntryEditForm implements OnInit {
     const query = this.searchQuery$$();
 
     if (!query || query.trim().length === 0) {
-      this.error$$.set('Search query is empty');
+      this.error$$.set(this.t$$().food.catalogue.emptyQuery);
       return;
     }
 
@@ -186,7 +190,7 @@ export class CatalogueEntryEditForm implements OnInit {
       this.fillFormWithPreviewData(previewData);
     } catch (error) {
       console.error('Failed to load product preview:', error);
-      this.error$$.set('Failed to generate product data. Please try again.');
+      this.error$$.set(this.t$$().food.catalogue.previewFailed);
     } finally {
       this.isLoadingPreview$$.set(false);
     }
@@ -255,16 +259,18 @@ export class CatalogueEntryEditForm implements OnInit {
 
       this.notificationService.addNotification(
         'success',
-        mode === this.formMode.Create ? 'Продукт добавлен' : 'Продукт обновлён',
+        mode === this.formMode.Create
+          ? this.t$$().food.catalogue.productAdded
+          : this.t$$().food.catalogue.productUpdated,
       );
       this.foodAddModalService.submitSuccess();
     } catch (error) {
       console.error('Failed to save product:', error);
 
-      if (syncFailureReason(error)?.includes('already exists')) {
-        this.error$$.set('Product with this name already exists. Please use a different name.');
+      if (syncFailureCode(error) === ApiErrorCode.ProductNameTaken) {
+        this.error$$.set(this.t$$().food.catalogue.nameTaken);
       } else {
-        this.error$$.set('Failed to save product. Please try again.');
+        this.error$$.set(this.t$$().food.catalogue.saveFailed);
       }
     } finally {
       this.isSaving$$.set(false);
@@ -311,7 +317,7 @@ export class CatalogueEntryEditForm implements OnInit {
       const status = error instanceof HttpErrorResponse ? error.status : 0;
 
       if (status === 404) {
-        this.notificationService.addNotification('error', 'Продукт не найден');
+        this.notificationService.addNotification('error', this.t$$().food.catalogue.productNotFound);
         this.foodAddModalService.deletedProduct();
         return;
       }
@@ -321,15 +327,16 @@ export class CatalogueEntryEditForm implements OnInit {
   }
 
   private getRegenerateErrorMessage(status: number): string {
+    const texts = this.t$$().food.catalogue;
     switch (status) {
       case 403:
-        return 'Генерировать картинки может только администратор';
+        return texts.imageAdminOnly;
       case 409:
-        return 'Генерация картинок выключена на сервере';
+        return texts.imageDisabled;
       case 429:
-        return 'Очередь генерации картинок переполнена, попробуйте позже';
+        return texts.imageQueueFull;
       default:
-        return 'Не удалось запустить генерацию картинки';
+        return texts.imageStartFailed;
     }
   }
 
@@ -362,22 +369,22 @@ export class CatalogueEntryEditForm implements OnInit {
 
     try {
       await this.foodCatalogueService.deleteProduct(product.id);
-      this.notificationService.addNotification('success', 'Продукт удалён');
+      this.notificationService.addNotification('success', this.t$$().food.catalogue.productDeleted);
       this.foodAddModalService.deletedProduct();
     } catch (error) {
       console.error('Failed to delete product:', error);
-      const reason = syncFailureReason(error);
+      const code = syncFailureCode(error);
 
-      if (reason === 'product is used in diary entries') {
-        this.error$$.set('Продукт уже используется в дневнике и не может быть удалён.');
+      if (code === ApiErrorCode.ProductInUse) {
+        this.error$$.set(this.t$$().food.catalogue.productInUse);
         this.foodAddModalService.selectedProduct$$.set({
           ...product,
           canDelete: false,
         });
-      } else if (reason === 'product not found') {
+      } else if (code === ApiErrorCode.ProductNotFound) {
         this.foodAddModalService.deletedProduct();
       } else {
-        this.error$$.set('Не удалось удалить продукт. Попробуйте ещё раз.');
+        this.error$$.set(this.t$$().food.catalogue.deleteFailed);
       }
     } finally {
       this.isDeleting$$.set(false);

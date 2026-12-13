@@ -12,12 +12,14 @@
                       [gridColumnsInput]="statsGridColumns$$()" />
 }
 
-<food-mode-toggle-fab />
+@if (deviceInfoService.isCompact$$()) {
+  <fab [layerInput]="FoodFabLayer.ModeToggle"
+       [iconInput]="modeToggleIcon$$()"
+       (clickOutput)="foodScreenModeService.toggleMobileTab()" />
+}
 
-<v-modal [deviceType]="deviceInfoService.isMobileScreen$$() ? 'mobile' : 'desktop'"
-         [isOpen]="foodAddModalService.currentState$$() !== ModalState.CLOSED"
-         mobileWidth="100vw"
-         desktopWidth="min(100vw, 577px)"
+<v-modal [isOpen]="foodAddModalService.currentState$$() !== ModalState.CLOSED"
+         width="min(100vw, 577px)"
          [borderRadius]="3"
          [padding]="0"
          (closeOutput)="closeAddFoodModal()">

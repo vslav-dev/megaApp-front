@@ -16,20 +16,20 @@ import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodProductHistoryStateService } from '@app/services/food/food-product-history-state.service';
 import { FoodSettingsService } from '@app/services/food/food-settings.service';
 import { FoodStatsService } from '@app/services/food/food-stats.service';
+import { I18nService } from '@app/services/i18n.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { BmiBand, buildBmiBands } from '@app/shared/bmi-bands';
 import {
-  ChartColors,
   FOOD_STATS_MONTH_LABELS_PADDING,
-  MonthLabelsPluginOptions,
   createKcalsChartConfig,
   createWeightChartConfig,
   selectedProductsColor,
 } from '@app/shared/chart-config';
+import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors';
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
-import { formatDateTicks, getRuDeclension } from '@app/shared/utils';
+import { parseIsoParts } from '@app/shared/utils';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VSlider, VSliderRangeValue } from '@ui-kit/components/v-slider/v-slider';
@@ -87,10 +87,10 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly dates$$ = computed(() => this.foodStatsService.statsChartData$$().dates);
   private readonly monthLabelsPadding = FOOD_STATS_MONTH_LABELS_PADDING;
-  private readonly monthLabelsFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'long' });
-  private readonly shortMonthLabelsFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'short' });
-  private readonly yearLabelsFormatter = new Intl.DateTimeFormat('ru-RU', { year: 'numeric' });
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private monthLabelsOptions: MonthLabelsPluginOptions = this.chartThemeService.monthLabelsOptions$$();
 
   private readonly monthLabelsPlugin: Plugin = {
@@ -221,8 +221,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     const selectedDaysCount = endIdx - startIdx + 1;
 
     return {
-      startLabel: formatDateTicks(selectedLowDate),
-      endLabel: formatDateTicks(selectedHighDate),
+      startLabel: this.i18nService.formatIsoDate(selectedLowDate),
+      endLabel: this.i18nService.formatIsoDate(selectedHighDate),
       rangeLabel: this.formatSelectedRange(selectedDaysCount),
     };
   });
@@ -247,8 +247,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   });
 
   protected readonly hasSelection$$ = computed(() => this.productHistoryState.hasSelection$$());
-  protected readonly selectedColor$$ = computed(() => selectedProductsColor(this.chartThemeService.colors$$()));
-  protected readonly restColor$$ = computed(() => this.chartThemeService.colors$$().main);
+  protected readonly selectedColor$$ = computed(() => selectedProductsColor(this.chartColors$$()));
+  protected readonly restColor$$ = computed(() => this.chartColors$$().main);
 
   protected readonly deviceInfoService = inject(DeviceInfoService);
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
@@ -274,12 +274,12 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly bmiBands$$ = computed(() => {
     const height = this.foodSettingsService.height$$();
     if (!height || !this.foodSettingsService.statsWeightBmiBands$$()) return [];
-    return buildBmiBands(height, this.chartThemeService.colors$$().isDark);
+    return buildBmiBands(height, this.chartColors$$().isDark);
   });
 
   private readonly chartsUpdateEffect = effect(() => {
     const data = this.foodStatsService.statsChartDataClipped$$();
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     const bmiBands = this.bmiBands$$();
     this.telemetry.measure(
       'food.stats_charts_render',
@@ -301,7 +301,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   // statsChartDataClipped$$; a second independent getStats() call here used to race that bootstrap
   // call for who decides windowed vs. full history (see plan 28, "Находки в эксплуатации").
   public ngOnInit(): void {
-    this.lastChartColors = this.chartThemeService.colors$$();
+    this.lastChartColors = this.chartColors$$();
     this.initializeCharts(this.lastChartColors);
   }
 
@@ -463,15 +463,10 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     shortMonthSwitchMonths: number,
     yearSwitchMonths: number,
   ): { startIndex: number; endIndex: number; label: string }[] {
-    const dates: Date[] = [];
-    labels.forEach((label) => {
-      const date = this.parseDateLabel(label);
-      if (date) {
-        dates.push(date);
-      }
+    const dates = labels.map((label) => {
+      const [year, month, day] = parseIsoParts(label);
+      return new Date(year, month - 1, day);
     });
-
-    if (dates.length !== labels.length) return [];
 
     const monthSpanCount = this.getMonthSpanCount(dates);
     const useYears = monthSpanCount >= yearSwitchMonths;
@@ -533,30 +528,18 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     return groups;
   }
 
-  private parseDateLabel(label: string): Date | null {
-    const parts = label.split('.');
-    if (parts.length !== 3) return null;
-    const day = Number(parts[0]);
-    const month = Number(parts[1]);
-    const year = Number(parts[2]);
-    if (!day || !month || !year) return null;
-    const date = new Date(year, month - 1, day);
-    if (Number.isNaN(date.getTime())) return null;
-    return date;
-  }
-
   private formatMonthLabel(date: Date): string {
-    const raw = this.monthLabelsFormatter.format(date);
+    const raw = this.i18nService.formatDate(date, { month: 'long' });
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   }
 
   private formatShortMonthLabel(date: Date): string {
-    const raw = this.shortMonthLabelsFormatter.format(date).replace('.', '');
+    const raw = this.i18nService.formatDate(date, { month: 'short' }).replace('.', '');
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   }
 
   private formatYearLabel(date: Date): string {
-    return this.yearLabelsFormatter.format(date);
+    return this.i18nService.formatDate(date, { year: 'numeric' });
   }
 
   private getMonthSpanCount(dates: Date[]): number {
@@ -580,19 +563,19 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
 
     // building human readable description
     if (years > 0) {
-      const yearText = `${years} ${getRuDeclension(years, 'год', 'года', 'лет')}`;
+      const yearText = `${years} ${this.i18nService.plural(years, this.i18nService.t$$().plurals.year)}`;
       const hasRemainingUnits = months > 0 || remainingDays > 0;
       parts.push(yearText + (hasRemainingUnits ? ',' : ''));
     }
 
     if (months > 0) {
-      const monthText = `${months} ${getRuDeclension(months, 'месяц', 'месяца', 'месяцев')}`;
+      const monthText = `${months} ${this.i18nService.plural(months, this.i18nService.t$$().plurals.month)}`;
       const hasRemainingDays = remainingDays > 0;
       parts.push(monthText + (hasRemainingDays ? ',' : ''));
     }
 
     if (remainingDays > 0) {
-      parts.push(`${remainingDays} ${getRuDeclension(remainingDays, 'день', 'дня', 'дней')}`);
+      parts.push(`${remainingDays} ${this.i18nService.plural(remainingDays, this.i18nService.t$$().plurals.day)}`);
     }
 
     return parts.join(' ');
@@ -601,8 +584,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private initializeCharts(colors: ChartColors): void {
     this.monthLabelsOptions = this.chartThemeService.monthLabelsOptions$$();
     this.appliedBmiBands = null;
-    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(createWeightChartConfig(colors))));
-    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(createKcalsChartConfig(colors))));
+    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(createWeightChartConfig(colors, this.t$$().food.charts, (dateIso) => this.i18nService.formatIsoDate(dateIso)))));
+    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(createKcalsChartConfig(colors, this.t$$().food.charts))));
   }
 
   private recreateCharts(colors: ChartColors): void {

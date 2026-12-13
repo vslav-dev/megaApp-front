@@ -97,7 +97,7 @@
              [formField]="diaryEntryForm.foodWeightNew"
              class="readable-text-bg flex-1"
              inputmode="numeric"
-             label="Новый вес"
+             [label]="t$$().food.entry.newWeight"
              fontSize="20px"
              [fontWeight]="500"
              textAlign="right"
@@ -121,7 +121,7 @@
 
       @if (hasNewWeight$$()) {
         <span v-postfix
-              class="ml-1 mr-3"> г. </span>
+              class="ml-1 mr-3"> {{ t$$().common.grams }} </span>
       }
     </v-input>
 
@@ -129,7 +129,7 @@
              [formField]="diaryEntryForm.foodWeightChange"
              class="readable-text-bg flex-1"
              inputmode="numeric"
-             label="Изменить на"
+             [label]="t$$().food.entry.changeBy"
              fontSize="20px"
              [fontWeight]="500"
              textAlign="right"
@@ -153,7 +153,7 @@
 
       @if (hasChangeWeight$$()) {
         <span v-postfix
-              class="ml-1 mr-3"> г. </span>
+              class="ml-1 mr-3"> {{ t$$().common.grams }} </span>
       }
     </v-input>
   </div>
@@ -161,40 +161,38 @@
   <div class="flex w-full gap-4">
     <v-button class="v-danger text-lg"
               (click)="openConfirmationModal()">
-      Удалить
+      {{ t$$().common.delete }}
     </v-button>
 
     <v-button class="v-primary grow w-full text-lg"
               type="submit"
               [isDisabled]="!isFormValid()">
-      Сохранить
+      {{ t$$().common.save }}
     </v-button>
   </div>
 </form>
 
-<v-modal [deviceType]="deviceInfoService.isMobileScreen$$() ? 'mobile' : 'desktop'"
-         [isOpen]="isDeleteConfirmOpen$$()"
-         mobileWidth="min(100vw, 300px)"
-         desktopWidth="300px"
+<v-modal [isOpen]="isDeleteConfirmOpen$$()"
+         width="min(100vw, 300px)"
          [borderRadius]="3"
          [padding]="4"
          (closeOutput)="closeConfirmationModal()">
   <div class="flex flex-col gap-4">
     <div class="text-xl font-medium text-center">
-      Вы уверены, что хотите удалить эту запись?
+      {{ t$$().food.entry.deleteConfirm }}
     </div>
 
     <div class="flex gap-4">
       <v-button surface="flat"
                 width="100%"
                 (clickOutput)="closeConfirmationModal()">
-        Нет
+        {{ t$$().common.no }}
       </v-button>
 
       <v-button class="v-danger"
                 width="100%"
                 (clickOutput)="onDeleteConfirmed()">
-        Да
+        {{ t$$().common.yes }}
       </v-button>
     </div>
   </div>

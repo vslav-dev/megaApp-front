@@ -1,15 +1,7 @@
-import {
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { DeviceInfoService } from '@app/services/device-info.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyService } from '@app/services/money.service';
 import {
@@ -19,10 +11,12 @@ import {
   seriesColor,
   seriesColorById,
 } from '@app/shared/categorical-palette';
-import type { ChartColors } from '@app/shared/chart-config';
+import type { ChartColors } from '@app/shared/chart-colors';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { Category, CategoryType } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
+import { VChipSelect } from '@ui-kit/components/v-chip-select/v-chip-select';
 import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
 import { VInput } from '@ui-kit/components/v-input/v-input';
 import { VSlider } from '@ui-kit/components/v-slider/v-slider';
@@ -39,7 +33,7 @@ const NEW_CATEGORY_PREVIEW_ID = Number.MAX_SAFE_INTEGER;
 @Component({
   selector: 'category-form',
   templateUrl: './category-form.html',
-  imports: [VButton, VCheckbox, VDropdown, VInput, VSlider],
+  imports: [FormActions, VButton, VCheckbox, VChipSelect, VDropdown, VInput, VSlider],
 })
 export class CategoryForm {
   public readonly categoryInput = input<Category | null>(null);
@@ -51,8 +45,10 @@ export class CategoryForm {
   // true while a slider is held down, false when it is let go.
   public readonly sliderDragOutput = output<boolean>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly name$$ = signal('');
-  protected readonly categoryType$$ = signal<CategoryType>(CategoryType.EXPENSE);
+  // A new category starts without a type: it is picked on purpose, never left at a default.
+  protected readonly categoryType$$ = signal<CategoryType | null>(null);
   protected readonly parentId$$ = signal<string | null>(null);
   protected readonly hiddenOnCharts$$ = signal(false);
   // The category's own chart color. null: hue is picked automatically, lightness and saturation
@@ -64,6 +60,8 @@ export class CategoryForm {
   protected readonly PaletteLimits = PALETTE_LIMITS;
 
   private readonly chartThemeService = inject(ChartThemeService);
+  // Chart colors are only shown where charts are: not in the compact layout.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
 
@@ -81,7 +79,7 @@ export class CategoryForm {
       this.paletteDefault$$().lightness === DEFAULT_PALETTE_TUNING.lightness &&
       this.paletteDefault$$().saturation === DEFAULT_PALETTE_TUNING.saturation,
   );
-  protected readonly themeLabel$$ = computed(() => (this.chartThemeService.colors$$().isDark ? 'dark' : 'light'));
+  protected readonly isDarkTheme$$ = computed(() => this.chartThemeService.colors$$().isDark);
 
   // Slider values as the chart will use them: the category's own, else the shared default.
   protected readonly lightnessValue$$ = computed(() => this.lightness$$() ?? this.paletteDefault$$().lightness);
@@ -90,14 +88,17 @@ export class CategoryForm {
   private readonly editedSeriesId$$ = computed(() => this.categoryInput()?.id ?? NEW_CATEGORY_PREVIEW_ID);
 
   // Every series' color of this chart with the form's unsaved values applied to this category.
-  private readonly draftSeriesColors$$ = computed(() =>
-    this.moneyComputeService.previewSeriesColors(this.categoryType$$(), {
+  // No type chosen yet (the chips are cleared): no chart to preview.
+  private readonly draftSeriesColors$$ = computed(() => {
+    const categoryType = this.categoryType$$();
+    if (!categoryType) return new Map<number, SeriesColor>();
+    return this.moneyComputeService.previewSeriesColors(categoryType, {
       id: this.editedSeriesId$$(),
       hue: this.hue$$(),
       lightness: this.lightness$$(),
       saturation: this.saturation$$(),
-    }),
-  );
+    });
+  });
 
   // The hue the chart gives this category, also while it is automatic.
   protected readonly effectiveHue$$ = computed(() => this.draftSeriesColors$$().get(this.editedSeriesId$$())?.hue ?? 0);
@@ -111,17 +112,26 @@ export class CategoryForm {
   // A single bar sized like a typical month of the last year: each category's part of the total
   // and the chart's stacking order (left = bottom), in the colors the charts would show after saving.
   protected readonly previewSegments$$ = computed(() => {
+    const categoryType = this.categoryType$$();
+    if (!categoryType) return [];
     const colors = this.chartThemeService.colors$$();
     const seriesColors = this.draftSeriesColors$$();
     const editedId = this.editedSeriesId$$();
     const shares =
-      this.categoryType$$() === CategoryType.EXPENSE
+      categoryType === CategoryType.EXPENSE
         ? this.moneyComputeService.expenseSeriesShares$$()
         : this.moneyComputeService.incomeSeriesShares$$();
 
     const series = shares.some((item) => item.id === editedId)
       ? shares
-      : [...shares, { id: editedId, name: this.name$$() || 'New category', share: 1 / Math.max(shares.length, 1) }];
+      : [
+          ...shares,
+          {
+            id: editedId,
+            name: this.name$$() || this.t$$().money.categories.newCategory,
+            share: 1 / Math.max(shares.length, 1),
+          },
+        ];
     return series.map((item) => ({
       ...item,
       color: seriesColorById(seriesColors, item.id, colors),
@@ -169,8 +179,13 @@ export class CategoryForm {
         this.sliderDragOutput.emit(false);
         return;
       }
+      const categoryType = this.categoryType$$();
+      if (!categoryType) {
+        this.moneyComputeService.setColorDraft(null);
+        return;
+      }
       this.moneyComputeService.setColorDraft({
-        categoryType: this.categoryType$$(),
+        categoryType,
         id: this.editedSeriesId$$(),
         hue: this.hue$$(),
         lightness: this.lightness$$(),
@@ -189,13 +204,14 @@ export class CategoryForm {
   }
 
   protected async save(): Promise<void> {
-    if (!this.name$$() || !this.categoryType$$()) return;
+    const categoryType = this.categoryType$$();
+    if (!this.name$$() || !categoryType) return;
 
     this.savePaletteDraft();
 
     const categoryData: Category = {
       name: this.name$$(),
-      categoryType: this.categoryType$$(),
+      categoryType,
       parentId: this.parentId$$() ? Number(this.parentId$$()) : null,
       hiddenOnCharts: this.hiddenOnCharts$$(),
       hue: this.hue$$(),
@@ -262,14 +278,7 @@ export class CategoryForm {
   }
 
   private getCategoryTypeDisplayName(categoryType: CategoryType): string {
-    switch (categoryType) {
-      case CategoryType.INCOME:
-        return 'Income';
-      case CategoryType.EXPENSE:
-        return 'Expense';
-      default:
-        return categoryType;
-    }
+    return this.t$$().money.kinds[categoryType];
   }
 
   private getParentCategories(): Category[] {
@@ -280,19 +289,22 @@ export class CategoryForm {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  protected parentCategoryItems(): DropdownItem[] {
-    return [
-      { value: '', label: 'No parent' },
-      ...this.getParentCategories().map((category) => ({
-        value: String(category.id),
-        label: category.name,
-      })),
-    ];
+  // The chips have no "no parent" item: no chosen chip is no parent.
+  protected parentCategoryOptions(): DropdownItem[] {
+    return this.getParentCategories().map((category) => ({
+      value: String(category.id),
+      label: category.name,
+    }));
   }
 
-  // The dropdown only offers the CategoryType items, so its string value is one of them.
+  protected parentCategoryItems(): DropdownItem[] {
+    return [{ value: '', label: this.t$$().money.categories.noParent }, ...this.parentCategoryOptions()];
+  }
+
+  // The dropdown and the chips only offer the CategoryType items, so the value is one of them or
+  // null (cleared chips: no type chosen yet).
   protected onCategoryTypeChange(value: string | null): void {
-    this.categoryType$$.set(value as CategoryType);
+    this.categoryType$$.set(value as CategoryType | null);
     const parentId = this.parentId$$() ? Number(this.parentId$$()) : null;
     if (!parentId) return;
     const parentCategory = this.categoriesInput().find((category) => category.id === parentId);
@@ -374,7 +386,7 @@ export class CategoryForm {
 
   private resetForm(): void {
     this.name$$.set('');
-    this.categoryType$$.set(CategoryType.EXPENSE);
+    this.categoryType$$.set(null);
     this.parentId$$.set(null);
     this.hiddenOnCharts$$.set(false);
     this.hue$$.set(null);

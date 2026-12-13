@@ -1,14 +1,18 @@
+import { DICTIONARIES } from '@app/shared/i18n/dictionaries';
+import { Language } from '@app/shared/i18n/language';
 import { MetricUnit } from '@app/shared/metric-units';
 import { MetricAggregation } from '@app/shared/metrics-aggregation';
 import { DEFAULT_METRIC_COLOR, MetricConfig, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
 import { CYCLE_BOOKS_FETCHER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.cycle-books-fetcher-bot';
 import { HARDWARE_METRICS_DEFINITION } from '@app/shared/metrics-catalog.hardware';
+import { KALSHI_SCANNER_METRICS_DEFINITION } from '@app/shared/metrics-catalog.kalshi-scanner';
 import { LIVE_BOOKS_FETCHER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.live-books-fetcher-bot';
 import { MEGAAPP_METRICS_DEFINITION } from '@app/shared/metrics-catalog.megaapp';
 import { MM_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.mm-bot';
 import { SOZVON_KONSPEKT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.sozvon-konspekt';
 import { SPREAD_CAPTURE_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot';
 import { SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4';
+import { SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4k';
 import { TG_TRANSCRIBER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.tg-transcriber-bot';
 
 export type { MetricsGroupDefinition, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
@@ -18,7 +22,6 @@ const UNCATALOGUED_DEFAULTS = {
   integerValued: true,
   unit: 'count' as MetricUnit,
   color: DEFAULT_METRIC_COLOR,
-  description: 'Метрика ещё не описана в каталоге — показано значение по умолчанию.',
 };
 
 interface ResolvedCatalog {
@@ -42,6 +45,8 @@ function buildCatalog(definition: MetricsServiceDefinition): ResolvedCatalog {
 const STATIC_CATALOGS: ResolvedCatalog[] = [
   buildCatalog(SPREAD_CAPTURE_BOT_METRICS_DEFINITION),
   buildCatalog(SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION),
+  buildCatalog(SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION),
+  buildCatalog(KALSHI_SCANNER_METRICS_DEFINITION),
   buildCatalog(MM_BOT_METRICS_DEFINITION),
   buildCatalog(MEGAAPP_METRICS_DEFINITION),
   buildCatalog(SOZVON_KONSPEKT_METRICS_DEFINITION),
@@ -98,16 +103,18 @@ function lookupMetric(service: string, name: string): MetricConfig | null {
   return resolveCatalog(service)?.byName.get(name) ?? null;
 }
 
-export function metricLabel(service: string, name: string): string {
-  return lookupMetric(service, name)?.label ?? name;
+export function metricLabel(service: string, name: string, language: Language): string {
+  return lookupMetric(service, name)?.label[language] ?? name;
 }
 
-export function metricDescription(service: string, name: string): string {
+export function metricDescription(service: string, name: string, language: Language): string {
   const config = lookupMetric(service, name);
-  if (!config) return UNCATALOGUED_DEFAULTS.description;
-  if (!config.removed) return config.description;
-  const note = config.removedNote ?? 'замены нет';
-  return `${config.description}\n\nМетрика удалена, больше не собирается. ${note}.`;
+  const texts = DICTIONARIES[language].metrics;
+  if (!config) return texts.uncatalogued;
+  const description = config.description[language];
+  if (!config.removed) return description;
+  const note = config.removedNote?.[language] ?? texts.noReplacement;
+  return `${description}\n\n${texts.removed(note)}`;
 }
 
 export function metricAggregation(service: string, name: string): MetricAggregation {

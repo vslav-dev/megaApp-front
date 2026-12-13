@@ -6,6 +6,7 @@ import { FoodStatsInsightsService, FoodStatsTopProductShare } from '@app/service
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VProgress } from '@ui-kit/components/v-progress/v-progress';
 import { VToggle, VToggleItem } from '@ui-kit/components/v-toggle/v-toggle';
+import { I18nService } from '@app/services/i18n.service';
 
 @Component({
   selector: 'food-stats-top-products',
@@ -13,14 +14,16 @@ import { VToggle, VToggleItem } from '@ui-kit/components/v-toggle/v-toggle';
   imports: [VCard, StatsHelpIcon, VToggle, VProgress],
 })
 export class TopProducts {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   private readonly foodCatalogueService = inject(FoodCatalogueService);
   private readonly insightsService = inject(FoodStatsInsightsService);
   private readonly foodSettingsService = inject(FoodSettingsService);
 
-  protected readonly metricToggleItems: VToggleItem[] = [
-    { id: TopProductsMetric.Kcal, label: 'По калориям' },
-    { id: TopProductsMetric.Weight, label: 'По весу' },
-  ];
+  protected readonly metricToggleItems$$ = computed((): VToggleItem[] => [
+    { id: TopProductsMetric.Kcal, label: this.t$$().food.topProducts.byKcalsTerm },
+    { id: TopProductsMetric.Weight, label: this.t$$().food.topProducts.byWeightTerm },
+  ]);
 
   protected readonly metric$$: Signal<TopProductsMetric> = computed(() =>
     this.foodSettingsService.statsTopProductsMetric$$(),

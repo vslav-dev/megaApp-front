@@ -3,14 +3,14 @@
   <v-card [borderRadius]="2"
           [padding]="4">
     <div class="flex items-center justify-between mb-4">
-      <div class="text-lg font-semibold">Organizations</div>
+      <div class="text-lg font-semibold">{{ t$$().money.organizations.title }}</div>
       <v-button surface="flat"
                 [paddingY]="1"
                 (clickOutput)="showCreateForm()">
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6"></v-icon>
-        New Organization
+        {{ t$$().money.organizations.new }}
       </v-button>
     </div>
 
@@ -32,28 +32,28 @@
           <div class="flex gap-2">
             <v-button surface="flat"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="editOrganization(organization)">
               <v-icon v-prefix
                       [name]="Icon.Edit"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
 
             <v-button class="v-danger"
                       [isDisabled]="!canDeleteOrganization(organization.id!)"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="deleteOrganization(organization.id!)">
               <v-icon v-prefix
                       [name]="Icon.Delete"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
           </div>
         </div>
       </div>
     } @empty {
       <div class="opacity-70 py-8 text-center">
-        No organizations found.
+        {{ t$$().money.organizations.noOrganizations }}
       </div>
     }
   </v-card>
@@ -66,9 +66,9 @@
   </form-modal>
 
   <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-                 [modalTitle]="'Delete Organization'"
-                 [confirmButtonLabel]="'Delete'"
-                 [cancelButtonLabel]="'Cancel'"
+                 [modalTitle]="t$$().money.organizations.deleteTitle"
+                 [confirmButtonLabel]="t$$().common.delete"
+                 [cancelButtonLabel]="t$$().common.cancel"
                  (confirmOutput)="onDeleteConfirmed()"
                  (cancelOutput)="closeConfirmationModal()"
                  (closeOutput)="closeConfirmationModal()" />

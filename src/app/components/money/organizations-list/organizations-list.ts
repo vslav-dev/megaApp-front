@@ -2,11 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
 import { Organization } from '@app/shared/types';
-import { ICON_BUTTON } from '@app/components/money/money.const';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 import { OrganizationForm } from './organization-form/organization-form';
 
 @Component({
@@ -15,8 +16,10 @@ import { OrganizationForm } from './organization-form/organization-form';
   imports: [OrganizationForm, DefaultModal, FormModal, VButton, VCard, VIcon],
 })
 export class OrganizationsList {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly moneyService = inject(MoneyService);
 

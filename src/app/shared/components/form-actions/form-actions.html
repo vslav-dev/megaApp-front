@@ -1,0 +1,24 @@
+<ng-content />
+
+<ng-template #submitButton>
+  <v-button class="v-primary"
+            [isDisabled]="isSubmitDisabledInput()"
+            (clickOutput)="submitOutput.emit()">
+    {{ submitLabelInput() }}
+  </v-button>
+</ng-template>
+
+<ng-template #cancelButton>
+  <v-button surface="flat"
+            (clickOutput)="cancelOutput.emit()">
+    {{ t$$().common.cancel }}
+  </v-button>
+</ng-template>
+
+@if (isCompact$$()) {
+  <ng-container *ngTemplateOutlet="cancelButton" />
+  <ng-container *ngTemplateOutlet="submitButton" />
+} @else {
+  <ng-container *ngTemplateOutlet="submitButton" />
+  <ng-container *ngTemplateOutlet="cancelButton" />
+}

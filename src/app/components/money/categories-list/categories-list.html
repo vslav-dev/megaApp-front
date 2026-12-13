@@ -3,20 +3,20 @@
   <v-card [borderRadius]="2"
           [padding]="4">
     <div class="flex items-center justify-between mb-4">
-      <div class="text-lg font-semibold">Categories</div>
+      <div class="text-lg font-semibold">{{ t$$().money.categories.title }}</div>
       <v-button surface="flat"
                 [paddingY]="1"
                 (clickOutput)="showCreateForm()">
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6"></v-icon>
-        New Category
+        {{ t$$().money.categories.new }}
       </v-button>
     </div>
 
     @if (categories$$().length === 0) {
       <div class="opacity-70 py-8 text-center">
-        No categories found.
+        {{ t$$().money.categories.noCategories }}
       </div>
     }
 
@@ -32,11 +32,13 @@
               <div class="flex items-center justify-between gap-4">
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                          [style.background]="getCategoryColor(parentCategory)"></span>
+                    @if (!isCompact$$()) {
+                      <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                            [style.background]="getCategoryColor(parentCategory)"></span>
+                    }
                     <span class="font-medium">{{ parentCategory.name }}</span>
-                    @if (parentCategory.hiddenOnCharts) {
-                      <span class="text-xs opacity-60">hidden on charts</span>
+                    @if (!isCompact$$() && parentCategory.hiddenOnCharts) {
+                      <span class="text-xs opacity-60">{{ t$$().money.categories.hiddenOnCharts }}</span>
                     }
                   </div>
                 </div>
@@ -44,21 +46,21 @@
                 <div class="flex gap-2">
                   <v-button surface="flat"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="editCategory(parentCategory)">
                     <v-icon v-prefix
                             [name]="Icon.Edit"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
 
                   <v-button class="v-danger"
                             [isDisabled]="!canDeleteCategory(parentCategory.id!)"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="deleteCategory(parentCategory.id!)">
                     <v-icon v-prefix
                             [name]="Icon.Delete"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
                 </div>
               </div>
@@ -70,32 +72,34 @@
                   <div class="last:border-b-0 py-1 border-b border-[color:var(--v-color-border-subtle)]">
                     <div class="flex items-center justify-between gap-4">
                       <div class="flex flex-1 items-center gap-2">
-                        <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                              [style.background]="getCategoryColor(childCategory)"></span>
+                        @if (!isCompact$$()) {
+                          <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                                [style.background]="getCategoryColor(childCategory)"></span>
+                        }
                         <span>{{ childCategory.name }}</span>
-                        @if (childCategory.hiddenOnCharts) {
-                          <span class="text-xs opacity-60">hidden on charts</span>
+                        @if (!isCompact$$() && childCategory.hiddenOnCharts) {
+                          <span class="text-xs opacity-60">{{ t$$().money.categories.hiddenOnCharts }}</span>
                         }
                       </div>
 
                       <div class="flex gap-2">
                         <v-button surface="flat"
                                   [isLabelHidden]="true"
-                                  [padding]="iconButton.padding"
+                                  [padding]="iconButton$$().padding"
                                   (clickOutput)="editCategory(childCategory)">
                           <v-icon v-prefix
                                   [name]="Icon.Edit"
-                                  [size]="iconButton.size"></v-icon>
+                                  [size]="iconButton$$().size"></v-icon>
                         </v-button>
 
                         <v-button class="v-danger"
                                   [isDisabled]="!canDeleteCategory(childCategory.id!)"
                                   [isLabelHidden]="true"
-                                  [padding]="iconButton.padding"
+                                  [padding]="iconButton$$().padding"
                                   (clickOutput)="deleteCategory(childCategory.id!)">
                           <v-icon v-prefix
                                   [name]="Icon.Delete"
-                                  [size]="iconButton.size"></v-icon>
+                                  [size]="iconButton$$().size"></v-icon>
                         </v-button>
                       </div>
                     </div>
@@ -106,7 +110,7 @@
           </div>
         } @empty {
           <div class="opacity-70 py-3 text-sm">
-            No categories for this type.
+            {{ t$$().money.categories.noCategoriesOfType }}
           </div>
         }
       </div>
@@ -128,9 +132,9 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [modalTitle]="'Are you sure you want to delete this category?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [modalTitle]="t$$().money.categories.deleteConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeConfirmationModal()"
                (closeOutput)="closeConfirmationModal()" />

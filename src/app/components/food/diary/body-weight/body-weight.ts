@@ -1,7 +1,8 @@
-import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { form, FormField, FormRoot, pattern, required } from '@angular/forms/signals';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { FoodSettingsService } from '@app/services/food/food-settings.service';
+import { I18nService } from '@app/services/i18n.service';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
 import { BodyWeightInterface } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -11,18 +12,6 @@ import { VInput, VInputAutoSubmitResult } from '@ui-kit/components/v-input/v-inp
 
 const WEIGHT_PATTERN = /^\d{2,3}([.,]\d)?$/;
 const HEIGHT_PATTERN = /^\d{3}$/;
-
-const FormLabels = {
-  WEIGHT: 'Вес',
-  WEIGHT_UNIT: 'кг',
-  HEIGHT: 'Рост',
-  HEIGHT_UNIT: 'см',
-} as const;
-
-const FormErrors = {
-  WEIGHT: 'ХХ.Х или ХХ',
-  HEIGHT: 'XXX',
-} as const;
 
 @Component({
   selector: 'body-weight',
@@ -35,20 +24,21 @@ export class BodyWeight {
   protected readonly bodyWeightInput = viewChild.required<VInput>('bodyWeightInputElem');
   protected readonly heightInputElem = viewChild<VInput>('heightInputElem');
 
-  protected readonly FormLabels = FormLabels;
-  protected readonly FormErrors = FormErrors;
+  protected readonly t$$ = inject(I18nService).t$$;
+  // Read once: the language can't change while this screen is open, its setting is on another screen.
+  private readonly bodyTexts = untracked(() => this.t$$().food.body);
 
   private readonly weight$$ = signal({ bodyWeight: '' });
   private readonly height$$ = signal({ height: '' });
 
   protected readonly weightForm = form(this.weight$$, (path) => {
     required(path.bodyWeight);
-    pattern(path.bodyWeight, WEIGHT_PATTERN, { message: FormErrors.WEIGHT });
+    pattern(path.bodyWeight, WEIGHT_PATTERN, { message: this.bodyTexts.weightFormat });
   });
 
   protected readonly heightForm = form(this.height$$, (path) => {
-    required(path.height, { message: FormErrors.HEIGHT });
-    pattern(path.height, HEIGHT_PATTERN, { message: FormErrors.HEIGHT });
+    required(path.height, { message: this.bodyTexts.heightFormat });
+    pattern(path.height, HEIGHT_PATTERN, { message: this.bodyTexts.heightFormat });
   });
 
   protected readonly autoSubmitResult$$ = signal<VInputAutoSubmitResult | null>(null);

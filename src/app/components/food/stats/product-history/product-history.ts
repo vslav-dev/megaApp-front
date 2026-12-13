@@ -1,13 +1,12 @@
 import { Component, computed, inject } from '@angular/core';
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
-import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import {
   FoodProductHistoryStateService,
   MAX_TRACKED_PRODUCTS,
 } from '@app/services/food/food-product-history-state.service';
-import { FoodScreenMobileTab, FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
-import { formatDateTicks } from '@app/shared/utils';
+import { FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
+import { I18nService } from '@app/services/i18n.service';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VChip } from '@ui-kit/components/v-chip/v-chip';
@@ -36,6 +35,8 @@ export class ProductHistory {
   protected readonly Icon = IconName;
 
   protected readonly state = inject(FoodProductHistoryStateService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   protected readonly trackedProducts$$ = this.state.trackedProducts$$;
   protected readonly isLoading$$ = this.state.isLoading$$;
   protected readonly error$$ = this.state.error$$;
@@ -51,7 +52,7 @@ export class ProductHistory {
       const product = productById.get(entry.foodCatalogueId);
       return {
         dateIso: entry.dateISO,
-        dateLabel: formatDateTicks(entry.dateISO),
+        dateLabel: this.i18nService.formatIsoDate(entry.dateISO),
         productName: product?.name ?? '',
         isProductArchived: Boolean(product?.archived),
         foodWeight: entry.foodWeight,
@@ -60,7 +61,6 @@ export class ProductHistory {
     });
   });
 
-  private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
   private readonly foodAddModalService = inject(FoodAddModalService);
 
@@ -69,9 +69,6 @@ export class ProductHistory {
   }
 
   protected goToDate(dateIso: string): void {
-    this.foodDiaryService.selectedDayIso$$.set(dateIso);
-    if (this.foodScreenModeService.isSingleColumnLayout$$()) {
-      this.foodScreenModeService.mobileTab$$.set(FoodScreenMobileTab.Diary);
-    }
+    this.foodScreenModeService.showDiaryDay(dateIso);
   }
 }

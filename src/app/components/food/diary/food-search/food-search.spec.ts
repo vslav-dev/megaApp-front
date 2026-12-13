@@ -5,8 +5,10 @@ import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { CatalogueEntry, SearchScope } from '@app/shared/types';
 import { FoodSearch } from './food-search';
+import { createI18nFake } from '@app/testing/i18n.fake';
 
 const lollipops = { id: 7, name: 'Леденцы', archived: false } as CatalogueEntry;
 
@@ -27,10 +29,11 @@ function setup(pickedQuery: string | null = 'конфеты') {
 
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       { provide: FoodCatalogueService, useValue: foodCatalogueFake },
       { provide: FoodDiaryService, useValue: { selectedDayIso$$: signal('2026-10-30'), createDiaryEntry } },
       { provide: AuthService, useValue: { isAdmin$$: signal(false) } },
-      { provide: DeviceInfoService, useValue: { isMobileScreen$$: signal(false) } },
+      { provide: DeviceInfoService, useValue: { isCompact$$: signal(false) } },
     ],
   });
 

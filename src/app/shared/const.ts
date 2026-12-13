@@ -1,3 +1,5 @@
+import { DEFAULT_DATE_FORMAT, DEFAULT_TIME_FORMAT } from '@app/shared/i18n/date-time';
+import { LanguageSetting } from '@app/shared/i18n/language';
 import { UserSettings } from './types';
 
 export const FETCH_DAYS_RANGE_OFFSET: number = 10; // TODO: create settings item out of this constant
@@ -12,6 +14,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   selectedChapterTime: false,
   chartPaletteLight: null,
   chartPaletteDark: null,
+  language: LanguageSetting.Auto,
+  dateFormat: DEFAULT_DATE_FORMAT,
+  timeFormat: DEFAULT_TIME_FORMAT,
   userName: '',
 };
 
@@ -41,7 +46,7 @@ export const FOOD_IMAGE_GENERATION_FALLBACK_MS: number = 8 * 60 * 1000;
 // how a genuinely removed key (renamed or dropped) gets cleaned out, no separate obsolete-list
 // needed. `food_diary` (pre-IndexedDB-migration localStorage blob) is intentionally absent for
 // that reason — any leftover copy just gets purged.
-export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
+export const CACHE_KEY_VERSIONS = {
   settings_core: 1,
   settings_food: 1,
   settings_money: 1,
@@ -53,6 +58,11 @@ export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
   food_personal_kcals: 4,
   food_diary_deleted_day_snapshot: 4,
   money_snapshot: 4,
+  money_expense_chart_height_px: 1,
+  money_income_chart_height_px: 1,
+  money_balances_chart_height_px: 1,
+  money_transactions_list_height_px: 1,
+  money_balances_expanded: 1,
   metrics_history_cursors: 1,
   metrics_granularity: 4,
   metrics_active_card_layout_mode: 4,
@@ -67,6 +77,7 @@ export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
   food_sync_checkpoint: 1,
   navbar_collapsed: 1,
   dark_theme: 1,
+  language: 1,
   time_entries: 1,
   time_catalogue: 1,
   time_compact_mode: 1,
@@ -75,7 +86,10 @@ export const CACHE_KEY_VERSIONS: Readonly<Record<string, number>> = {
   time_settings_collapsed: 1,
   time_snap_minutes: 1,
   time_picker_height_px: 1,
-};
+} as const satisfies Record<string, number>;
+
+// Only registered keys compile: an unregistered key is a type error, not a boot-time throw.
+export type CacheKey = keyof typeof CACHE_KEY_VERSIONS;
 
 // Owned here (not in idb-cache.ts) so IDB_STORE_SCHEMA_CHECKPOINTS below can key off the same
 // constant instead of a bare string literal that could silently drift out of sync with it.

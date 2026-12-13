@@ -3,20 +3,20 @@
   <v-card [borderRadius]="2"
           [padding]="4">
     <div class="flex items-center justify-between mb-4">
-      <div class="text-lg font-semibold">Accounts</div>
+      <div class="text-lg font-semibold">{{ t$$().money.accounts.title }}</div>
       <v-button surface="flat"
                 [paddingY]="1"
                 (clickOutput)="showCreateForm()">
         <v-icon v-prefix
                 [name]="Icon.Add"
                 [size]="6"></v-icon>
-        New Account
+        {{ t$$().money.accounts.new }}
       </v-button>
     </div>
 
     @if (activeAccounts$$().length === 0 && archivedAccounts$$().length === 0) {
       <div class="opacity-70 py-8 text-center">
-        No accounts found.
+        {{ t$$().money.balances.noAccounts }}
       </div>
     }
 
@@ -40,21 +40,21 @@
           <div class="flex gap-2">
             <v-button surface="flat"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="editAccount(account)">
               <v-icon v-prefix
                       [name]="Icon.Edit"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
 
             <v-button class="v-danger"
                       [isDisabled]="!canDeleteAccount(account.id!)"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="deleteAccount(account.id!)">
               <v-icon v-prefix
                       [name]="Icon.Delete"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
           </div>
         </div>
@@ -68,7 +68,7 @@
                 (click)="toggleArchivedAccounts()">
           <v-icon [name]="showArchivedAccounts$$() ? Icon.KeyboardArrowUp : Icon.KeyboardArrowDown"
                   [size]="5"></v-icon>
-          Archived ({{ archivedAccounts$$().length }})
+          {{ t$$().money.accounts.archived(archivedAccounts$$().length) }}
         </button>
 
         @if (showArchivedAccounts$$()) {
@@ -92,21 +92,21 @@
                 <div class="flex gap-2">
                   <v-button surface="flat"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="editAccount(account)">
                     <v-icon v-prefix
                             [name]="Icon.Edit"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
 
                   <v-button class="v-danger"
                             [isDisabled]="!canDeleteAccount(account.id!)"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="deleteAccount(account.id!)">
                     <v-icon v-prefix
                             [name]="Icon.Delete"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
                 </div>
               </div>
@@ -129,9 +129,9 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [modalTitle]="'Are you sure you want to delete this account?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [modalTitle]="t$$().money.accounts.deleteConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeConfirmationModal()"
                (closeOutput)="closeConfirmationModal()" />

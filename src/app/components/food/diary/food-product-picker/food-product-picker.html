@@ -82,7 +82,7 @@
        class="flex-nowrap flex items-center gap-2 px-2 py-1 mx-4 mt-4 font-medium text-[color:var(--v-color-text-on-warning)] origin-top bg-[var(--v-color-warning)] rounded-lg shadow-lg shadow-[color:color-mix(in_oklab,var(--v-color-warning)_30%,transparent)]">
     <v-icon [name]="Icon.Warning"
             [size]="5" />
-    <span class="text-nowrap text-ellipsis">Используется устаревший поиск</span>
+    <span class="text-nowrap text-ellipsis">{{ t$$().food.picker.legacySearch }}</span>
   </div>
 }
 
@@ -104,12 +104,12 @@
             <div>
               <span class="catalogue-entry-name">{{ getDisplayName(catalogueEntry) }}</span>
               @if (catalogueEntry.archived) {
-                <span class="catalogue-entry-badge ml-1">архив</span>
+                <span class="catalogue-entry-badge ml-1">{{ t$$().common.archived }}</span>
               }
             </div>
             @if (extractedWeight$$() !== null) {
               <div class="flex justify-end">
-                <span class="catalogue-entry-weight">{{ extractedWeight$$() }} г.</span>
+                <span class="catalogue-entry-weight">{{ extractedWeight$$() }} {{ t$$().common.grams }}</span>
               </div>
             }
           </div>
@@ -131,7 +131,7 @@
   }
 </div>
 
-@if (hasSearchResults$$() && deviceInfoService.isMobileScreen$$()) {
+@if (hasSearchResults$$() && deviceInfoService.isCompact$$()) {
   <div class="sticky bottom-0 flex justify-start px-4 pb-4">
     <v-button class="v-danger"
               [isLabelHidden]="true"

@@ -12,6 +12,7 @@ import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { FoodStatsService } from '@app/services/food/food-stats.service';
+import { I18nService } from '@app/services/i18n.service';
 import { evaluateWholeAmount, isEmptyOrPositiveWholeAmount } from '@app/shared/amount-expression';
 import { DiaryEntry, HistoryEntryAction } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -47,6 +48,8 @@ export class DiaryEntryAddForm implements AfterViewInit, OnDestroy {
 
   protected readonly foodWeightInput = viewChild.required(VInput);
 
+
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly foodCatalogueService = inject(FoodCatalogueService);
   protected readonly foodAddModalService = inject(FoodAddModalService);
   private readonly foodDiaryService = inject(FoodDiaryService);

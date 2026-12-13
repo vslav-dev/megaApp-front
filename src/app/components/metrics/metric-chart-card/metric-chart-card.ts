@@ -12,15 +12,17 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { TooltipMode } from '@app/services/metrics-settings.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import {
-  ChartColors,
   createMetricBarConfig,
   createMetricSparseLineConfig,
   MetricTooltipInteractionMode,
 } from '@app/shared/chart-config';
-import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
+import { ChartColors } from '@app/shared/chart-colors';
+import { DateTimeFormats } from '@app/shared/i18n/date-time';
+import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   buildIntermediateYTicks,
@@ -198,7 +200,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
     const candidates = [this.displayValueInput() || String(this.valueInput())];
     for (const point of this.seriesInput()) {
       if (point.value === null) continue;
-      candidates.push(formatMetricUnitValue(unit, point.value));
+      candidates.push(formatMetricUnitValue(unit, point.value, this.units()));
     }
     return Math.max(...candidates.map((text) => measureTextWidthPx(text, font)));
   });
@@ -219,7 +221,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
       return HOVER_NO_VALUE_PLACEHOLDER;
     }
 
-    return formatMetricUnitValue(this.unitInput(), nearest.value);
+    return formatMetricUnitValue(this.unitInput(), nearest.value, this.units());
   });
 
   // Bucket the header value above corresponds to, formatted per granularity
@@ -239,7 +241,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
       return '';
     }
 
-    return formatMetricBucketLabel(nearest.bucket, this.granularityInput());
+    return formatMetricBucketLabel(nearest.bucket, this.granularityInput(), this.i18nService.dateTimeFormats$$());
   });
 
   // OHLC across the currently visible window — seriesInput is already scoped
@@ -254,10 +256,11 @@ export class MetricChartCard implements OnInit, OnDestroy {
     if (first === undefined || last === undefined || scaleValues.length === 0) return null;
 
     const unit = this.unitInput();
-    const open = formatMetricUnitValue(unit, first);
-    const high = formatMetricUnitValue(unit, Math.max(...scaleValues));
-    const low = formatMetricUnitValue(unit, Math.min(...scaleValues));
-    const close = formatMetricUnitValue(unit, last);
+    const units = this.units();
+    const open = formatMetricUnitValue(unit, first, units);
+    const high = formatMetricUnitValue(unit, Math.max(...scaleValues), units);
+    const low = formatMetricUnitValue(unit, Math.min(...scaleValues), units);
+    const close = formatMetricUnitValue(unit, last, units);
     return `O: ${open} — H: ${high} — L: ${low} — C: ${close}`;
   });
 
@@ -292,6 +295,8 @@ export class MetricChartCard implements OnInit, OnDestroy {
   private readonly cardWidthPx$$ = signal(0);
   private resizeObserver: ResizeObserver | null = null;
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
+  private readonly i18nService = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
 
   // Off-screen cards keep their Chart.js instance (once created) but stop receiving
@@ -330,9 +335,10 @@ export class MetricChartCard implements OnInit, OnDestroy {
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint
     // (see createChartConfig/ensureChart: Chart.js doesn't reliably repaint a scale's cached
     // resolved color from an in-place chart.update() alone).
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
+    const formats = this.i18nService.dateTimeFormats$$();
     if (!canvasElem) return;
-    this.ensureChart(canvasElem.nativeElement, chartMode, color, unit, granularity, tooltipMode, colors);
+    this.ensureChart(canvasElem.nativeElement, chartMode, color, unit, granularity, formats, tooltipMode, colors);
     this.updateChart(series);
   });
 
@@ -358,20 +364,25 @@ export class MetricChartCard implements OnInit, OnDestroy {
     this.chartSignature = '';
   }
 
+  private units(): MetricUnitTexts {
+    return this.i18nService.t$$().metrics.units;
+  }
+
   private createChartConfig(
     chartMode: MetricChartMode,
     color: string,
     unit: MetricUnit,
     granularity: MetricGranularity,
+    formats: DateTimeFormats,
     tooltipMode: TooltipMode,
     colors: ChartColors,
   ): ChartConfiguration {
     const tooltipInteractionMode: MetricTooltipInteractionMode =
       tooltipMode === TooltipMode.Vertical ? 'index' : 'nearest';
     if (chartMode === 'bar') {
-      return createMetricBarConfig(color, unit, granularity, tooltipInteractionMode, colors);
+      return createMetricBarConfig(color, unit, this.units(), granularity, formats, tooltipInteractionMode, colors);
     }
-    return createMetricSparseLineConfig(color, unit, granularity, tooltipInteractionMode, colors);
+    return createMetricSparseLineConfig(color, unit, this.units(), granularity, formats, tooltipInteractionMode, colors);
   }
 
   private ensureChart(
@@ -380,13 +391,15 @@ export class MetricChartCard implements OnInit, OnDestroy {
     color: string,
     unit: MetricUnit,
     granularity: MetricGranularity,
+    formats: DateTimeFormats,
     tooltipMode: TooltipMode,
     colors: ChartColors,
   ): void {
     // colors.grid alone uniquely identifies the theme (CHART_COLORS_LIGHT vs _DARK) — included
     // so a theme toggle is treated the same as any other config change: destroy and rebuild,
-    // rather than an in-place chart.update() that wouldn't reliably repaint the scale colors.
-    const signature = `${chartMode}:${color}:${unit}:${granularity}:${tooltipMode}:${colors.grid}`;
+    // rather than an in-place chart.update() that wouldn't reliably repaint the scale colors. The
+    // date and time formats are baked into the axis tick callback, so a change of them rebuilds too.
+    const signature = `${chartMode}:${color}:${unit}:${granularity}:${formats.date}:${formats.time}:${tooltipMode}:${colors.grid}`;
     if (this.chart && this.chartSignature === signature) {
       return;
     }
@@ -403,7 +416,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
     this.telemetry.measure(
       'metrics.chart_create',
       () => {
-        this.chart = new Chart(ctx, this.createChartConfig(chartMode, color, unit, granularity, tooltipMode, colors));
+        this.chart = new Chart(ctx, this.createChartConfig(chartMode, color, unit, granularity, formats, tooltipMode, colors));
       },
       () => ({
         mode: chartMode,

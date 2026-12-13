@@ -38,14 +38,6 @@ export function isoDaysBefore(dateISO: string, daysBefore: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 }
 
-export function formatDateTicks(dateIso: string): string {
-  const date = new Date(dateIso);
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}.${month}.${year}`;
-}
-
 // export function generateDatesList(inputDateIso: string): string[] {
 //   const today = new Date().setHours(0, 0, 0, 0);
 //   const inputDate = new Date(inputDateIso);
@@ -130,38 +122,4 @@ export function toKebabCase(str: string): string {
     .replace(/([a-z])([A-Z])/g, '$1-$2') // Adds hyphen between camelCase parts (e.g. 'camelCase' -> 'camel-Case')
     .replace(/[\s_]+/g, '-') // Replaces spaces and underscores with hyphens
     .toLowerCase();
-}
-
-/**
- * Returns the correct declension of a Russian word depending on the number.
- *
- * @param number - The number determining the word form.
- * @param one - The form for one (e.g., "день").
- * @param few - The form for a few (e.g., "дня").
- * @param many - The form for many (e.g., "дней").
- * @returns The appropriate word form.
- *
- * @example
- * getRuDeclension(1, 'день', 'дня', 'дней'); // 'день'
- * getRuDeclension(2, 'день', 'дня', 'дней'); // 'дня'
- * getRuDeclension(5, 'день', 'дня', 'дней'); // 'дней'
- */
-export function getRuDeclension(number: number, one: string, few: string, many: string): string {
-  // Corner cases first: numbers from 11 to 14
-  const numberAsString = String(number);
-  const lastTwoDigits = numberAsString.slice(-2);
-
-  if (['11', '12', '13', '14'].includes(lastTwoDigits)) return many;
-
-  // Next, checking only the last digit
-  const lastDigit = numberAsString.slice(-1);
-
-  if (['0', '5', '6', '7', '8', '9'].includes(lastDigit)) return many;
-
-  if (['2', '3', '4'].includes(lastDigit)) return few;
-
-  if (lastDigit === '1') return one;
-
-  // Fallback in case of NaN|Infinity
-  return many;
 }

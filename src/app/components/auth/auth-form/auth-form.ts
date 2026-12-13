@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, untracked } from '@angular/core';
 import { form, FormField, FormRoot, minLength, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { computeLandingRoute } from '@app/services/landing-route';
 import { SettingsService } from '@app/services/settings.service';
 import { UserCreds } from '@app/shared/types';
@@ -27,15 +28,19 @@ export class AuthForm {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  protected readonly t$$ = inject(I18nService).t$$;
+
   private readonly creds$$ = signal<UserCreds>({ ...EMPTY_CREDS });
+  // Read once: the language can't change on this screen, its setting lives behind the login.
+  private readonly authTexts = untracked(() => this.t$$().auth);
 
   protected readonly authForm = form(
     this.creds$$,
     (path) => {
-      required(path.username, { message: 'Поле не должно быть пустым' });
-      required(path.password, { message: 'Введите пароль' });
+      required(path.username, { message: this.authTexts.usernameRequired });
+      required(path.password, { message: this.authTexts.passwordRequired });
       minLength(path.password, MIN_PASSWORD_LENGTH, {
-        message: `Пароль должен быть не менее ${MIN_PASSWORD_LENGTH} символов.`,
+        message: this.authTexts.passwordTooShort(MIN_PASSWORD_LENGTH),
       });
     },
     { submission: { action: () => this.submit() } },

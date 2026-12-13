@@ -1,5 +1,6 @@
 import { Component, computed, inject, Signal } from '@angular/core';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { BMI_CATEGORIES, BMI_SCALE, bmiToKg } from '@app/shared/bmi-bands';
 import { itemAt } from '@app/shared/utils';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -15,6 +16,8 @@ interface BmiSegment {
   imports: [VIcon],
 })
 export class BMI {
+  protected readonly t$$ = inject(I18nService).t$$;
+
   protected readonly Icon = IconName;
 
   protected readonly bmiSegments: BmiSegment[] = BMI_CATEGORIES.map((category, idx) => {

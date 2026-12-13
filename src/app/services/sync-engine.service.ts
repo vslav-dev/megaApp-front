@@ -10,12 +10,13 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { LocalStorageService } from './local-storage.service';
 import { NotificationService } from './notification.service';
 import { TelemetryService } from './telemetry.service';
+import { randomUuid } from '@app/shared/uuid';
 
 // Normalized shape of a failed request, passed to rollback/error callbacks instead of the raw
 // caught value — callers don't need to know about HttpErrorResponse/TimeoutError/etc.
 export interface SyncOperationError {
   status: number; // 0 for network failure/timeout/anything not carrying a real HTTP status
-  body: unknown; // parsed response body, if any (e.g. { result: false, error: '...' })
+  body: unknown; // parsed response body, if any (e.g. { result: false, error: '...', code: '...' })
 }
 
 // What a promise-based caller is rejected with: a real Error (stack, instanceof) carrying the same status and body.
@@ -31,12 +32,22 @@ export class SyncOperationFailure extends Error implements SyncOperationError {
   }
 }
 
-// The server's `error` text of a failed sync operation, or null when the failure carries none.
-export function syncFailureReason(error: unknown): string | null {
+// Stable reasons the server sends as `code` next to its error text, for the errors the app reacts
+// to differently. The text itself is English diagnostics: never shown, never compared.
+export const ApiErrorCode = {
+  ProductNameTaken: 'product_name_taken',
+  ProductInUse: 'product_in_use',
+  ProductNotFound: 'product_not_found',
+} as const;
+
+export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
+
+// The server's error `code` of a failed sync operation, or null when the failure carries none.
+export function syncFailureCode(error: unknown): string | null {
   if (!(error instanceof SyncOperationFailure)) return null;
   const body = error.body;
-  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
-  return typeof body.error === 'string' ? body.error : null;
+  if (typeof body !== 'object' || body === null || !('code' in body)) return null;
+  return typeof body.code === 'string' ? body.code : null;
 }
 
 function normalizeSyncError(error: unknown): SyncOperationError {
@@ -130,7 +141,6 @@ interface PersistedOperation {
   operationId: string;
 }
 
-const DEFAULT_PENDING_MESSAGE = 'Сохраняю...';
 const PENDING_OPERATION_STORAGE_KEY = 'sync_pending_operation';
 
 @Service()
@@ -165,7 +175,7 @@ export class SyncEngineService {
       endpoint: operation.endpoint,
       data: operation.data,
       feedback: operation.feedback,
-      operationId: crypto.randomUUID(),
+      operationId: randomUuid(),
       retryCount: 0,
       onSuccess,
       onFailure,
@@ -177,7 +187,7 @@ export class SyncEngineService {
       queuedOperation.pendingTimeoutId = setTimeout(() => {
         queuedOperation.pendingNotificationId = this.notificationService.addNotification(
           'warning',
-          queuedOperation.feedback!.pendingMessage ?? DEFAULT_PENDING_MESSAGE,
+          queuedOperation.feedback!.pendingMessage ?? ((t) => t.app.saving),
           { persistent: true },
         );
       }, NOTIFICATION_PENDING_DELAY_MS);

@@ -1,4 +1,5 @@
 import { computed, inject, Service, Signal, signal } from '@angular/core';
+import { DEFAULT_PALETTE_TUNING } from '@app/shared/categorical-palette';
 import {
   CHART_COLORS_DARK,
   CHART_COLORS_LIGHT,
@@ -6,14 +7,14 @@ import {
   FOOD_STATS_MONTH_LABELS_OPTIONS_DARK,
   FOOD_STATS_MONTH_LABELS_OPTIONS_LIGHT,
   MonthLabelsPluginOptions,
-} from '@app/shared/chart-config';
-import { DEFAULT_PALETTE_TUNING } from '@app/shared/categorical-palette';
+} from '@app/shared/chart-colors';
 import { PaletteTuning } from '@app/shared/types';
-import { Chart } from 'chart.js';
 import { SettingsService } from './settings.service';
 
-// Single place every Chart.js-based component reads its theme from — replaces the
-// darkTheme ternary that used to be duplicated independently in each chart component.
+// Single place every chart reads its theme from — replaces the darkTheme ternary that used to be
+// duplicated independently in each chart component. Free of Chart.js: the category list and form use
+// it for colors only. Every chart config sets its text and grid colors explicitly, so the Chart.js
+// global defaults stay untouched.
 @Service()
 export class ChartThemeService {
   private readonly settingsService = inject(SettingsService);
@@ -37,14 +38,7 @@ export class ChartThemeService {
 
   public readonly colors$$ = computed<ChartColors>(() => {
     const base = this.settingsService.darkTheme$$() ? CHART_COLORS_DARK : CHART_COLORS_LIGHT;
-    const colors = { ...base, palette: this.paletteTuning$$() };
-    // Chart.js resolves grid/tick/legend colors from these defaults on every chart.update()
-    // call unless a chart's own options override them. Setting them here, as part of computing
-    // colors$$ rather than in a separate effect, guarantees they're current before any chart
-    // component's own theme-reactive update effect (which also reads colors$$) runs.
-    Chart.defaults.color = colors.text;
-    Chart.defaults.borderColor = colors.grid;
-    return colors;
+    return { ...base, palette: this.paletteTuning$$() };
   });
 
   public readonly monthLabelsOptions$$ = computed<MonthLabelsPluginOptions>(() =>

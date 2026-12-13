@@ -6,7 +6,7 @@
          [animate.enter]="AnimationClass.SLIDE_IN_LEFT"
          [animate.leave]="AnimationClass.SLIDE_OUT_LEFT">
       <v-toast [type]="notification.type"
-               [message]="notification.message"
+               [message]="text(notification.message)"
                [isPending]="notification.persistent"
                (closeOutput)="dismiss(notification.id)" />
     </div>

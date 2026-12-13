@@ -10,8 +10,9 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
-import { NavigationService } from '@app/services/navigation.service';
+import { MenuButtonId, NavigationService } from '@app/services/navigation.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
+import { Fab, FAB_NAVIGATION_LAYER, FabTone } from '@app/shared/components/fab/fab';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { DarkSwitch } from '@app/components/settings/dark-switch/dark-switch';
@@ -20,13 +21,16 @@ import { DarkSwitch } from '@app/components/settings/dark-switch/dark-switch';
   selector: 'navigation',
   templateUrl: './navigation.html',
   styleUrl: './navigation.scss',
-  imports: [VButton, VIcon, DarkSwitch],
+  imports: [VButton, VIcon, DarkSwitch, Fab],
 })
 export class Navigation {
   protected readonly desktopNav = viewChild<ElementRef<HTMLElement>>('desktopNav');
   protected readonly fader = viewChild.required<ElementRef<HTMLElement>>('fader');
 
   protected readonly Icon = IconName;
+  protected readonly MenuButtonId = MenuButtonId;
+  protected readonly FabTone = FabTone;
+  protected readonly FAB_NAVIGATION_LAYER = FAB_NAVIGATION_LAYER;
 
   protected readonly isMobileMenuOpen$$ = signal(false);
 
@@ -68,7 +72,7 @@ export class Navigation {
     });
   });
 
-  protected readonly isDesktop$$ = computed(() => this.deviceInfoService.isDesktopScreen$$());
+  protected readonly isDesktop$$ = computed(() => !this.deviceInfoService.isCompact$$());
 
   protected readonly visibleButtons$$ = computed(() => {
     const place = this.isDesktop$$() ? 'desktop' : 'mobile';

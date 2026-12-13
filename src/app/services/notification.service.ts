@@ -1,10 +1,20 @@
 import { Service, signal, WritableSignal } from '@angular/core';
 import { NOTIFICATION_DEFAULT_DURATION_MS } from '@app/shared/const';
+import { Dictionary } from '@app/shared/i18n/en';
+import { randomUuid } from '@app/shared/uuid';
+
+// A ready text, or a pick from the dictionary made when the toast is shown. Services that I18nService
+// itself depends on (settings, sync, network) can't inject it, so they hand over the pick instead.
+export type NotificationText = string | ((t: Dictionary) => string);
+
+export function resolveNotificationText(text: NotificationText, t: Dictionary): string {
+  return typeof text === 'string' ? text : text(t);
+}
 
 export interface NotificationMessage {
   id: string;
   type: 'error' | 'warning' | 'info' | 'success';
-  message: string;
+  message: NotificationText;
   timestamp: number;
   persistent: boolean;
 }
@@ -18,21 +28,21 @@ export interface AddNotificationOptions {
 export class NotificationService {
   public readonly notifications$$: WritableSignal<NotificationMessage[]> = signal([]);
 
-  public showSyncError(message: string): void {
-    this.addNotification('error', `Sync error: ${message}`);
-  }
-
-  public showSyncSuccess(message: string = 'Data synchronized successfully'): void {
-    this.addNotification('success', message);
+  public showSyncError(message: NotificationText): void {
+    this.addNotification('error', (t) => t.app.syncError(resolveNotificationText(message, t)));
   }
 
   public showOfflineMode(): void {
-    this.addNotification('warning', 'You are offline. Changes will be synchronized when connection is restored.');
+    this.addNotification('warning', (t) => t.app.offline);
   }
 
-  public addNotification(type: NotificationMessage['type'], message: string, options?: AddNotificationOptions): string {
+  public addNotification(
+    type: NotificationMessage['type'],
+    message: NotificationText,
+    options?: AddNotificationOptions,
+  ): string {
     const notification: NotificationMessage = {
-      id: crypto.randomUUID(),
+      id: randomUuid(),
       type,
       message,
       timestamp: Date.now(),

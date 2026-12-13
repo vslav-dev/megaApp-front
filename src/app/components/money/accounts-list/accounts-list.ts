@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
@@ -7,7 +8,7 @@ import { Account, AccountKind, Currency, SymbolPosition, Transaction, Transactio
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
-import { ICON_BUTTON } from '@app/components/money/money.const';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 import { AccountForm } from './account-form/account-form';
 
 interface AccountBalance {
@@ -22,11 +23,13 @@ interface AccountBalance {
 })
 export class AccountsList {
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly fxTickers = new Set(['USD', 'EUR']);
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly accounts$$ = computed(() => this.moneyService.accounts$$());
   protected readonly activeAccounts$$ = computed(() => this.accounts$$().filter((a) => !a.isArchived));
@@ -142,7 +145,7 @@ export class AccountsList {
 
   protected getAccountKindLabel(account: Account): string {
     const kindLabel = this.getKindLabel(account.kind);
-    return account.isInvest ? `Investment ${kindLabel}` : kindLabel;
+    return account.isInvest ? this.t$$().money.accounts.investment(kindLabel) : kindLabel;
   }
 
   protected getCurrencyTicker(currencyId: number): string {
@@ -169,22 +172,7 @@ export class AccountsList {
   }
 
   private getKindLabel(kind: AccountKind): string {
-    switch (kind) {
-      case AccountKind.CASH:
-        return 'Cash';
-      case AccountKind.CARD:
-        return 'Card';
-      case AccountKind.CHECKING:
-        return 'Checking';
-      case AccountKind.DEPOSIT:
-        return 'Deposit';
-      case AccountKind.BROKERAGE:
-        return 'Brokerage';
-      case AccountKind.CRYPTO:
-        return 'Crypto';
-      default:
-        return kind;
-    }
+    return this.t$$().money.accountKinds[kind];
   }
 
   private isBrokerAccount(account: Account): boolean {
@@ -196,10 +184,7 @@ export class AccountsList {
   }
 
   private formatAmount(amount: number, currency: Currency | null): string {
-    const formatted = new Intl.NumberFormat('ru-RU', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(amount);
+    const formatted = this.i18nService.formatNumber(amount, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (!currency?.symbol) return formatted;
     const whitespace = currency.whitespace ? ' ' : '';
     if (currency.symbolPosEnum === SymbolPosition.BEFORE) {

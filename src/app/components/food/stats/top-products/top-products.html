@@ -2,14 +2,13 @@
         [borderRadius]="2"
         [padding]="2">
   <div class="flex items-center justify-between gap-2 mb-2">
-    <div class="text-lg font-semibold">Топ продуктов за 30 дней</div>
+    <div class="text-lg font-semibold">{{ t$$().food.topProducts.title }}</div>
     <food-stats-help-icon>
       <div class="flex flex-col gap-2">
-        <div>Продукты, которые чаще всего попадали в ваш рацион за последние 30 дней.</div>
+        <div>{{ t$$().food.topProducts.help }}</div>
         <div class="flex flex-col gap-1">
-          <div><span class="font-semibold">По калориям</span> — доля от всех съеденных за этот период калорий.</div>
-          <div><span class="font-semibold">По весу</span> — доля от всего съеденного за этот период веса в граммах.
-          </div>
+          <div><span class="font-semibold">{{ t$$().food.topProducts.byKcalsTerm }}</span> {{ t$$().food.topProducts.byKcals }}</div>
+          <div><span class="font-semibold">{{ t$$().food.topProducts.byWeightTerm }}</span> {{ t$$().food.topProducts.byWeight }}</div>
         </div>
       </div>
     </food-stats-help-icon>
@@ -17,7 +16,7 @@
 
   <div class="flex justify-end mb-2">
     <v-toggle [fitContent]="true"
-              [items]="metricToggleItems"
+              [items]="metricToggleItems$$()"
               [value]="metricToggleValue()"
               (valueChange)="onMetricToggleChange($event)"></v-toggle>
   </div>
@@ -31,13 +30,13 @@
         <span class="font-medium">
           {{ product.name }}
           @if (product.isArchived) {
-            <span class="text-xs font-normal text-[color:var(--v-color-text-muted)]">архив</span>
+            <span class="text-xs font-normal text-[color:var(--v-color-text-muted)]">{{ t$$().common.archived }}</span>
           }
         </span>
         <span>{{ product.sharePercent }}%</span>
       </div>
     </v-progress>
   } @empty {
-    <div class="text-sm text-[color:var(--v-color-text-muted)]">Пока недостаточно данных</div>
+    <div class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().food.topProducts.notEnoughData }}</div>
   }
 </v-card>

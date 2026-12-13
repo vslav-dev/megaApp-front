@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
 import { parseTransactionDetails } from '@app/shared/money-utils';
 import { Account, AccountKind, Asset, AssetType, Transaction, TransactionKind } from '@app/shared/types';
@@ -10,7 +13,6 @@ import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VInput } from '@ui-kit/components/v-input/v-input';
 import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
-import { ICON_BUTTON } from '@app/components/money/money.const';
 
 interface OpenedPosition {
   accountId: number;
@@ -36,13 +38,15 @@ interface AssetGroup {
 @Component({
   selector: 'assets-list',
   templateUrl: './assets-list.html',
-  imports: [DefaultModal, FormModal, VButton, VCard, VIcon, VInput, VToggle, VCheckbox],
+  imports: [FormActions, DefaultModal, FormModal, VButton, VCard, VIcon, VInput, VToggle, VCheckbox],
 })
 export class AssetsList {
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
 
   protected readonly assets$$ = computed(() => this.moneyService.assets$$());
   protected readonly assetGroups$$ = computed(() => this.buildAssetGroups());
@@ -150,9 +154,9 @@ export class AssetsList {
 
   protected typeToggleItems(): { id: string; label: string }[] {
     return [
-      { id: AssetType.STOCK, label: 'Stock' },
-      { id: AssetType.BOND, label: 'Bond' },
-      { id: AssetType.CRYPTO, label: 'Crypto' },
+      { id: AssetType.STOCK, label: this.t$$().money.assetTypes.stock },
+      { id: AssetType.BOND, label: this.t$$().money.assetTypes.bond },
+      { id: AssetType.CRYPTO, label: this.t$$().money.assetTypes.crypto },
     ];
   }
 
@@ -166,21 +170,12 @@ export class AssetsList {
   }
 
   protected getAssetTypeLabel(type: AssetType): string {
-    switch (type) {
-      case AssetType.STOCK:
-        return 'Stock';
-      case AssetType.BOND:
-        return 'Bond';
-      case AssetType.CRYPTO:
-        return 'Crypto';
-      default:
-        return type;
-    }
+    return this.t$$().money.assetTypes[type];
   }
 
   protected getAccountTitle(accountId: number): string {
     const account = this.accounts$$().find((item) => item.id === accountId);
-    return account?.title ?? `Account #${accountId}`;
+    return account?.title ?? this.t$$().money.accounts.fallbackTitle(accountId);
   }
 
   protected getAssetAccountsLabel(asset: Asset): string {
@@ -241,18 +236,11 @@ export class AssetsList {
   }
 
   protected formatOpenedDate(dateISO: string): string {
-    const date = new Date(dateISO + 'T00:00:00');
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}.${month}.${year}`;
+    return this.i18nService.formatIsoDate(dateISO);
   }
 
   protected formatQuantity(quantity: number): string {
-    return new Intl.NumberFormat('ru-RU', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 8,
-    }).format(quantity);
+    return this.i18nService.formatNumber(quantity, { minimumFractionDigits: 0, maximumFractionDigits: 8 });
   }
 
   private buildOpenedPositions(): OpenedPosition[] {
@@ -324,9 +312,9 @@ export class AssetsList {
 
         return {
           accountId: item.accountId,
-          accountTitle: account?.title ?? `Account #${item.accountId}`,
+          accountTitle: account?.title ?? this.t$$().money.accounts.fallbackTitle(item.accountId),
           assetId: item.assetId,
-          assetTitle: asset?.title ?? `Asset #${item.assetId}`,
+          assetTitle: asset?.title ?? this.t$$().money.assets.fallbackTitle(item.assetId),
           assetTicker: asset?.ticker ?? '',
           openedAtISO: item.openedAtISO!,
           openQuantity: item.quantity,
@@ -367,8 +355,8 @@ export class AssetsList {
       .filter((a) => a.type === AssetType.CRYPTO)
       .sort((first, second) => first.title.localeCompare(second.title));
 
-    if (otherAssets.length > 0) groups.push({ title: 'Assets', assets: otherAssets });
-    if (cryptoAssets.length > 0) groups.push({ title: 'Crypto', assets: cryptoAssets });
+    if (otherAssets.length > 0) groups.push({ title: this.t$$().money.assets.title, assets: otherAssets });
+    if (cryptoAssets.length > 0) groups.push({ title: this.t$$().money.assets.cryptoGroup, assets: cryptoAssets });
 
     return groups;
   }

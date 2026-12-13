@@ -1,5 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
-import { DeviceInfoService } from '@app/services/device-info.service';
+import { Component, input, output } from '@angular/core';
 import { VModal } from '@ui-kit/components/v-modal/v-modal';
 
 @Component({
@@ -8,8 +7,6 @@ import { VModal } from '@ui-kit/components/v-modal/v-modal';
   imports: [VModal],
 })
 export class FormModal {
-  protected readonly deviceInfoService = inject(DeviceInfoService);
-
   public readonly isModalOpen = input<boolean>(false);
   public readonly isBackdropDimmed = input<boolean>(true);
 

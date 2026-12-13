@@ -1,28 +1,55 @@
-<v-card [borderRadius]="2"
-        [padding]="4">
-  <div class="mb-1 text-lg font-semibold">Balances</div>
+<!-- Folds to one line with the total, the same way as the settings block above it. Unfolded, the
+     total moves under the account list, as the sum line of a column. -->
+<v-expand [isChevronVisible]="true"
+          [isExpanded]="isExpanded$$()"
+          (openedOutput)="onOpened($event)">
+  <div v-header
+       class="flex items-center gap-2 p-2">
+    <v-icon [name]="Icon.AccountBalanceWallet"
+            [size]="5"></v-icon>
+    <span [class.text-sm]="!isTouch$$()"
+          [class.text-base]="isTouch$$()">{{ headerTitle$$() }}</span>
+    @if (!isExpanded$$()) {
+      @if (totalBalance$$(); as total) {
+        <span class="ml-auto font-semibold"
+              [class.text-sm]="!isTouch$$()"
+              [class.text-base]="isTouch$$()">{{ total }}</span>
+      }
+    }
+  </div>
 
-  @for (account of activeAccounts$$(); track account.id) {
-    <div class="last:border-b-0 py-1 last:pb-0 border-b border-[rgba(0,0,0,0.1)]">
-      <div class="flex items-center gap-3 text-sm">
-        <div class="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
-          <span class="shrink-0 flex items-center gap-0.5">
-            <v-icon [name]="getKindIcon(account)"
-                    [size]="4"></v-icon>
-            <span class="shrink-0 w-4 h-4">
-              @if (getOrgLogoSrc(account); as orgLogo) {
-                <img [src]="orgLogo"
-                     class="object-contain w-4 h-4 rounded"
-                     alt="">
-              }
-            </span>
-          </span>
-          <span class="truncate">{{ account.title }}</span>
+  <div v-body
+       class="p-2">
+    <div>
+      @for (account of activeAccounts$$(); track account.id) {
+        <div class="last:border-b-0 py-1 last:pb-0 border-b border-[rgba(0,0,0,0.1)]">
+          <div class="flex items-center gap-3 text-sm">
+            <div class="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
+              <span class="shrink-0 flex items-center gap-0.5">
+                <v-icon [name]="getKindIcon(account)"
+                        [size]="4"></v-icon>
+                <span class="shrink-0 w-4 h-4">
+                  @if (getOrgLogoSrc(account); as orgLogo) {
+                    <img [src]="orgLogo"
+                         class="object-contain w-4 h-4 rounded"
+                         alt="">
+                  }
+                </span>
+              </span>
+              <span class="truncate">{{ account.title }}</span>
+            </div>
+            <span class="shrink-0 font-semibold">{{ getBalance(account) }}</span>
+          </div>
         </div>
-        <span class="shrink-0 font-semibold">{{ getBalance(account) }}</span>
-      </div>
+      } @empty {
+        <div class="opacity-70 py-4 text-sm text-center">{{ t$$().money.balances.noAccounts }}</div>
+      }
     </div>
-  } @empty {
-    <div class="opacity-70 py-4 text-sm text-center">No accounts found.</div>
-  }
-</v-card>
+
+    @if (totalBalance$$(); as total) {
+      <div class="mt-1 pt-1 border-t border-[rgba(0,0,0,0.3)] text-right font-semibold"
+           [class.text-sm]="!isTouch$$()"
+           [class.text-base]="isTouch$$()">{{ total }}</div>
+    }
+  </div>
+</v-expand>

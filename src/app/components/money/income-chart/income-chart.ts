@@ -11,12 +11,24 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
+import {
+  MAX_MONEY_CHART_HEIGHT_PX,
+  MIN_MONEY_CHART_HEIGHT_PX,
+  MoneyLayoutPrefsService,
+} from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/categorical-palette';
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
-import { ChartColors, createIncomeChartConfig, formatMonthYearLabel } from '@app/shared/chart-config';
+import { BlockTitle } from '@app/shared/components/block-title/block-title';
+import {
+  createIncomeChartConfig,
+  createMoneyChartFormat,
+  formatMonthYearLabel,
+} from '@app/shared/chart-config';
+import { ChartColors } from '@app/shared/chart-colors';
 import { IncomeChartCategorySeries, IncomeChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -37,7 +49,7 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, L
 @Component({
   selector: 'income-chart',
   templateUrl: './income-chart.html',
-  imports: [VButton, VCheckbox],
+  imports: [BlockTitle, VButton, VCheckbox],
 })
 export class IncomeChart implements AfterViewInit, OnDestroy {
   public readonly dataInput = input.required<IncomeChartData>();
@@ -48,8 +60,15 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
   protected readonly chart$$ = signal<Chart | null>(null);
   protected readonly enabledIds$$ = computed(() => this.moneyService.enabledIncomeSeriesIds$$());
   protected readonly yearlyMode$$ = computed(() => this.moneyService.yearlyMode$$());
+  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).incomeChartHeightPx$$;
+  protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
+  protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly telemetry = inject(TelemetryService);
@@ -84,7 +103,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     const seriesColors = this.moneyComputeService.incomeSeriesColors$$();
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     this.telemetry.measure(
       'money.income_chart_render',
       () => {
@@ -116,10 +135,10 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
       ctx.save();
 
       // Was a hardcoded 'rgba(0, 0, 0, 0.15)' — always-black, so on dark theme it barely
-      // showed up at all. Chart.defaults.borderColor is the same theme grid color every
+      // showed up at all. The theme grid color is the same one every
       // scale's own gridlines use, read live on every draw (no stale-cache concern here —
       // unlike Chart.js's own scale rendering, this plugin paints the canvas directly).
-      ctx.strokeStyle = Chart.defaults.borderColor as string;
+      ctx.strokeStyle = this.chartColors$$().grid;
       ctx.lineWidth = 1;
       for (const [i, boundary] of this.yearBoundaries.entries()) {
         const previous = this.yearBoundaries[i - 1];
@@ -145,7 +164,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
 
       const labelY = Math.round((chartArea.bottom + xScale.bottom) / 2);
       const font = Chart.defaults.font;
-      ctx.fillStyle = Chart.defaults.color as string;
+      ctx.fillStyle = this.chartColors$$().text;
       ctx.font = `${font.size ?? 12}px ${font.family ?? 'sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -162,25 +181,14 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createIncomeChartConfig(colors),
+      ...createIncomeChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.categoryHighlight],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        if (!ctx.parsed.y) return '';
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
   public ngAfterViewInit(): void {
-    this.lastColors = this.chartThemeService.colors$$();
+    this.lastColors = this.chartColors$$();
     const chart = this.createChart(this.lastColors);
     if (chart) this.chart$$.set(chart);
   }
@@ -194,7 +202,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     return this.dataInput().categorySeries.every((s) => enabled.has(s.categoryId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected toggleAll(): void {
     this.moneyService.setEnabledIncomeSeriesIds(
@@ -228,7 +236,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     return seriesColorById(
       this.moneyComputeService.incomeSeriesColors$$(),
       categoryId,
-      this.chartThemeService.colors$$(),
+      this.chartColors$$(),
     );
   }
 
@@ -295,7 +303,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
         }
       });
       yearMap.forEach((bounds, year) => this.yearBoundaries.push({ year, ...bounds }));
-      labels = effectiveData.months.map((m) => formatMonthYearLabel(m));
+      labels = effectiveData.months.map((m) => formatMonthYearLabel(m, this.i18nService));
     }
 
     chart.options.scales!['x']!.ticks!.callback = yearly

@@ -11,6 +11,7 @@ import {
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
+import { I18nService } from '@app/services/i18n.service';
 import { ANIMATION_CLASSES } from '@app/shared/animations';
 import { CatalogueEntry, SearchScope } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -45,6 +46,8 @@ export class FoodProductPicker {
   public readonly createNewProductRequested = output<void>();
   public readonly closeRequested = output<void>();
 
+
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly Icon = IconName;
   protected readonly AnimationClass = ANIMATION_CLASSES;
   protected readonly deviceInfoService = inject(DeviceInfoService);

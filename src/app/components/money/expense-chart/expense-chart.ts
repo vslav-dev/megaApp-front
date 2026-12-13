@@ -11,19 +11,25 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
+import {
+  MAX_MONEY_CHART_HEIGHT_PX,
+  MIN_MONEY_CHART_HEIGHT_PX,
+  MoneyLayoutPrefsService,
+} from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/categorical-palette';
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
+import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import {
-  ChartColors,
-  EXPENSE_SERIES_ORDER,
   createExpenseChartConfig,
+  createMoneyChartFormat,
   formatMonthYearLabel,
-  seriesOrderIndex,
 } from '@app/shared/chart-config';
-import { EXPENSE_VIRTUAL_SERIES, EXPENSE_VIRTUAL_SERIES_NAMES } from '@app/shared/money-series';
+import { ChartColors } from '@app/shared/chart-colors';
+import { EXPENSE_VIRTUAL_SERIES, EXPENSE_SERIES_ORDER, seriesOrderIndex } from '@app/shared/money-series';
 import { convertAmount } from '@app/shared/money-utils';
 import { ExpenseChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -53,7 +59,7 @@ interface ExpenseChartSeries {
 @Component({
   selector: 'expense-chart',
   templateUrl: './expense-chart.html',
-  imports: [VButton, VCheckbox, VInput, VToggle],
+  imports: [BlockTitle, VButton, VCheckbox, VInput, VToggle],
 })
 export class ExpenseChart implements AfterViewInit, OnDestroy {
   public readonly dataInput = input.required<ExpenseChartData>();
@@ -66,10 +72,17 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   protected readonly chart$$ = signal<Chart | null>(null);
   protected readonly enabledIds$$ = computed(() => this.moneyService.enabledExpenseSeriesIds$$());
   protected readonly yearlyMode$$ = computed(() => this.moneyService.yearlyMode$$());
+  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).expenseChartHeightPx$$;
+  protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
+  protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly telemetry = inject(TelemetryService);
   private readonly today = new Date().toISOString().substring(0, 10);
   private readonly latestRates$$ = computed(() => this.moneyService.getRatesForDate(this.today) ?? {});
@@ -110,10 +123,10 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     this.chart$$()?.update('none');
   });
 
-  protected readonly viewToggleItems: VToggleItem[] = [
-    { id: 'monthly', label: 'Monthly' },
-    { id: 'yearly', label: 'Yearly' },
-  ];
+  protected readonly viewToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'monthly', label: this.t$$().money.expenses.monthly },
+    { id: 'yearly', label: this.t$$().money.expenses.yearly },
+  ]);
 
   protected readonly allSeriesList$$ = computed((): ExpenseChartSeries[] => {
     const categories = this.dataInput().categories;
@@ -121,12 +134,13 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     if (this.dataInput().monthRows.some((r) => r.uncategorizedAmount > 0)) {
       series.push({
         categoryId: EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED,
-        categoryName: EXPENSE_VIRTUAL_SERIES_NAMES[EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED],
+        categoryName: this.t$$().money.series.uncategorized,
       });
     }
     series.sort(
       (a, b) =>
-        seriesOrderIndex(EXPENSE_SERIES_ORDER, a.categoryName) - seriesOrderIndex(EXPENSE_SERIES_ORDER, b.categoryName),
+        seriesOrderIndex(EXPENSE_SERIES_ORDER, a.categoryId, a.categoryName) -
+        seriesOrderIndex(EXPENSE_SERIES_ORDER, b.categoryId, b.categoryName),
     );
     return series;
   });
@@ -146,7 +160,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     const seriesColors = this.moneyComputeService.expenseSeriesColors$$();
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     this.telemetry.measure(
       'money.expense_chart_render',
       () => {
@@ -178,10 +192,10 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
       ctx.save();
 
       // Was a hardcoded 'rgba(0, 0, 0, 0.15)' — always-black, so on dark theme it barely
-      // showed up at all. Chart.defaults.borderColor is the same theme grid color every
+      // showed up at all. The theme grid color is the same one every
       // scale's own gridlines use, read live on every draw (no stale-cache concern here —
       // unlike Chart.js's own scale rendering, this plugin paints the canvas directly).
-      ctx.strokeStyle = Chart.defaults.borderColor as string;
+      ctx.strokeStyle = this.chartColors$$().grid;
       ctx.lineWidth = 1;
       for (const [i, boundary] of this.yearBoundaries.entries()) {
         const previous = this.yearBoundaries[i - 1];
@@ -207,7 +221,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
 
       const labelY = Math.round((chartArea.bottom + xScale.bottom) / 2);
       const font = Chart.defaults.font;
-      ctx.fillStyle = Chart.defaults.color as string;
+      ctx.fillStyle = this.chartColors$$().text;
       ctx.font = `${font.size ?? 12}px ${font.family ?? 'sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -224,25 +238,14 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createExpenseChartConfig(colors),
+      ...createExpenseChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.categoryHighlight],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        if (!ctx.parsed.y) return '';
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(ctx.parsed.y)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + (item.parsed.y ?? 0), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
   public ngAfterViewInit(): void {
-    this.lastColors = this.chartThemeService.colors$$();
+    this.lastColors = this.chartColors$$();
     const chart = this.createChart(this.lastColors);
     if (chart) this.chart$$.set(chart);
   }
@@ -256,7 +259,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     return this.allSeriesList$$().every((s) => enabled.has(s.categoryId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected viewToggleValue(): string[] {
     return this.yearlyMode$$() ? ['yearly'] : ['monthly'];
@@ -308,7 +311,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     return seriesColorById(
       this.moneyComputeService.expenseSeriesColors$$(),
       categoryId,
-      this.chartThemeService.colors$$(),
+      this.chartColors$$(),
     );
   }
 
@@ -372,7 +375,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
         }
       });
       yearMap.forEach((bounds, year) => this.yearBoundaries.push({ year, ...bounds }));
-      labels = months.map((m) => formatMonthYearLabel(m));
+      labels = months.map((m) => formatMonthYearLabel(m, this.i18nService));
     }
 
     chart.options.scales!['x']!.ticks!.callback = yearly

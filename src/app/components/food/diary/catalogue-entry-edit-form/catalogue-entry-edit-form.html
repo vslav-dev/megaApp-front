@@ -3,17 +3,13 @@
 
   @if (isLoadingPreview$$()) {
     <div class="animate-pulse py-8 text-center">
-      <div class="mb-2 text-lg font-semibold">Генерация данных продукта...</div>
-      <div class="opacity-70 text-sm">Пожалуйста, подождите, пока ИИ анализирует ваш запрос</div>
+      <div class="mb-2 text-lg font-semibold">{{ t$$().food.catalogue.generatingData }}</div>
+      <div class="opacity-70 text-sm">{{ t$$().food.catalogue.generatingDataHint }}</div>
     </div>
   } @else {
     <div class="text-xl font-semibold text-center">
-      {{ mode$$() === this.formMode.Edit ? 'Редактирование продукта' : 'Добавление нового продукта' }}
+      {{ mode$$() === this.formMode.Edit ? t$$().food.catalogue.editTitle : t$$().food.catalogue.createTitle }}
     </div>
-
-    <!-- <div class="opacity-70 mb-2 text-sm text-center">
-      Запрос: "{{ searchQuery$$() }}"
-    </div> -->
 
     @if (error$$()) {
       <div
@@ -30,7 +26,7 @@
                  alt=""
                  [src]="imageUrl" />
           } @else {
-            <span class="opacity-60">Нет картинки</span>
+            <span class="opacity-60">{{ t$$().food.catalogue.noImage }}</span>
           }
         </div>
 
@@ -45,20 +41,20 @@
 
     <div class="flex flex-col gap-2">
       <v-input [formField]="catalogueEditForm.name"
-               label="Название продукта"
-               placeholder="Введите название продукта" />
+               [label]="t$$().food.catalogue.name"
+               [placeholder]="t$$().food.catalogue.namePlaceholder" />
 
       <div class="flex gap-3 *:flex-1">
         <v-input [formField]="catalogueEditForm.kcals"
                  class=""
                  inputmode="numeric"
-                 label="Калории (на 100г)"
+                 [label]="t$$().food.catalogue.kcalsPer100"
                  placeholder="0"
                  textAlign="right" />
 
         <v-input [formField]="catalogueEditForm.fiber"
                  inputmode="decimal"
-                 label="Клетчатка"
+                 [label]="t$$().food.nutrients.fiber"
                  placeholder="0"
                  textAlign="right" />
       </div>
@@ -66,32 +62,32 @@
       <div class="flex gap-3 *:flex-1">
         <v-input [formField]="catalogueEditForm.protein"
                  inputmode="decimal"
-                 label="Белки"
+                 [label]="t$$().food.nutrients.protein"
                  placeholder="0"
                  textAlign="right" />
         <v-input [formField]="catalogueEditForm.fat"
                  inputmode="decimal"
-                 label="Жиры"
+                 [label]="t$$().food.nutrients.fat"
                  placeholder="0"
                  textAlign="right" />
 
         <v-input [formField]="catalogueEditForm.carbs"
                  inputmode="decimal"
-                 label="Углеводы"
+                 [label]="t$$().food.nutrients.carbs"
                  placeholder="0"
                  textAlign="right" />
       </div>
 
       <v-input [formField]="catalogueEditForm.description"
-               label="Описание"
-               placeholder="Введите описание продукта для улучшения результатов поиска"
+               [label]="t$$().food.catalogue.description"
+               [placeholder]="t$$().food.catalogue.descriptionPlaceholder"
                [isTextarea]="true"
                [rows]="3" />
 
       @if (canEditArchive$$()) {
         <v-checkbox class="mt-2"
                     [(value)]="isArchived$$">
-          Архивный
+          {{ t$$().food.catalogue.archived }}
         </v-checkbox>
       }
     </div>
@@ -112,14 +108,14 @@
           <v-button class="v-danger"
                     [isDisabled]="isSaving$$() || isDeleting$$()"
                     (click)="openDeleteConfirmation()">
-            {{ isDeleting$$() ? 'Удаление...' : 'Удалить' }}
+            {{ isDeleting$$() ? t$$().food.catalogue.deleting : t$$().common.delete }}
           </v-button>
         }
 
         <v-button class="v-primary"
                   type="submit"
                   [isDisabled]="!isFormValid() || isSaving$$() || isDeleting$$()">
-          {{ isSaving$$() ? 'Сохранение...' : (mode$$() === this.formMode.Edit ? 'Сохранить изменения' : 'Добавить продукт') }}
+          {{ isSaving$$() ? t$$().food.catalogue.saving : (mode$$() === this.formMode.Edit ? t$$().food.catalogue.saveChanges : t$$().food.catalogue.addProduct) }}
         </v-button>
       </div>
     </div>
@@ -127,19 +123,19 @@
 </form>
 
 <default-modal [isModalOpen]="isDeleteConfirmOpen$$()"
-               [modalTitle]="'Удалить продукт?'"
-               [modalMessage]="'Продукт будет удалён из каталога без возможности восстановления.'"
-               [confirmButtonLabel]="'Удалить'"
-               [cancelButtonLabel]="'Отмена'"
+               [modalTitle]="t$$().food.catalogue.deleteTitle"
+               [modalMessage]="t$$().food.catalogue.deleteMessage"
+               [confirmButtonLabel]="t$$().common.delete"
+               [cancelButtonLabel]="t$$().common.cancel"
                (confirmOutput)="onDeleteConfirmed()"
                (cancelOutput)="closeDeleteConfirmation()"
                (closeOutput)="closeDeleteConfirmation()"></default-modal>
 
 <default-modal [isModalOpen]="isRegenerateConfirmOpen$$()"
-               [modalTitle]="'Перегенерировать картинку?'"
-               [modalMessage]="'Текущая картинка будет заменена новой, когда та будет готова.'"
-               [confirmButtonLabel]="'Перегенерировать'"
-               [cancelButtonLabel]="'Отмена'"
+               [modalTitle]="t$$().food.catalogue.regenerateTitle"
+               [modalMessage]="t$$().food.catalogue.regenerateMessage"
+               [confirmButtonLabel]="t$$().food.catalogue.regenerate"
+               [cancelButtonLabel]="t$$().common.cancel"
                (confirmOutput)="onRegenerateConfirmed()"
                (cancelOutput)="closeRegenerateConfirmation()"
                (closeOutput)="closeRegenerateConfirmation()"></default-modal>

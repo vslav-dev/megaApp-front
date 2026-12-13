@@ -1,19 +1,20 @@
 import { Service } from '@angular/core';
 import { buildCacheKey, hasCacheUser } from '@app/shared/cache';
+import { CacheKey } from '@app/shared/const';
 
 @Service()
 export class LocalStorageService {
-  public getUserScoped<T>(baseKey: string): T | null {
+  public getUserScoped<T>(baseKey: CacheKey): T | null {
     if (!hasCacheUser()) return null;
     return this.get<T>(buildCacheKey(baseKey));
   }
 
-  public setUserScoped<T>(baseKey: string, data: T): void {
+  public setUserScoped<T>(baseKey: CacheKey, data: T): void {
     if (!hasCacheUser()) return;
     this.set(buildCacheKey(baseKey), data);
   }
 
-  public removeUserScoped(baseKey: string): void {
+  public removeUserScoped(baseKey: CacheKey): void {
     if (!hasCacheUser()) return;
     this.remove(buildCacheKey(baseKey));
   }

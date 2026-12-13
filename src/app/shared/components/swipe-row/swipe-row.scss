@@ -1,0 +1,55 @@
+// The row tints as it opens, so the revealed buttons read as acting on it. The tint mixes in the
+// theme's text color: a light theme darkens the row, a dark one lifts it — both away from the page.
+:host {
+  --swipe-row-tint: color-mix(
+    in srgb,
+    var(--v-color-text) calc(var(--swipe-reveal, 0) * 9%),
+    var(--v-color-surface)
+  );
+
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+// Opaque in both modes, so a row never shows what lies behind it while its styles settle in.
+.swipe-row-content {
+  height: 100%;
+  background: var(--swipe-row-tint);
+  transition: background-color var(--v-theme-transition-duration, 0s);
+}
+
+// Mouse: the actions come from the shared .hover-actions (revealed on hover over the row).
+// Touch: they sit behind the content at the right edge, and the content slides left to reveal them;
+// the tint follows the finger, and eases in step with the slide once released.
+:host(.is-touch) {
+  background: var(--swipe-row-tint);
+  transition: background-color 200ms ease-out;
+
+  &:has(.is-dragging) {
+    transition: none;
+  }
+
+  .swipe-row-actions {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-left: 0.5rem;
+  }
+
+  .swipe-row-content {
+    position: relative;
+    z-index: 1;
+    touch-action: pan-y;
+    transition:
+      transform 200ms ease-out,
+      background-color 200ms ease-out;
+
+    &.is-dragging {
+      transition: none;
+    }
+  }
+}

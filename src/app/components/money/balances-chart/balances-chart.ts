@@ -11,15 +11,22 @@ import {
   viewChild,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { I18nService } from '@app/services/i18n.service';
+import {
+  MAX_MONEY_CHART_HEIGHT_PX,
+  MIN_MONEY_CHART_HEIGHT_PX,
+  MoneyLayoutPrefsService,
+} from '@app/services/money-layout-prefs.service';
 import { MoneyService, SuspensionFilter } from '@app/services/money.service';
 import { TelemetryService } from '@app/services/telemetry.service';
+import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import {
-  ChartColors,
   balanceCategoricalPalette,
   createBalanceChartConfig,
+  createMoneyChartFormat,
   formatMonthYearLabel,
-  tooltipValue,
 } from '@app/shared/chart-config';
+import { ChartColors } from '@app/shared/chart-colors';
 import { BalanceChartAccountSeries, BalanceChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -44,7 +51,7 @@ Chart.register(CategoryScale, LinearScale, PointElement, LineElement, LineContro
 @Component({
   selector: 'balances-chart',
   templateUrl: './balances-chart.html',
-  imports: [VButton, VCheckbox, VToggle],
+  imports: [BlockTitle, VButton, VCheckbox, VToggle],
 })
 export class BalancesChart implements AfterViewInit, OnDestroy {
   public readonly dataInput = input.required<BalanceChartData>();
@@ -55,9 +62,16 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   protected readonly showByAccount$$ = computed(() => this.moneyService.showByAccount$$());
   protected readonly suspensionFilter$$ = computed(() => this.moneyService.suspensionFilter$$());
   protected readonly disabledAccountIds$$ = computed(() => this.moneyService.disabledAccountIds$$());
+  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).balancesChartHeightPx$$;
+  protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
+  protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
   private readonly moneyService = inject(MoneyService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
+  private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly telemetry = inject(TelemetryService);
 
   // Chart.js caches a scale's resolved grid/border/ticks color internally — mutating
@@ -88,9 +102,8 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       ctx.moveTo(x, top);
       ctx.lineTo(x, bottom);
       ctx.lineWidth = 1;
-      // Reads the live theme color instead of a hardcoded one — same mechanism the
-      // label fillStyle below already uses via Chart.defaults.
-      ctx.strokeStyle = Chart.defaults.color as string;
+      // The live theme text color instead of a hardcoded one, as the year labels use.
+      ctx.strokeStyle = this.chartColors$$().text;
       ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.restore();
@@ -110,10 +123,10 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       ctx.save();
 
       // Was a hardcoded 'rgba(0, 0, 0, 0.15)' — always-black, so on dark theme it barely
-      // showed up at all. Chart.defaults.borderColor is the same theme grid color every
+      // showed up at all. The theme grid color is the same one every
       // scale's own gridlines use, read live on every draw (no stale-cache concern here —
       // unlike Chart.js's own scale rendering, this plugin paints the canvas directly).
-      ctx.strokeStyle = Chart.defaults.borderColor as string;
+      ctx.strokeStyle = this.chartColors$$().grid;
       ctx.lineWidth = 1;
       for (const [i, boundary] of this.yearBoundaries.entries()) {
         const previous = this.yearBoundaries[i - 1];
@@ -138,7 +151,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
 
       const labelY = Math.round((chartArea.bottom + xScale.bottom) / 2);
       const font = Chart.defaults.font;
-      ctx.fillStyle = Chart.defaults.color as string;
+      ctx.fillStyle = this.chartColors$$().text;
       ctx.font = `${font.size ?? 12}px ${font.family ?? 'sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -162,7 +175,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     const showByAccount = this.showByAccount$$();
     const activeSeries = this.activeAccountSeries$$();
     const suspensionFilter = this.suspensionFilter$$();
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     this.telemetry.measure(
       'money.balance_chart_render',
       () => {
@@ -184,25 +197,14 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     const ctx = this.chartCanvas().nativeElement.getContext('2d');
     if (!ctx) return null;
     const chart = new Chart(ctx, {
-      ...createBalanceChartConfig(colors),
+      ...createBalanceChartConfig(colors, this.chartFormat),
       plugins: [this.yearSeparatorPlugin, this.crosshairPlugin],
     });
-    if (chart.options.plugins?.tooltip?.callbacks) {
-      chart.options.plugins.tooltip.callbacks.label = (ctx) => {
-        const value = tooltipValue(ctx);
-        return ` ${ctx.dataset.label}: ${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value)} ${this.currencySymbolInput()}`;
-      };
-      chart.options.plugins.tooltip.callbacks.footer = (items) => {
-        if (items.length < 2) return [];
-        const sum = items.reduce((acc, item) => acc + tooltipValue(item), 0);
-        return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(sum)} ${this.currencySymbolInput()}`;
-      };
-    }
     return chart;
   }
 
   public ngAfterViewInit(): void {
-    this.lastColors = this.chartThemeService.colors$$();
+    this.lastColors = this.chartColors$$();
     const chart = this.createChart(this.lastColors);
     if (chart) this.chart$$.set(chart);
   }
@@ -211,16 +213,16 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     this.chart$$()?.destroy();
   }
 
-  protected readonly viewToggleItems: VToggleItem[] = [
-    { id: 'aggregated', label: 'Aggregated' },
-    { id: 'by-account', label: 'By Account' },
-  ];
+  protected readonly viewToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'aggregated', label: this.t$$().money.balances.aggregated },
+    { id: 'by-account', label: this.t$$().money.balances.byAccount },
+  ]);
 
-  protected readonly suspensionToggleItems: VToggleItem[] = [
-    { id: 'all', label: 'All' },
-    { id: 'exclude', label: 'Exclude Suspended' },
-    { id: 'only', label: 'Only Suspended' },
-  ];
+  protected readonly suspensionToggleItems$$ = computed((): VToggleItem[] => [
+    { id: 'all', label: this.t$$().money.all },
+    { id: 'exclude', label: this.t$$().money.balances.excludeSuspended },
+    { id: 'only', label: this.t$$().money.balances.onlySuspended },
+  ]);
 
   protected viewToggleValue(): string[] {
     return this.showByAccount$$() ? ['by-account'] : ['aggregated'];
@@ -248,7 +250,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     return series.every((s) => !disabled.has(s.accountId));
   });
 
-  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? 'None' : 'All'));
+  protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected toggleAll(): void {
     const series = this.dataInput().accountSeries;
@@ -271,7 +273,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   }
 
   protected getAccountColor(accountId: number): string {
-    return balanceCategoricalPalette.getColor(String(accountId), this.chartThemeService.colors$$());
+    return balanceCategoricalPalette.getColor(String(accountId), this.chartColors$$());
   }
 
   private rebuildChartDatasets(
@@ -282,7 +284,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     suspensionFilter: 'all' | 'exclude' | 'only',
     colors: ChartColors,
   ): void {
-    const labels = data.dates.map((d) => formatMonthYearLabel(d));
+    const labels = data.dates.map((d) => formatMonthYearLabel(d, this.i18nService));
 
     this.yearBoundaries = [];
     const yearMap = new Map<string, { startIdx: number; endIdx: number }>();
@@ -310,7 +312,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       chart.data.labels = labels;
       chart.data.datasets = [
         {
-          label: 'Баланс',
+          label: this.t$$().money.series.balance,
           data: filteredTotals,
           fill: true,
           borderColor: colors.main,

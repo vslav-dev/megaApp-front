@@ -1,6 +1,10 @@
 <div class="flex flex-col gap-3">
   <div class="flex items-center justify-between">
-    <div class="text-lg font-semibold">Expense Categories</div>
+    <block-title [titleInput]="t$$().money.expenses.title"
+                 [heightPxInput]="heightPx$$()"
+                 [minHeightPxInput]="minHeightPx"
+                 [maxHeightPxInput]="maxHeightPx"
+                 (heightPxOutput)="heightPx$$.set($event)" />
     <div class="flex items-center gap-2">
       @if (!yearlyMode$$()) {
         <v-input #yMaxElem
@@ -12,19 +16,19 @@
                  (valueChange)="onYMaxChange($event)">
           <span v-prefix
                 class="ml-2 mr-1 text-sm text-[color:var(--v-color-text-muted)] cursor-pointer"
-                (click)="focusYMaxInput()">max</span>
+                (click)="focusYMaxInput()">{{ t$$().money.max }}</span>
           <span v-postfix
                 class="ml-1 mr-2 text-sm text-[color:var(--v-color-text-muted)] cursor-pointer"
                 (click)="focusYMaxInput()">{{ currencySymbolInput() }}</span>
         </v-input>
       }
-      <v-toggle [items]="viewToggleItems"
+      <v-toggle [items]="viewToggleItems$$()"
                 [value]="viewToggleValue()"
                 (valueChange)="onViewToggleChange($event)"></v-toggle>
     </div>
   </div>
 
-  <div class='h-[300px]'>
+  <div [style.height.px]="heightPx$$()">
     <canvas #chartCanvas></canvas>
   </div>
 

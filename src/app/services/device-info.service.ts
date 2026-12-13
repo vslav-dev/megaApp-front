@@ -1,6 +1,7 @@
 import { computed, Service, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { fromEvent } from 'rxjs';
+import { isPhoneScreen, screenColumnCount } from '@app/shared/screen-layout';
+import { EMPTY, fromEvent, merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 
 interface DeviceInfo {
@@ -11,27 +12,53 @@ interface DeviceInfo {
   platform: 'mobile' | 'tablet' | 'desktop';
 }
 
-const SCREEN_MOBILE_BREAKPOINT_PX = 768;
 const KEYBOARD_DETECTION_HEIGHT_THRESHOLD_PX = 150;
 const KEYBOARD_CLOSE_DEBOUNCE_MS = 150; // don't show buttons between food diary selections
+const COARSE_POINTER_QUERY = '(pointer: coarse)';
+
+interface ViewportState {
+  widthPx: number;
+  isTouch: boolean;
+  isPhone: boolean;
+}
+
+function readViewport(): ViewportState {
+  const isTouch = window.matchMedia?.(COARSE_POINTER_QUERY).matches ?? false;
+  return {
+    widthPx: window.innerWidth,
+    isTouch,
+    isPhone: isPhoneScreen(window.screen.width, window.screen.height, isTouch),
+  };
+}
 
 @Service()
 export class DeviceInfoService {
-  private readonly viewportIsMobile$$ = toSignal(
-    fromEvent(window, 'resize').pipe(
-      startWith(null),
-      map(() => window.innerWidth < SCREEN_MOBILE_BREAKPOINT_PX),
-    ),
+  // Re-read on resize (a foldable unfolding changes the screen) and on a primary-pointer change
+  // (a tablet keyboard with a trackpad attached). Rotation changes neither the phone class nor the input.
+  private readonly viewport$$ = toSignal(
+    merge(
+      fromEvent(window, 'resize'),
+      window.matchMedia ? fromEvent(window.matchMedia(COARSE_POINTER_QUERY), 'change') : EMPTY,
+    ).pipe(startWith(null), map(readViewport)),
     { requireSync: true },
   );
 
-  // Lets a screen with its own layout logic (e.g. food diary's column-fit grid) decide
-  // mobile/desktop for the whole app shell instead of the global viewport breakpoint below.
-  // null hands control back to the viewport breakpoint — see setMobileOverride.
-  private readonly mobileOverride$$ = signal<boolean | null>(null);
+  public readonly windowWidthPx$$ = computed(() => this.viewport$$().widthPx);
 
-  public readonly isMobileScreen$$ = computed(() => this.mobileOverride$$() ?? this.viewportIsMobile$$());
-  public readonly isDesktopScreen$$ = computed(() => !this.isMobileScreen$$());
+  // The device is a phone: decided by the screen, never by the window width.
+  public readonly isPhone$$ = computed(() => this.viewport$$().isPhone);
+
+  // A finger is the primary input (phones and tablets): bigger rows, swipes, no hover-only controls.
+  public readonly isTouch$$ = computed(() => this.viewport$$().isTouch);
+
+  // The single-column layout with the mobile chrome (hamburger, FABs): every phone, plus any window
+  // too narrow for two columns.
+  public readonly isCompact$$ = computed(() => this.isPhone$$() || screenColumnCount(this.windowWidthPx$$()) === 1);
+
+  // How many columns a multi-column screen shows: 1 in the compact layout, otherwise as many as fit (2+).
+  public readonly screenColumnCount$$ = computed(() =>
+    this.isCompact$$() ? 1 : screenColumnCount(this.windowWidthPx$$()),
+  );
 
   public readonly isMobileDevice$$ = computed(() => this.isDeviceMobile());
   public readonly isDesktopDevice$$ = computed(() => !this.isDeviceMobile());
@@ -40,9 +67,9 @@ export class DeviceInfoService {
 
   public readonly isKeyboardOpen$$ = signal(false);
 
-  // Shared by every fixed-position mobile FAB (nav hamburger, food add/toggle buttons) — keyboard
-  // opening pushes the viewport up, so FABs slide off-screen rather than floating over the keyboard.
-  public readonly shouldHideFabButtons$$ = computed(() => !this.isDesktopScreen$$() && this.isKeyboardOpen$$());
+  // Shared by every fixed-position mobile FAB — keyboard opening pushes the viewport up, so FABs
+  // slide off-screen rather than floating over the keyboard.
+  public readonly shouldHideFabButtons$$ = computed(() => this.isCompact$$() && this.isKeyboardOpen$$());
 
   private deviceInfo: DeviceInfo | null = null;
   private initialViewportHeight: number = 0;
@@ -50,13 +77,6 @@ export class DeviceInfoService {
 
   public constructor() {
     this.setupKeyboardDetection();
-  }
-
-  // isMobile: force mobile/desktop for the whole app shell. null: hand control back to the
-  // window.innerWidth breakpoint. Callers must clear their override (pass null) when they stop
-  // being relevant (e.g. route leave / ngOnDestroy), or every other screen stays stuck on it.
-  public setMobileOverride(isMobile: boolean | null): void {
-    this.mobileOverride$$.set(isMobile);
   }
 
   private setupKeyboardDetection(): void {

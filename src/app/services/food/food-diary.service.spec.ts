@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NetworkService } from '@app/services/network.service';
@@ -15,12 +16,14 @@ import { FoodCatalogueService } from './food-catalogue.service';
 import { FoodDiaryService } from './food-diary.service';
 import { FoodPersonalKcalsService } from './food-personal-kcals.service';
 import { FoodSettingsService } from './food-settings.service';
+import { createI18nFake } from '@app/testing/i18n.fake';
 
 function setup() {
   const addOperation = vi.fn();
   const recordAfterPaint = vi.fn(() => Promise.resolve());
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       provideHttpClient(withXhr()),
       provideHttpClientTesting(),
       { provide: NetworkService, useValue: { wsMessages$: new Subject<unknown>(), isNetworkAvailable$$: signal(true) } },

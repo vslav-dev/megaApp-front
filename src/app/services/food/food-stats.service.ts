@@ -11,7 +11,7 @@ import {
 import { FoodStatsResponse, FoodStatsSummary, FoodStatsTopProduct, Stats, StatsChartData } from '@app/shared/types';
 import { firstValueFrom } from 'rxjs';
 import { foodTodayIso } from '@app/shared/food-day';
-import { formatDateTicks, isoDaysBefore } from '@app/shared/utils';
+import { isoDaysBefore } from '@app/shared/utils';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { BaseFoodService } from './food-base.service';
 import { FoodDiaryService } from './food-diary.service';
@@ -46,10 +46,6 @@ export class FoodStatsService extends BaseFoodService {
     FoodStatsService.GRANULARITY_MONTH_SWITCH_YEARS * FoodStatsService.DAYS_IN_YEAR;
 
   private readonly STATS_STORAGE_KEY = 'food_stats';
-
-  protected getStorageKey(): string {
-    return this.STATS_STORAGE_KEY;
-  }
 
   private readonly foodSettingsService = inject(FoodSettingsService);
   private readonly foodDiaryService = inject(FoodDiaryService);
@@ -429,8 +425,7 @@ export class FoodStatsService extends BaseFoodService {
       return sliceAggregatedChartData(this.monthlyAggregated$$(), start, end);
     }
 
-    const days = sliceChartData(data, start, end + 1);
-    return { ...days, dates: days.dates.map(formatDateTicks) };
+    return sliceChartData(data, start, end + 1);
   }
 
   private resolveGranularity(daysCount: number): 'day' | 'week' | 'month' {
@@ -515,11 +510,11 @@ export class FoodStatsService extends BaseFoodService {
       topProductsWindowTotalWeight: this.topProductsWindowTotalWeightSignal$$(),
       totalEntries: this.totalEntriesSignal$$(),
     };
-    this.saveToLocalStorage(response);
+    this.localStorageService.setUserScoped(this.STATS_STORAGE_KEY, response);
   }
 
   private loadStatsFromLocalStorage(): FoodStatsResponse | null {
-    const saved = this.loadFromLocalStorage<FoodStatsResponse>();
+    const saved = this.localStorageService.getUserScoped<FoodStatsResponse>(this.STATS_STORAGE_KEY);
     // Stale cache from before the {days, topProducts, totalEntries} envelope was introduced —
     // saved.days would be undefined and crash Object.keys() downstream. Treat as no cache.
     if (!saved || typeof saved.days !== 'object' || saved.days === null) return null;

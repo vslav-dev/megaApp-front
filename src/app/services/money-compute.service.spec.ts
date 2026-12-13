@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { I18nService } from '@app/services/i18n.service';
 import { EXPENSE_VIRTUAL_SERIES, INCOME_VIRTUAL_SERIES } from '@app/shared/money-series';
 import {
   Account,
@@ -13,6 +14,7 @@ import {
   Transaction,
   TransactionKind,
 } from '@app/shared/types';
+import { createI18nFake } from '@app/testing/i18n.fake';
 import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { MoneyComputeService } from './money-compute.service';
 import { MoneyService } from './money.service';
@@ -44,6 +46,7 @@ function createMoneyServiceFake(input: MoneyServiceFakeInput = {}) {
 function setup(input: MoneyServiceFakeInput = {}): MoneyComputeService {
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       { provide: MoneyService, useValue: createMoneyServiceFake(input) },
       { provide: TelemetryService, useValue: createTelemetryFake() },
     ],

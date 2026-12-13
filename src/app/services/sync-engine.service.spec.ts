@@ -6,12 +6,13 @@ import { NotificationService } from '@app/services/notification.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import {
+  ApiErrorCode,
   OptimisticSyncOperation,
   SyncEngineService,
   SyncOperationFailure,
   SyncOperationMode,
   SyncOperationType,
-  syncFailureReason,
+  syncFailureCode,
 } from './sync-engine.service';
 
 function setup() {
@@ -61,14 +62,14 @@ describe('SyncOperationFailure', () => {
     expect(failure.body).toEqual({ error: 'already exists' });
   });
 
-  it('syncFailureReason() returns the server error text, and null for anything else', () => {
-    expect(syncFailureReason(new SyncOperationFailure({ status: 409, body: { error: 'already exists' } }))).toBe(
-      'already exists',
-    );
-    expect(syncFailureReason(new SyncOperationFailure({ status: 0, body: null }))).toBeNull();
-    expect(syncFailureReason(new SyncOperationFailure({ status: 500, body: { error: 42 } }))).toBeNull();
-    expect(syncFailureReason(new Error('x'))).toBeNull();
-    expect(syncFailureReason(undefined)).toBeNull();
+  it('syncFailureCode() returns the server error code, and null for anything else', () => {
+    const body = { error: 'product is used in diary entries', code: ApiErrorCode.ProductInUse };
+    expect(syncFailureCode(new SyncOperationFailure({ status: 409, body }))).toBe(ApiErrorCode.ProductInUse);
+    expect(syncFailureCode(new SyncOperationFailure({ status: 400, body: { error: 'already exists' } }))).toBeNull();
+    expect(syncFailureCode(new SyncOperationFailure({ status: 0, body: null }))).toBeNull();
+    expect(syncFailureCode(new SyncOperationFailure({ status: 500, body: { code: 42 } }))).toBeNull();
+    expect(syncFailureCode(new Error('x'))).toBeNull();
+    expect(syncFailureCode(undefined)).toBeNull();
   });
 });
 

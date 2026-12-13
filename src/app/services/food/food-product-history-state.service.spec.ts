@@ -1,12 +1,14 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { Catalogue, CatalogueEntry, ProductHistoryEntry } from '@app/shared/types';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { FoodCatalogueService } from './food-catalogue.service';
 import { FoodDiaryService } from './food-diary.service';
 import { FoodProductHistoryService } from './food-product-history.service';
 import { FoodProductHistoryStateService, MAX_TRACKED_PRODUCTS } from './food-product-history-state.service';
+import { createI18nFake } from '@app/testing/i18n.fake';
 
 function entry(id: number, name: string, archived?: boolean): CatalogueEntry {
   return {
@@ -37,6 +39,7 @@ function setup() {
   const getProductHistory = vi.fn((_ids: number[]): Observable<ProductHistoryEntry[]> => of([]));
   TestBed.configureTestingModule({
     providers: [
+      { provide: I18nService, useValue: createI18nFake() },
       { provide: FoodCatalogueService, useValue: { catalogue$$ } },
       { provide: FoodProductHistoryService, useValue: { getProductHistory } },
       { provide: FoodDiaryService, useValue: { mutationApplied$ } },

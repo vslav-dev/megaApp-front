@@ -4,6 +4,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { IngestEvent, IngestRequest, IngestResponse, TelemetryEvent } from '@app/shared/types';
+import { randomUuid } from '@app/shared/uuid';
 
 type TelemetryAttributes = Record<string, string | number | boolean>;
 
@@ -49,7 +50,7 @@ export class TelemetryService {
   private readonly injector = inject(Injector);
 
   private readonly queue: TelemetryQueue = this.readQueue();
-  private readonly sessionId = crypto.randomUUID();
+  private readonly sessionId = randomUuid();
   private persistTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private cycleTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private nextCycleAllowedAt = 0;
@@ -392,7 +393,9 @@ export class TelemetryService {
     return {
       platform: this.deviceInfoService.getDevicePlatform(),
       mobileDevice: this.deviceInfoService.isMobileDevice$$(),
-      mobileScreen: this.deviceInfoService.isMobileScreen$$(),
+      phone: this.deviceInfoService.isPhone$$(),
+      touch: this.deviceInfoService.isTouch$$(),
+      compact: this.deviceInfoService.isCompact$$(),
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       screenWidth: window.screen.width,

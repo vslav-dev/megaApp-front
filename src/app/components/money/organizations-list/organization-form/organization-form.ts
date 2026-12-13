@@ -1,22 +1,15 @@
-import {
-  Component,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
+import { MoneyService } from '@app/services/money.service';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
+import { Organization } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VInput } from '@ui-kit/components/v-input/v-input';
-import { MoneyService } from '@app/services/money.service';
-import { Organization } from '@app/shared/types';
 
 @Component({
   selector: 'organization-form',
   templateUrl: './organization-form.html',
-  imports: [VButton, VInput],
+  imports: [FormActions, VButton, VInput],
 })
 export class OrganizationForm {
   public readonly organizationInput = input<Organization | null>(null);
@@ -27,6 +20,7 @@ export class OrganizationForm {
   private readonly moneyService = inject(MoneyService);
   private readonly fileInputElem = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly title$$ = signal('');
   protected readonly logoBase64$$ = signal<string | null>(null);
 

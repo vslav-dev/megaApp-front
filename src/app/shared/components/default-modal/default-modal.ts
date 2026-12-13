@@ -1,5 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
-import { DeviceInfoService } from '@app/services/device-info.service';
+import { Component, input, output } from '@angular/core';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VModal } from '@ui-kit/components/v-modal/v-modal';
 
@@ -9,13 +8,11 @@ import { VModal } from '@ui-kit/components/v-modal/v-modal';
   imports: [VButton, VModal],
 })
 export class DefaultModal {
-  protected readonly deviceInfoService = inject(DeviceInfoService);
-
   public readonly isModalOpen = input<boolean>(false);
   public readonly modalTitle = input<string>('');
   public readonly modalMessage = input<string>('');
-  public readonly confirmButtonLabel = input<string>('Yes');
-  public readonly cancelButtonLabel = input<string>('No');
+  public readonly confirmButtonLabel = input.required<string>();
+  public readonly cancelButtonLabel = input.required<string>();
 
   public readonly confirmOutput = output<void>();
   public readonly cancelOutput = output<void>();

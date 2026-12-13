@@ -1,12 +1,14 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? 'Edit Organization' : 'Add New Organization' }}</div>
+<div class="mb-4 text-lg font-semibold">
+  {{ isEditing() ? t$$().money.organizations.editTitle : t$$().money.organizations.createTitle }}
+</div>
 
 <div class="flex flex-col gap-4">
-  <v-input label="Title"
-           placeholder="Sberbank"
+  <v-input [label]="t$$().money.title"
+           [placeholder]="t$$().money.organizations.titlePlaceholder"
            [(value)]="title$$" />
 
   <div class="flex flex-col gap-2">
-    <div class="opacity-70 text-sm">Logo</div>
+    <div class="opacity-70 text-sm">{{ t$$().money.organizations.logo }}</div>
 
     <div class="flex items-center gap-3">
       @if (getLogoSrc(); as src) {
@@ -18,14 +20,14 @@
                   [paddingX]="2"
                   [paddingY]="1"
                   (clickOutput)="clearLogo()">
-          Remove
+          {{ t$$().money.organizations.remove }}
         </v-button>
 
         <v-button surface="flat"
                   [paddingX]="2"
                   [paddingY]="1"
                   (clickOutput)="triggerFileInput()">
-          Replace
+          {{ t$$().money.organizations.replace }}
         </v-button>
       } @else {
         <div class="w-10 h-10 rounded border border-dashed border-[color:var(--v-color-border-subtle)] opacity-40"></div>
@@ -34,7 +36,7 @@
                   [paddingX]="2"
                   [paddingY]="1"
                   (clickOutput)="triggerFileInput()">
-          Upload image
+          {{ t$$().money.organizations.upload }}
         </v-button>
       }
 
@@ -46,16 +48,8 @@
     </div>
   </div>
 
-  <div class="flex justify-end gap-2">
-    <v-button class="v-primary"
-              [isDisabled]="!isFormValid()"
-              (clickOutput)="save()">
-      {{ isEditing() ? 'Update' : 'Create' }}
-    </v-button>
-
-    <v-button surface="flat"
-              (clickOutput)="cancel()">
-      Cancel
-    </v-button>
-  </div>
+  <form-actions [submitLabelInput]="isEditing() ? t$$().money.update : t$$().money.create"
+                [isSubmitDisabledInput]="!isFormValid()"
+                (submitOutput)="save()"
+                (cancelOutput)="cancel()" />
 </div>

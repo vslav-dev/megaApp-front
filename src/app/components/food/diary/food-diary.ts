@@ -19,7 +19,9 @@ import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { KeyboardService } from '@app/services/keyboard.service';
+import { BottomSpacerDirective } from '@app/shared/directives/bottom-spacer.directive';
 import { DiaryEntryWithFullData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VAccordion } from '@ui-kit/components/v-expand/v-accordion';
@@ -46,6 +48,7 @@ import { NutritionSummary } from './nutrition-summary/nutrition-summary';
     VExpand,
     VIcon,
     VRollingNumber,
+    BottomSpacerDirective,
   ],
 })
 export class FoodDiary {
@@ -55,6 +58,7 @@ export class FoodDiary {
   private readonly weightMeasureElems = viewChildren<ElementRef<HTMLElement>>('foodWeightMeasureElem');
   private readonly percentMeasureElems = viewChildren<ElementRef<HTMLElement>>('foodPercentMeasureElem');
 
+  protected readonly t$$ = inject(I18nService).t$$;
   // null = no width constraint yet, each row sits at its own natural (auto) width.
   // Never reset on day change — new rows are born pinned to the last committed width
   // instead of jumping to auto, then animate (via CSS transition) to the freshly
@@ -243,7 +247,7 @@ export class FoodDiary {
       }, 0);
       this.foodDiaryService.focusDiaryEntry(expandingDiaryEntryId);
 
-      if (this.deviceInfoService.isDesktopScreen$$()) return;
+      if (!this.deviceInfoService.isCompact$$()) return;
 
       setTimeout(() => {
         const foodIndex = this.selectedDayDiaryEntries$$().findIndex((food) => food.id === expandingDiaryEntryId);

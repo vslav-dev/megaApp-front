@@ -1,3 +1,4 @@
+import { Dictionary } from '@app/shared/i18n/en';
 import { Category, CategoryType, Transaction, TransactionKind } from '@app/shared/types';
 
 // A "series" is one checkable line in the legend under the expense or income chart. Its id lives in
@@ -28,17 +29,23 @@ export const INCOME_VIRTUAL_SERIES = {
   CRYPTO_OPEN_PNL: -5,
 } as const;
 
-export const EXPENSE_VIRTUAL_SERIES_NAMES = {
-  [EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED]: 'Uncategorized',
-} as const satisfies Readonly<Record<number, string>>;
-
-export const INCOME_VIRTUAL_SERIES_NAMES: Readonly<Record<number, string>> = {
-  [INCOME_VIRTUAL_SERIES.DIVIDENDS]: 'Дивиденды',
-  [INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL]: 'ЦБ закрытые',
-  [INCOME_VIRTUAL_SERIES.CB_OPEN_PNL]: 'ЦБ открытые',
-  [INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL]: 'Крипта закрытые',
-  [INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL]: 'Крипта открытые',
-};
+// The name of a virtual income series, or undefined for a real category id.
+export function incomeVirtualSeriesName(seriesId: number, texts: Dictionary['money']['series']): string | undefined {
+  switch (seriesId) {
+    case INCOME_VIRTUAL_SERIES.DIVIDENDS:
+      return texts.dividends;
+    case INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL:
+      return texts.securitiesClosed;
+    case INCOME_VIRTUAL_SERIES.CB_OPEN_PNL:
+      return texts.securitiesOpen;
+    case INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL:
+      return texts.cryptoClosed;
+    case INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL:
+      return texts.cryptoOpen;
+    default:
+      return undefined;
+  }
+}
 
 // Which income series each buy/sell transaction feeds (see position-lots.ts), by transaction id.
 export type TradeSeriesIndex = ReadonlyMap<number, ReadonlySet<number>>;
@@ -115,4 +122,44 @@ export function filterByEnabledSeries(
   enabled: EnabledSeries,
 ): Transaction[] {
   return transactions.filter((transaction) => hasEnabledSeries(resolveSeries(transaction), enabled));
+}
+
+// A category is listed by its name (user data, the same in any interface language), a virtual series
+// by its id (its label is interface text). Category colors are not here: they are a property of the
+// category (its hue).
+export type SeriesOrder = readonly (string | number)[];
+
+export const EXPENSE_SERIES_ORDER: SeriesOrder = [
+  'Еда',
+  'Алкоголь',
+  'Квартплата',
+  'Развл.',
+  'Отдых',
+  'Проезд',
+  'Одежда',
+  'Связь',
+  'Рекуррентка',
+  'Лекарства',
+  'Хоз.товары',
+  'Запчасти',
+  'Прочее',
+  'Подарок',
+  'Техника',
+];
+
+export const INCOME_SERIES_ORDER: SeriesOrder = [
+  'Зарплата',
+  'Проекты',
+  'Проценты',
+  INCOME_VIRTUAL_SERIES.DIVIDENDS,
+  INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CB_OPEN_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL,
+];
+
+// A negative id is a virtual series (see above), looked up by id; a category by its name.
+export function seriesOrderIndex(order: SeriesOrder, id: number, name: string): number {
+  const index = order.indexOf(id < 0 ? id : name);
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }

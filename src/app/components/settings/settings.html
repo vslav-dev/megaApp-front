@@ -3,28 +3,28 @@
 
     <v-card class="flex flex-col text-lg"
             [padding]="4">
-      <div class="mb-0 font-bold text-right"> Основные настройки </div>
-      <div class="mb-4"> Выбор разделов: </div>
+      <div class="mb-0 font-bold text-right"> {{ t$$().settings.title }} </div>
+      <div class="mb-4"> {{ t$$().settings.sections }} </div>
       <div class="flex flex-col gap-4 mb-4 ml-5">
         <v-checkbox [size]="7"
                     [checkIconSize]="7"
                     [value]="isFoodChapterSelected$$()"
                     (valueChange)="onChapterChange(KeyOfSettings.selectedChapterFood, isFoodChapterSelected$$, $event)">
-          Дневник питания
+          {{ t$$().nav.food }}
         </v-checkbox>
 
         <v-checkbox [size]="7"
                     [checkIconSize]="7"
                     [value]="isMoneyChapterSelected$$()"
                     (valueChange)="onChapterChange(KeyOfSettings.selectedChapterMoney, isMoneyChapterSelected$$, $event)">
-          Дневник финансов
+          {{ t$$().nav.money }}
         </v-checkbox>
 
         <v-checkbox [size]="7"
                     [checkIconSize]="7"
                     [value]="isTimeChapterSelected$$()"
                     (valueChange)="onChapterChange(KeyOfSettings.selectedChapterTime, isTimeChapterSelected$$, $event)">
-          Time Log
+          {{ t$$().nav.time }}
         </v-checkbox>
       </div>
 
@@ -32,16 +32,37 @@
                   labelPosition="left"
                   [value]="settingsService.darkTheme$$()"
                   (valueChange)="settingsService.setDarkTheme($event)">
-        Тёмная тема:
+        {{ t$$().settings.darkTheme }}
       </v-checkbox>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.language }}
+        <v-toggle [items]="languageToggleItems$$()"
+                  [value]="languageToggleValue()"
+                  (valueChange)="onLanguageToggleChange($event)" />
+      </div>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.dateFormat }}
+        <v-toggle [items]="dateFormatToggleItems"
+                  [value]="dateFormatToggleValue()"
+                  (valueChange)="onDateFormatToggleChange($event)" />
+      </div>
+
+      <div class="flex flex-col gap-2 mt-4">
+        {{ t$$().settings.timeFormat }}
+        <v-toggle [items]="timeFormatToggleItems"
+                  [value]="timeFormatToggleValue()"
+                  (valueChange)="onTimeFormatToggleChange($event)" />
+      </div>
     </v-card>
 
     <v-card [padding]="4">
       <div class="flex flex-col gap-2">
-        <div class="text-lg font-bold">Аккаунт: {{ settingsService.settings$$().userName }}</div>
+        <div class="text-lg font-bold">{{ t$$().settings.account(settingsService.settings$$().userName) }}</div>
         <v-button class="v-primary text-lg"
                   (click)="authService.logout()">
-          Выйти
+          {{ t$$().settings.logout }}
         </v-button>
       </div>
     </v-card>
@@ -49,5 +70,4 @@
   </div>
 </div>
 
-<div class="h-[50vh]"
-     [class.hidden]="deviceInfoService.isDesktopScreen$$()"></div>
+<div bottomSpacer></div>

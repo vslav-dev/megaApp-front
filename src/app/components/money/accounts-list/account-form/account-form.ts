@@ -1,15 +1,18 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { DeviceInfoService } from '@app/services/device-info.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { Account, AccountKind, Currency, Organization } from '@app/shared/types';
-import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
+import { VChipSelect } from '@ui-kit/components/v-chip-select/v-chip-select';
 import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
 import { VInput } from '@ui-kit/components/v-input/v-input';
 
 @Component({
   selector: 'account-form',
   templateUrl: './account-form.html',
-  imports: [VButton, VDropdown, VCheckbox, VInput],
+  imports: [FormActions, VChipSelect, VDropdown, VCheckbox, VInput],
 })
 export class AccountForm {
   public readonly accountInput = input<Account | null>(null);
@@ -19,13 +22,16 @@ export class AccountForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
+  // Compact layout: one field per line, choices as chips.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   private readonly moneyService = inject(MoneyService);
 
   protected readonly title$$ = signal('');
   protected readonly currencyId$$ = signal<string | null>(null);
   protected readonly isInvest$$ = signal(false);
   protected readonly isArchived$$ = signal(false);
-  protected readonly kind$$ = signal<AccountKind | ''>('');
+  protected readonly kind$$ = signal<AccountKind | null>(null);
   protected readonly organizationId$$ = signal<string | null>(null);
 
   public constructor() {
@@ -83,14 +89,16 @@ export class AccountForm {
     }));
   }
 
+  // The chips have no "none" item: no chosen chip is no organization.
+  protected organizationOptions(): DropdownItem[] {
+    return this.organizationsInput().map((org) => ({
+      value: String(org.id),
+      label: org.title,
+    }));
+  }
+
   protected organizationItems(): DropdownItem[] {
-    return [
-      { value: '', label: 'None' },
-      ...this.organizationsInput().map((org) => ({
-        value: String(org.id),
-        label: org.title,
-      })),
-    ];
+    return [{ value: '', label: this.t$$().money.none }, ...this.organizationOptions()];
   }
 
   protected kindItems(): DropdownItem[] {
@@ -105,22 +113,7 @@ export class AccountForm {
   }
 
   private getKindDisplayName(kind: AccountKind): string {
-    switch (kind) {
-      case AccountKind.CASH:
-        return 'Cash';
-      case AccountKind.CARD:
-        return 'Card';
-      case AccountKind.CHECKING:
-        return 'Checking';
-      case AccountKind.DEPOSIT:
-        return 'Deposit';
-      case AccountKind.BROKERAGE:
-        return 'Brokerage';
-      case AccountKind.CRYPTO:
-        return 'Crypto';
-      default:
-        return kind;
-    }
+    return this.t$$().money.accountKinds[kind];
   }
 
   private fillForm(account: Account): void {
@@ -137,7 +130,7 @@ export class AccountForm {
     this.currencyId$$.set(null);
     this.isInvest$$.set(false);
     this.isArchived$$.set(false);
-    this.kind$$.set('');
+    this.kind$$.set(null);
     this.organizationId$$.set(null);
   }
 }

@@ -14,7 +14,7 @@
              #bodyWeightInputElem
              [formField]="weightForm.bodyWeight"
              inputmode="decimal"
-             label="Вес"
+             [label]="t$$().food.body.weight"
              fontSize="20px"
              [fontWeight]="500"
              textAlign="right"
@@ -23,7 +23,7 @@
              (autoSubmitOutput)="onAutoSubmit()">
       <span v-postfix
             class="ml-1 mr-3 cursor-pointer select-none"
-            (click)="focusInput()"> кг </span>
+            (click)="focusInput()"> {{ t$$().common.kg }} </span>
     </v-input>
   </div>
 </div>
@@ -32,12 +32,12 @@
             (closeOutput)="closeHeightModal()">
   <form [formRoot]="heightForm"
         class="flex flex-col gap-4">
-    <div class="text-xl font-medium text-center">Рост</div>
+    <div class="text-xl font-medium text-center">{{ t$$().food.body.height }}</div>
 
     <v-input [formField]="heightForm.height"
              #heightInputElem
              inputmode="numeric"
-             label="Рост"
+             [label]="t$$().food.body.height"
              fontSize="20px"
              [fontWeight]="500"
              textAlign="right"
@@ -46,14 +46,14 @@
              (autoSubmitOutput)="onHeightAutoSubmit()">
       <span v-postfix
             class="ml-1 mr-3 cursor-pointer select-none"
-            (click)="focusHeightInput()"> см </span>
+            (click)="focusHeightInput()"> {{ t$$().common.cm }} </span>
     </v-input>
 
     <v-checkbox mode="switch"
                 [isDisabled]="!hasHeight$$()"
                 [value]="isBmiBandsEnabled$$()"
                 (changedOutput)="onBmiBandsChange($event)">
-      <span class="select-none">BMI-полосы на графике веса</span>
+      <span class="select-none">{{ t$$().food.body.bmiBands }}</span>
     </v-checkbox>
   </form>
 </form-modal>

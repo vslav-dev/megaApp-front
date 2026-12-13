@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DeviceInfoService } from '@app/services/device-info.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MetricCardExpansionService } from '@app/services/metric-card-expansion.service';
 import { MetricsHealthService } from '@app/services/metrics-health.service';
 import { CardLayoutMode, MetricsSettingsService, TooltipMode } from '@app/services/metrics-settings.service';
@@ -72,9 +73,10 @@ import {
 
 const NOW_TICK_INTERVAL_MS = 30_000;
 const STICKY_LABEL_GAP_PX = 8;
+const QUICK_REFRESH_SHOW_DELAY_MS = 3_000;
+const QUICK_REFRESH_HIDE_DELAY_MS = 2_000;
 const SETTINGS_PANEL_KEY = '__settings__';
 const DASHBOARD_PANEL_KEY = '__dashboard__';
-const DEFAULT_COMPOSITE_LABEL = 'Составные метрики';
 const COLLAPSED_MINUTE_STEP_SECONDS = 5 * 60;
 
 // Hardcoded — was a user-editable list (add/remove sum, per-sum "treat missing as 0"
@@ -150,6 +152,20 @@ const COMPOSITE_METRIC_ADJUSTMENTS: CompositeMetricAdjustment[] = [
     delta: 21.33,
     note: 'Вывод $21.33 с кошелька v3, 2026-11-05 22:01 UTC',
   },
+  // v4 free_cash 1060.38 → 60.38 в минуту 1794900720 (2026-11-17 07:32 UTC); estimated_account_value
+  // (кэш + позиции) отражает вывод на минуту позже — 1794900780 — поэтому два отдельных порога.
+  {
+    definitionIds: ['free_cash'],
+    sinceUnixSeconds: 1794900720,
+    delta: 1000,
+    note: 'Вывод $1000, 2026-11-17 07:32 UTC',
+  },
+  {
+    definitionIds: ['estimated_account_value'],
+    sinceUnixSeconds: 1794900780,
+    delta: 1000,
+    note: 'Вывод $1000, 2026-11-17 07:32 UTC (счёт отразил минутой позже)',
+  },
 ];
 
 // The 5-minute view exists only to declutter a compact card, not to change what a
@@ -215,6 +231,15 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly metricCardExpansionService = inject(MetricCardExpansionService);
   protected readonly Icon = IconName;
+  protected readonly isQuickRefreshVisible$$ = signal(false);
+  private quickRefreshTimerId: ReturnType<typeof setTimeout> | null = null;
+  private isQuickRefreshPending = false;
+  // Hides the quick-refresh button once the refresh it started has finished.
+  private readonly hideQuickRefreshWhenDone = effect(() => {
+    if (this.metricsService.isRefreshing$$() || !this.isQuickRefreshPending) return;
+    this.isQuickRefreshPending = false;
+    this.isQuickRefreshVisible$$.set(false);
+  });
   protected readonly CardLayoutMode = CardLayoutMode;
   protected readonly TooltipMode = TooltipMode;
   protected readonly settingsPanelKey = SETTINGS_PANEL_KEY;
@@ -222,6 +247,8 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly compositeServiceKey = COMPOSITE_SERVICE_KEY;
 
   private readonly metricsSettingsService = inject(MetricsSettingsService);
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
   private readonly telemetry = inject(TelemetryService);
 
   private readonly now$$ = signal(Date.now());
@@ -261,7 +288,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private readonly onWindowScroll = () => this.isPageScrolled$$.set(window.scrollY > 0);
 
   protected readonly stickyBarClasses$$ = computed(() => {
-    if (!this.deviceInfoService.isDesktopScreen$$()) return '';
+    if (this.deviceInfoService.isCompact$$()) return '';
     return this.isPageScrolled$$()
       ? 'sticky top-0 z-10 shadow-[0_10px_15px_-10px_rgba(0,0,0,0.3)]'
       : 'sticky top-0 z-10';
@@ -280,7 +307,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // the viewport top on mobile where the header isn't sticky) — without it the
   // label sits flush against that edge, which reads as visually "stuck to" it.
   protected readonly stickyLabelTopPx$$ = computed(
-    () => (this.deviceInfoService.isDesktopScreen$$() ? this.stickyHeaderHeightPx$$() : 0) + STICKY_LABEL_GAP_PX,
+    () => (!this.deviceInfoService.isCompact$$() ? this.stickyHeaderHeightPx$$() : 0) + STICKY_LABEL_GAP_PX,
   );
 
   // Which panel is expanded is transient UI state, not persisted anywhere (see
@@ -464,7 +491,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       return filterMetricPointsByWindow(points(), window.startBucket, window.endBucket);
     });
     const value = computed(() => windowedPoints().at(-1)?.value ?? 0);
-    const displayValue = computed(() => formatMetricUnitValue(unit, value()));
+    const displayValue = computed(() => formatMetricUnitValue(unit, value(), this.t$$().metrics.units));
     // Collapsing only applies to the fitted-to-columns minute view — see
     // collapsedDisplayAggregation's own comment for why 5-minute collapsing exists at all.
     const display = computed(() =>
@@ -533,7 +560,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const live = this.regularCardLive(service, name, aggregation, integerValued);
     return {
       key: metricPointsIndexKey(service, name),
-      label: metricLabel(service, name),
+      label: metricLabel(service, name, this.i18nService.language$$()),
       technicalName: name,
       value: live.value,
       displayValue: live.displayValue,
@@ -541,7 +568,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       granularity: this.selectedGranularity$$,
       color: metricColor(service, name),
       chartMode: live.chartMode,
-      description: metricDescription(service, name),
+      description: metricDescription(service, name, this.i18nService.language$$()),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       isDashboardEnabled: dashboardOrder !== undefined,
@@ -560,7 +587,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const live = this.compositeCardLive(definition, aggregation, integerValued);
     return {
       key: metricPointsIndexKey(COMPOSITE_SERVICE_KEY, definition.id),
-      label: `Σ ${metricLabel(definition.serviceA, definition.metricName)}`,
+      label: `Σ ${metricLabel(definition.serviceA, definition.metricName, this.i18nService.language$$())}`,
       technicalName: definition.metricName,
       value: live.value,
       displayValue: live.displayValue,
@@ -568,7 +595,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       granularity: this.selectedGranularity$$,
       color: metricColor(definition.serviceA, definition.metricName),
       chartMode: live.chartMode,
-      description: `Сумма «${definition.metricName}»: ${definition.serviceA} + ${definition.serviceB}. Если у сервиса нет данных за период, он считается как 0.`,
+      description: this.t$$().metrics.compositeDescription(definition.metricName, definition.serviceA, definition.serviceB),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       // No per-card dashboard toggle for composite metrics — the whole section is one
@@ -600,7 +627,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const groups = (definition?.groups ?? [])
       .map((group) => ({
         id: group.id,
-        label: group.label,
+        label: group.label[this.i18nService.language$$()],
         cards: group.metrics.filter((config) => !config.removed).map((config) => buildCard(config.name)),
       }))
       .filter((group) => group.cards.length > 0);
@@ -611,14 +638,14 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       group.metrics.filter((config) => config.removed).map((config) => config.name),
     );
     if (removedNames.length > 0) {
-      groups.push({ id: 'removed', label: 'Removed', cards: removedNames.map(buildCard) });
+      groups.push({ id: 'removed', label: this.t$$().metrics.removedGroup, cards: removedNames.map(buildCard) });
     }
     return groups;
   });
 
   protected readonly compositeGroups$$ = computed<MetricGroupData[]>(() => {
     if (this.expandedPanel$$() !== COMPOSITE_SERVICE_KEY) return [];
-    return [{ id: 'composite', label: DEFAULT_COMPOSITE_LABEL, cards: this.compositeCards() }];
+    return [{ id: 'composite', label: this.t$$().metrics.composite, cards: this.compositeCards() }];
   });
 
   // Every dashboard-selected metric across every service — genuinely wide by design
@@ -731,6 +758,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     if (this.nowTickIntervalId !== null) {
       clearInterval(this.nowTickIntervalId);
     }
+    this.clearQuickRefreshTimer();
     window.removeEventListener('scroll', this.onWindowScroll);
     this.stickyHeaderResizeObserver?.disconnect();
     this.stickyHeaderResizeObserver = null;
@@ -739,7 +767,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected resolvedServiceLabel(service: string): string {
     const long = this.metricsSettingsService.serviceCustomLabels$$()[service]?.long?.trim();
     if (long) return long;
-    return service === COMPOSITE_SERVICE_KEY ? DEFAULT_COMPOSITE_LABEL : service;
+    return service === COMPOSITE_SERVICE_KEY ? this.t$$().metrics.composite : service;
   }
 
   // Compact form shown by default on the top header buttons — expands to the full
@@ -820,7 +848,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     // Mobile is locked to the Dashboard panel — the header doesn't render service
     // tabs to trigger this (see the template), this guard just makes the lock
     // hold regardless of the call site.
-    if (this.deviceInfoService.isMobileScreen$$() && service !== DASHBOARD_PANEL_KEY) {
+    if (this.deviceInfoService.isCompact$$() && service !== DASHBOARD_PANEL_KEY) {
       return;
     }
 
@@ -913,7 +941,28 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected forceRefreshMetrics(): void {
+    this.isQuickRefreshPending = true;
     this.metricsService.forceRefresh();
+  }
+
+  // Quick-refresh button: shown after hovering the settings button for QUICK_REFRESH_SHOW_DELAY_MS,
+  // kept QUICK_REFRESH_HIDE_DELAY_MS after the pointer leaves, hidden when its refresh finishes.
+  protected onSettingsHoverStart(): void {
+    this.clearQuickRefreshTimer();
+    if (this.isQuickRefreshVisible$$()) return;
+    this.quickRefreshTimerId = setTimeout(() => this.isQuickRefreshVisible$$.set(true), QUICK_REFRESH_SHOW_DELAY_MS);
+  }
+
+  protected onSettingsHoverEnd(): void {
+    this.clearQuickRefreshTimer();
+    if (!this.isQuickRefreshVisible$$() || this.metricsService.isRefreshing$$()) return;
+    this.quickRefreshTimerId = setTimeout(() => this.isQuickRefreshVisible$$.set(false), QUICK_REFRESH_HIDE_DELAY_MS);
+  }
+
+  private clearQuickRefreshTimer(): void {
+    if (this.quickRefreshTimerId === null) return;
+    clearTimeout(this.quickRefreshTimerId);
+    this.quickRefreshTimerId = null;
   }
 
   protected warnAfterSeconds(service: string): number {
@@ -1079,7 +1128,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // entirely (see toggleServiceExpanded), so this always wins regardless of
   // whatever expandedPanel$$ was left holding (e.g. from a resize).
   private resolvedExpandedPanel(): string {
-    if (this.deviceInfoService.isMobileScreen$$()) {
+    if (this.deviceInfoService.isCompact$$()) {
       return DASHBOARD_PANEL_KEY;
     }
 

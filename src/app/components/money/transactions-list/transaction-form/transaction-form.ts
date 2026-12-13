@@ -1,16 +1,9 @@
-import {
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { DeviceInfoService } from '@app/services/device-info.service';
+import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { evaluateAmountExpression, normalizeAmountInput } from '@app/shared/amount-expression';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
 import {
@@ -29,6 +22,7 @@ import {
 import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
+import { ChipSelectItem, VChipSelect } from '@ui-kit/components/v-chip-select/v-chip-select';
 import { VDateWheelInput } from '@ui-kit/components/v-date-wheel-input/v-date-wheel-input';
 import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -39,7 +33,7 @@ import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
   selector: 'transaction-form',
   templateUrl: './transaction-form.html',
   styleUrl: './transaction-form.scss',
-  imports: [VButton, VCheckbox, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
+  imports: [FormActions, VButton, VCheckbox, VChipSelect, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
 })
 export class TransactionForm {
   protected readonly Icon = IconName;
@@ -56,6 +50,9 @@ export class TransactionForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
+  protected readonly t$$ = inject(I18nService).t$$;
+  // On a phone, account and category are picked from chips: a dropdown would open the keyboard.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   protected readonly dateISO$$ = signal('');
   protected readonly accountId$$ = signal<string | null>(null);
   protected readonly accountToId$$ = signal<string | null>(null);
@@ -65,6 +62,9 @@ export class TransactionForm {
   protected readonly notes$$ = signal('');
   protected readonly isGift$$ = signal(false);
   protected readonly categoryId$$ = signal<string | null>(null);
+  // Compact layout, no category yet: the wrapping chips take the full width, the gift checkbox goes
+  // under them. Once a category is picked, its single pill and the checkbox share one line again.
+  protected readonly isCategoryStacked$$ = computed(() => this.isCompact$$() && !this.categoryId$$());
   protected readonly assetId$$ = signal<string | null>(null);
   protected readonly quantity$$ = signal('');
   protected readonly price$$ = signal('');
@@ -117,13 +117,13 @@ export class TransactionForm {
 
   protected readonly selectedAssetIsBond$$ = computed(() => this.selectedAsset$$()?.type === AssetType.BOND);
 
-  protected readonly topAccounts$$ = computed(() =>
-    this.getAccounts().map((account) => ({ id: String(account.id), title: account.title })),
+  protected readonly topAccounts$$ = computed<ChipSelectItem[]>(() =>
+    this.getAccounts().map((account) => ({ value: String(account.id), label: account.title })),
   );
 
-  protected readonly topCategoryItems$$ = computed(() =>
+  protected readonly topCategoryItems$$ = computed<ChipSelectItem[]>(() =>
     this.getTransactionCategories().map((cat) => ({
-      id: String(cat.id),
+      value: String(cat.id),
       label: this.getCategoryLabel(cat),
     })),
   );
@@ -155,13 +155,14 @@ export class TransactionForm {
   protected readonly canEditInvestIdentity$$ = computed(() => !this.isEditing$$());
 
   protected readonly kindToggleItems$$ = computed(() => {
-    const expenseLabel = this.isInvestMode$$() ? 'Buy' : 'Expense';
-    const incomeLabel = this.isInvestMode$$() ? 'Sell' : 'Income';
+    const texts = this.t$$().money;
+    const expenseLabel = this.isInvestMode$$() ? texts.transactions.buy : texts.kinds.expense;
+    const incomeLabel = this.isInvestMode$$() ? texts.transactions.sell : texts.kinds.income;
 
     return [
       { id: TransactionKind.EXPENSE, label: expenseLabel },
       { id: TransactionKind.INCOME, label: incomeLabel },
-      { id: TransactionKind.TRANSFER, label: 'Transfer' },
+      { id: TransactionKind.TRANSFER, label: texts.kinds.transfer },
     ];
   });
 
@@ -185,7 +186,9 @@ export class TransactionForm {
     return String(amount);
   });
 
-  protected readonly couponDividendLabel$$ = computed(() => (this.selectedAssetIsBond$$() ? 'Coupon' : 'Dividend'));
+  protected readonly couponDividendLabel$$ = computed(() =>
+    this.selectedAssetIsBond$$() ? this.t$$().money.transactions.coupon : this.t$$().money.transactions.dividend,
+  );
 
   private readonly transactionFormSyncEffect$$ = effect(() => {
     const date = this.dateIsoInput();
@@ -199,6 +202,14 @@ export class TransactionForm {
   });
 
   protected save(): void {
+    this.submit(false);
+  }
+
+  protected duplicate(): void {
+    this.submit(true);
+  }
+
+  private submit(asNew: boolean): void {
     if (!this.isFormValid()) return;
 
     if (this.kind$$() === TransactionKind.TRANSFER) {
@@ -213,7 +224,7 @@ export class TransactionForm {
       const currentTransaction = this.transactionInput();
       const currentTwinId = currentTransaction?.twinId;
 
-      if (currentTransaction?.id && currentTwinId) {
+      if (!asNew && currentTransaction?.id && currentTwinId) {
         this.moneyService.updateTransfer({
           id: currentTransaction.id,
           twinId: currentTwinId,
@@ -287,7 +298,7 @@ export class TransactionForm {
         detailsJSON: details,
       };
 
-      if (currentTransaction?.id) {
+      if (!asNew && currentTransaction?.id) {
         transactionData.id = currentTransaction.id;
         this.moneyService.updateTransaction(transactionData);
       } else {
@@ -317,7 +328,7 @@ export class TransactionForm {
       categoryId: this.categoryId$$() ? Number(this.categoryId$$()) : null,
     };
 
-    if (currentTransaction?.id) {
+    if (!asNew && currentTransaction?.id) {
       transactionData.id = currentTransaction.id;
       this.moneyService.updateTransaction(transactionData);
     } else {
@@ -343,13 +354,13 @@ export class TransactionForm {
 
       return Boolean(
         this.dateISO$$() &&
-          this.accountId$$() &&
-          this.accountToId$$() &&
-          this.accountId$$() !== this.accountToId$$() &&
-          normalizedFrom &&
-          normalizedFrom > 0 &&
-          normalizedTo &&
-          normalizedTo > 0,
+        this.accountId$$() &&
+        this.accountToId$$() &&
+        this.accountId$$() !== this.accountToId$$() &&
+        normalizedFrom &&
+        normalizedFrom > 0 &&
+        normalizedTo &&
+        normalizedTo > 0,
       );
     }
 
@@ -368,13 +379,13 @@ export class TransactionForm {
 
       return Boolean(
         this.dateISO$$() &&
-          this.accountId$$() &&
-          quantity &&
-          quantity > 0 &&
-          price &&
-          price > 0 &&
-          computedAmount &&
-          computedAmount > 0,
+        this.accountId$$() &&
+        quantity &&
+        quantity > 0 &&
+        price &&
+        price > 0 &&
+        computedAmount &&
+        computedAmount > 0,
       );
     }
 
@@ -484,16 +495,7 @@ export class TransactionForm {
   }
 
   private getKindDisplayName(kind: TransactionKind): string {
-    switch (kind) {
-      case TransactionKind.INCOME:
-        return 'Income';
-      case TransactionKind.EXPENSE:
-        return 'Expense';
-      case TransactionKind.TRANSFER:
-        return 'Transfer';
-      default:
-        return kind;
-    }
+    return this.t$$().money.kinds[kind];
   }
 
   protected kindToggleValue(): string[] {
@@ -584,7 +586,7 @@ export class TransactionForm {
 
   protected categoryItems(): DropdownItem[] {
     return [
-      { value: '', label: 'No category' },
+      { value: '', label: this.t$$().money.transactions.noCategory },
       ...this.getTransactionCategories().map((category) => ({
         value: String(category.id),
         label: this.getCategoryLabel(category),
@@ -655,7 +657,9 @@ export class TransactionForm {
 
   private isPersistedInvestKind(kind: TransactionKind): boolean {
     return (
-      kind === TransactionKind.INVEST_BUY || kind === TransactionKind.INVEST_SELL || kind === TransactionKind.INVEST_DIVIDEND
+      kind === TransactionKind.INVEST_BUY ||
+      kind === TransactionKind.INVEST_SELL ||
+      kind === TransactionKind.INVEST_DIVIDEND
     );
   }
 
@@ -728,7 +732,7 @@ export class TransactionForm {
     if (!accountId) return '';
     const account = this.moneyService.accounts$$().find((a) => a.id === Number(accountId)) ?? null;
     if (!account) return '';
-    return `Balance: ${this.getAccountBalanceLabel(account)}`;
+    return this.t$$().money.transactions.balance(this.getAccountBalanceLabel(account));
   }
 
   private getTwinTransaction(transaction: Transaction): Transaction | null {

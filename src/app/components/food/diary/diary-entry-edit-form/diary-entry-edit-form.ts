@@ -11,9 +11,9 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
-import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { I18nService } from '@app/services/i18n.service';
 import { evaluateWholeAmount, isEmptyOrPositiveWholeAmount } from '@app/shared/amount-expression';
 import { DiaryEntry, HistoryEntry, HistoryEntryAction } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -60,6 +60,7 @@ export class DiaryEntryEditForm implements OnDestroy {
   protected readonly chartsPanelElem = viewChild.required<VExpand>('chartsPanelElem');
   protected readonly historyPanelElem = viewChild.required<VExpand>('historyPanelElem');
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly isDeleteConfirmOpen$$ = signal(false);
   protected readonly isDeleting$$ = signal(false);
   protected readonly disablePanelsAnimationTemporarily$$ = signal(false);
@@ -79,7 +80,7 @@ export class DiaryEntryEditForm implements OnDestroy {
   private readonly foodWeightDraftChange$$: WritableSignal<number | null> = signal(null);
 
   protected readonly foodWeightFinal$$ = computed(() => this.computeFoodWeightFinal());
-  protected readonly foodWeightFinalDisplay$$ = computed(() => `${this.foodWeightFinal$$()}г.`);
+  protected readonly foodWeightFinalDisplay$$ = computed(() => `${this.foodWeightFinal$$()}${this.t$$().common.grams}`);
 
   // Mirrors the day's kcal-percent counter shown everywhere else (top bar, nutrition-summary) —
   // draft-aware via FoodDiaryService.setDraftEntryWeight, so this and the top bar are always the
@@ -152,7 +153,6 @@ export class DiaryEntryEditForm implements OnDestroy {
     return this.foodCatalogueService.catalogue$$()?.[this.diaryEntryInput().foodCatalogueId]?.name;
   }
 
-  protected readonly deviceInfoService = inject(DeviceInfoService);
   private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodCatalogueService = inject(FoodCatalogueService);
 
@@ -251,13 +251,13 @@ export class DiaryEntryEditForm implements OnDestroy {
   protected formHistoryEntry(historyEntry: HistoryEntry) {
     switch (historyEntry.action) {
       case HistoryEntryAction.INIT:
-        return `Создано: ${historyEntry.value} г.`;
+        return this.t$$().food.entry.historyCreated(historyEntry.value);
       case HistoryEntryAction.SET:
-        return `Задано: ${historyEntry.value} г.`;
+        return this.t$$().food.entry.historySet(historyEntry.value);
       case HistoryEntryAction.ADD:
-        return `Добавлено: ${historyEntry.value} г.`;
+        return this.t$$().food.entry.historyAdded(historyEntry.value);
       case HistoryEntryAction.SUBTRACT:
-        return `Убрано: ${historyEntry.value} г.`;
+        return this.t$$().food.entry.historyRemoved(historyEntry.value);
     }
   }
 

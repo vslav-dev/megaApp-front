@@ -11,10 +11,6 @@ export class FoodPersonalKcalsService extends BaseFoodService {
 
   public readonly personalKcals$$: WritableSignal<PersonalKcals> = signal({});
 
-  protected getStorageKey(): string {
-    return this.PERSONAL_KCALS_STORAGE_KEY;
-  }
-
   private readonly authService = inject(AuthService);
 
   private readonly resetOnAuthLossEffect$$ = effect(() => {
@@ -40,7 +36,7 @@ export class FoodPersonalKcalsService extends BaseFoodService {
       );
 
       this.personalKcals$$.set(response.data);
-      this.saveToLocalStorage(response.data);
+      this.localStorageService.setUserScoped(this.PERSONAL_KCALS_STORAGE_KEY, response.data);
       return response.data;
     } catch (error) {
       console.error('Failed fetching personal kcals:', error);
@@ -49,7 +45,7 @@ export class FoodPersonalKcalsService extends BaseFoodService {
   }
 
   private loadPersonalKcalsFromLocalStorage(): void {
-    const savedPersonalKcals = this.loadFromLocalStorage<PersonalKcals>();
+    const savedPersonalKcals = this.localStorageService.getUserScoped<PersonalKcals>(this.PERSONAL_KCALS_STORAGE_KEY);
     if (savedPersonalKcals) {
       this.personalKcals$$.set(savedPersonalKcals);
     }

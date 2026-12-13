@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
+import { I18nService } from '@app/services/i18n.service';
 import { PhotoCaptureService } from '@app/services/photo-capture.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { CapturedPhoto } from '@app/shared/types';
@@ -26,6 +27,7 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
   private readonly videoElem = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly canvasElem = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
+  protected readonly t$$ = inject(I18nService).t$$;
   protected readonly isLoading$$ = signal(false);
   protected readonly photoDataUrl$$ = signal<string>('');
   protected readonly error$$ = signal<string>('');
@@ -79,7 +81,7 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
       this.telemetry.record('food.photo_camera_start', performance.now() - startedAt);
     } catch (error) {
       console.error('Error accessing camera:', error);
-      this.error$$.set('Не удалось получить доступ к камере. Проверьте разрешения.');
+      this.error$$.set(this.t$$().food.camera.accessDenied);
       this.telemetry.record('food.photo_camera_start', performance.now() - startedAt, undefined, 'error');
     } finally {
       this.isLoading$$.set(false);
@@ -97,7 +99,7 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
     const ctx = canvas.getContext('2d');
 
     if (!ctx) {
-      this.error$$.set('Ошибка создания изображения');
+      this.error$$.set(this.t$$().food.camera.imageFailed);
       return;
     }
 
@@ -116,7 +118,7 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
             imageBytes: blob.size,
           });
         } else {
-          this.error$$.set('Ошибка создания фото');
+          this.error$$.set(this.t$$().food.camera.photoFailed);
           this.telemetry.record('food.photo_capture', performance.now() - startedAt, undefined, 'error');
         }
       },

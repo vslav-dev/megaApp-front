@@ -1,9 +1,6 @@
 <div class="flex items-center justify-center gap-4 mb-4">
   <div class="w-full text-lg font-semibold">
-    {{ isEditing$$() ? 'Edit Transaction' : 'Add Transaction' }}
-    <v-icon class="hidden"
-            [name]="Icon.CalendarMonth"
-            [size]="0"></v-icon>
+    {{ isEditing$$() ? t$$().money.transactions.editTitle : t$$().money.transactions.createTitle }}
   </div>
 
   <div class="">
@@ -68,21 +65,33 @@
   @if (kind$$() !== TransactionKind.TRANSFER) {
     <div class="flex flex-col gap-2">
       <div class="flex gap-4">
-        <v-dropdown class="w-2/3"
-                    [label]="'Account'"
-                    [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
-                    [placeholder]="'Select an account'"
-                    [isDisabled]="isEditing$$()"
-                    [items]="accountItems()"
-                    [isRequired]="true"
-                    [value]="accountId$$()"
-                    (valueChange)="onAccountChange($event)"></v-dropdown>
+        @if (isCompact$$()) {
+          <v-chip-select class="w-2/3"
+                         [isWrapping]="true"
+                         [label]="t$$().money.transactions.account"
+                         [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
+                         [placeholder]="t$$().money.transactions.selectAccount"
+                         [isDisabled]="isEditing$$()"
+                         [items]="topAccounts$$()"
+                         [value]="accountId$$()"
+                         (valueChange)="onAccountChange($event)" />
+        } @else {
+          <v-dropdown class="w-2/3"
+                      [label]="t$$().money.transactions.account"
+                      [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
+                      [placeholder]="t$$().money.transactions.selectAccount"
+                      [isDisabled]="isEditing$$()"
+                      [items]="accountItems()"
+                      [isRequired]="true"
+                      [value]="accountId$$()"
+                      (valueChange)="onAccountChange($event)"></v-dropdown>
+        }
 
         @if (!isInvestMode$$()) {
           <v-input #amountInputElem
                    class="amount-input w-1/3"
                    inputmode="decimal"
-                   label="Amount"
+                   [label]="t$$().money.transactions.amount"
                    placeholder="0.00"
                    textAlign="right"
                    [(value)]="amount$$">
@@ -102,15 +111,15 @@
         }
       </div>
 
-      @if (!isEditing$$()) {
+      @if (!isEditing$$() && !isCompact$$()) {
         <div class="overflow-hidden transition-all duration-200 ease-in-out"
              [style.maxHeight]="accountId$$() ? '0' : '40px'"
              [style.opacity]="accountId$$() ? '0' : '1'">
           <div class="account-chips-list flex gap-1 pb-1 overflow-x-auto">
-            @for (account of topAccounts$$(); track account.id) {
+            @for (account of topAccounts$$(); track account.value) {
               <button type="button"
                       class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
-                      (click)="onAccountChange(account.id)">{{ account.title }}</button>
+                      (click)="onAccountChange(account.value)">{{ account.label }}</button>
             }
           </div>
         </div>
@@ -119,36 +128,51 @@
 
     @if (!isInvestMode$$()) {
       <div class="flex flex-col gap-2">
-        <div class="flex items-end gap-4">
-          <v-dropdown class="flex-1 min-w-0"
-                      [label]="'Category (optional)'"
-                      [placeholder]="'No category'"
-                      [items]="categoryItems()"
-                      [(value)]="categoryId$$"></v-dropdown>
+        <div class="flex"
+             [class.flex-col]="isCategoryStacked$$()"
+             [class.gap-2]="isCategoryStacked$$()"
+             [class.items-end]="!isCategoryStacked$$()"
+             [class.gap-4]="!isCategoryStacked$$()">
+          @if (isCompact$$()) {
+            <v-chip-select class="flex-1 min-w-0"
+                           [isWrapping]="true"
+                           [label]="t$$().money.transactions.category"
+                           [placeholder]="t$$().money.transactions.noCategory"
+                           [items]="topCategoryItems$$()"
+                           [(value)]="categoryId$$" />
+          } @else {
+            <v-dropdown class="flex-1 min-w-0"
+                        [label]="t$$().money.transactions.category"
+                        [placeholder]="t$$().money.transactions.noCategory"
+                        [items]="categoryItems()"
+                        [(value)]="categoryId$$"></v-dropdown>
+          }
 
           <div class="shrink-0 pb-1">
             <v-checkbox [value]="isGift$$()"
                         (valueChange)="isGift$$.set($event)">
-              Gift
+              {{ t$$().money.transactions.gift }}
             </v-checkbox>
           </div>
         </div>
 
-        <div class="overflow-hidden transition-all duration-200 ease-in-out"
-             [style.maxHeight]="categoryId$$() ? '0' : '52px'"
-             [style.opacity]="categoryId$$() ? '0' : '1'">
-          <div class="flex flex-wrap gap-1 overflow-hidden max-h-[48px]">
-            @for (item of topCategoryItems$$(); track item.id) {
-              <button type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
-                      (click)="categoryId$$.set(item.id)">{{ item.label }}</button>
-            }
+        @if (!isCompact$$()) {
+          <div class="overflow-hidden transition-all duration-200 ease-in-out"
+               [style.maxHeight]="categoryId$$() ? '0' : '52px'"
+               [style.opacity]="categoryId$$() ? '0' : '1'">
+            <div class="flex flex-wrap gap-1 overflow-hidden max-h-[48px]">
+              @for (item of topCategoryItems$$(); track item.value) {
+                <button type="button"
+                        class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
+                        (click)="categoryId$$.set(item.value)">{{ item.label }}</button>
+              }
+            </div>
           </div>
-        </div>
+        }
       </div>
     } @else {
-      <v-dropdown [label]="'Asset'"
-                  [placeholder]="'Select an asset'"
+      <v-dropdown [label]="t$$().money.transactions.asset"
+                  [placeholder]="t$$().money.transactions.selectAsset"
                   [items]="assetItems$$()"
                   [isRequired]="true"
                   [isDisabled]="!canEditInvestIdentity$$()"
@@ -167,13 +191,13 @@
         <div class="flex gap-4">
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Quantity"
+                   [label]="t$$().money.transactions.quantity"
                    placeholder="0"
                    [(value)]="quantity$$" />
 
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Price"
+                   [label]="t$$().money.transactions.price"
                    placeholder="0.00"
                    [(value)]="price$$" />
         </div>
@@ -181,13 +205,13 @@
         <div class="flex gap-4">
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Commission"
+                   [label]="t$$().money.transactions.commission"
                    placeholder="0.00"
                    [(value)]="commissionAmount$$" />
 
           <v-input class="w-1/2"
                    inputmode="decimal"
-                   label="Accrued Interest"
+                   [label]="t$$().money.transactions.accruedInterest"
                    placeholder="0.00"
                    [isDisabled]="!selectedAssetIsBond$$()"
                    [(value)]="accruedInterestAmount$$" />
@@ -196,7 +220,7 @@
 
       @if (!isInvestDividendMode$$()) {
         <v-input inputmode="decimal"
-                 label="Amount"
+                 [label]="t$$().money.transactions.amount"
                  placeholder="0.00"
                  [isDisabled]="true"
                  textAlign="right"
@@ -215,7 +239,7 @@
       } @else {
         <v-input #investDividendAmountElem
                  inputmode="decimal"
-                 label="Amount"
+                 [label]="t$$().money.transactions.amount"
                  placeholder="0.00"
                  textAlign="right"
                  [(value)]="amount$$">
@@ -239,19 +263,30 @@
 
   @else {
     <div class="flex gap-4">
-      <v-dropdown class="w-2/3"
-                  [label]="'Account from'"
-                  [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
-                  [placeholder]="'Select an account'"
-                  [isDisabled]="isEditing$$()"
-                  [items]="accountItems()"
-                  [isRequired]="true"
-                  [(value)]="accountId$$"></v-dropdown>
+      @if (isCompact$$()) {
+        <v-chip-select class="w-2/3"
+                       [isWrapping]="true"
+                       [label]="t$$().money.transactions.accountFrom"
+                       [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
+                       [placeholder]="t$$().money.transactions.selectAccount"
+                       [isDisabled]="isEditing$$()"
+                       [items]="topAccounts$$()"
+                       [(value)]="accountId$$" />
+      } @else {
+        <v-dropdown class="w-2/3"
+                    [label]="t$$().money.transactions.accountFrom"
+                    [labelRight]="getSelectedAccountBalanceLabel(accountId$$())"
+                    [placeholder]="t$$().money.transactions.selectAccount"
+                    [isDisabled]="isEditing$$()"
+                    [items]="accountItems()"
+                    [isRequired]="true"
+                    [(value)]="accountId$$"></v-dropdown>
+      }
 
       <v-input #amountFromElem
                class="amount-input w-1/3"
                inputmode="decimal"
-               label="Amount from"
+               [label]="t$$().money.transactions.amountFrom"
                placeholder="0.00"
                textAlign="right"
                [(value)]="amount$$">
@@ -271,19 +306,30 @@
     </div>
 
     <div class="flex gap-4">
-      <v-dropdown class="w-2/3"
-                  [label]="'Account to'"
-                  [labelRight]="getSelectedAccountBalanceLabel(accountToId$$())"
-                  [placeholder]="'Select an account'"
-                  [isDisabled]="isEditing$$()"
-                  [items]="accountItems()"
-                  [isRequired]="true"
-                  [(value)]="accountToId$$"></v-dropdown>
+      @if (isCompact$$()) {
+        <v-chip-select class="w-2/3"
+                       [isWrapping]="true"
+                       [label]="t$$().money.transactions.accountTo"
+                       [labelRight]="getSelectedAccountBalanceLabel(accountToId$$())"
+                       [placeholder]="t$$().money.transactions.selectAccount"
+                       [isDisabled]="isEditing$$()"
+                       [items]="topAccounts$$()"
+                       [(value)]="accountToId$$" />
+      } @else {
+        <v-dropdown class="w-2/3"
+                    [label]="t$$().money.transactions.accountTo"
+                    [labelRight]="getSelectedAccountBalanceLabel(accountToId$$())"
+                    [placeholder]="t$$().money.transactions.selectAccount"
+                    [isDisabled]="isEditing$$()"
+                    [items]="accountItems()"
+                    [isRequired]="true"
+                    [(value)]="accountToId$$"></v-dropdown>
+      }
 
       <v-input #amountToElem
                class="amount-input w-1/3"
                inputmode="decimal"
-               label="Amount to"
+               [label]="t$$().money.transactions.amountTo"
                placeholder="0.00"
                textAlign="right"
                [(value)]="amountTo$$">
@@ -304,8 +350,8 @@
   }
 
   <div class="flex flex-col gap-2">
-    <v-input label="Notes (optional)"
-             placeholder="Add any notes about this transaction..."
+    <v-input [label]="t$$().money.transactions.notes"
+             [placeholder]="t$$().money.transactions.notesPlaceholder"
              [isTextarea]="true"
              [rows]="2"
              [(value)]="notes$$"
@@ -320,16 +366,17 @@
     </div>
   </div>
 
-  <div class="flex justify-end gap-2">
-    <v-button class="v-primary"
-              [isDisabled]="!isFormValid()"
-              (clickOutput)="save()">
-      {{ isEditing$$() ? 'Update' : 'Add' }}
-    </v-button>
-
-    <v-button surface="flat"
-              (clickOutput)="cancel()">
-      Cancel
-    </v-button>
-  </div>
+  <form-actions [submitLabelInput]="isEditing$$() ? t$$().money.update : t$$().common.add"
+                [isSubmitDisabledInput]="!isFormValid()"
+                (submitOutput)="save()"
+                (cancelOutput)="cancel()">
+    @if (isEditing$$()) {
+      <v-button class="mr-auto"
+                surface="flat"
+                [isDisabled]="!isFormValid()"
+                (clickOutput)="duplicate()">
+        {{ t$$().money.transactions.duplicate }}
+      </v-button>
+    }
+  </form-actions>
 </div>

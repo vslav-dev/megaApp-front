@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { effect, inject, Service, Signal, signal, untracked, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { MetricsBinaryFrameType, NetworkService } from '@app/services/network.service';
 import { NotificationService } from '@app/services/notification.service';
@@ -64,6 +65,8 @@ interface SeriesBuffer {
 
 @Service()
 export class MetricsService {
+  private readonly t$$ = inject(I18nService).t$$;
+
   public readonly isRefreshing$$ = signal(false);
 
   // Every service name any series has ever been buffered under — the runtime-discovered
@@ -276,7 +279,7 @@ export class MetricsService {
       // Shown immediately, not after the usual pending-feedback delay (see SyncEngineService) —
       // that delay exists to skip the flash for requests that usually resolve fast, but a manual
       // history refresh is known to be slow, so the spinner should show right away.
-      this.pendingRefreshNotificationId = this.notificationService.addNotification('warning', 'Refreshing metrics…', {
+      this.pendingRefreshNotificationId = this.notificationService.addNotification('warning', this.t$$().metrics.refreshing, {
         persistent: true,
       });
     }
@@ -299,7 +302,7 @@ export class MetricsService {
         });
         if (showNotification) {
           this.resolvePendingRefreshNotification();
-          this.notificationService.addNotification('success', 'Metrics refreshed');
+          this.notificationService.addNotification('success', this.t$$().metrics.refreshed);
         }
         this.consumePendingHistoryRefresh();
       },
@@ -308,14 +311,14 @@ export class MetricsService {
         this.isRefreshing$$.set(false);
         if (showNotification) {
           this.resolvePendingRefreshNotification();
-          this.notificationService.addNotification('error', 'Failed to refresh metrics');
+          this.notificationService.addNotification('error', this.t$$().metrics.refreshFailed);
         } else if (error.status >= 400 && error.status < 500 && !this.hasNotifiedHistoryError) {
           // A 4xx is a client/config problem, not a transient blip — worth telling the
           // user about once per failure streak, unlike a 5xx/network error which keeps
           // retrying silently on the next heartbeat tick (see plan §"Рефакторинг после
           // ревью", находка 3).
           this.hasNotifiedHistoryError = true;
-          this.notificationService.addNotification('error', 'Failed to refresh metrics');
+          this.notificationService.addNotification('error', this.t$$().metrics.refreshFailed);
         }
         this.telemetry.record(
           'metrics.history_refresh',

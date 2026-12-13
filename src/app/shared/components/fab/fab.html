@@ -1,0 +1,11 @@
+<v-button surface="raised"
+          [isLabelHidden]="true"
+          [borderRadius]="7"
+          [padding]="3"
+          [class.v-primary]="toneInput() === FabTone.Primary"
+          [class.v-danger]="toneInput() === FabTone.Danger"
+          (clickOutput)="clickOutput.emit()">
+  <v-icon v-prefix
+          [name]="iconInput()"
+          [size]="8" />
+</v-button>
