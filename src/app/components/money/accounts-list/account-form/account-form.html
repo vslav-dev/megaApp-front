@@ -1,34 +1,61 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? t$$().money.accounts.editTitle : t$$().money.accounts.createTitle }}</div>
+<div class="mb-4 text-lg font-semibold">
+  {{ isEditing() ? t$$().money.accounts.editTitle : t$$().money.accounts.createTitle }}
+</div>
 
 <div class="flex flex-col gap-4">
-  <div class="flex gap-4">
-    <v-input class="flex-1"
-             [label]="t$$().money.title"
+  <!-- Compact layout: one field per line, choices as chips (a dropdown is cramped on a phone). -->
+  @if (isCompact$$()) {
+    <v-input [label]="t$$().money.title"
              [placeholder]="t$$().money.accounts.titlePlaceholder"
              [(value)]="title$$" />
 
-    <v-dropdown class="flex-1"
-                [label]="t$$().money.accounts.organization"
-                [placeholder]="t$$().money.none"
-                [items]="organizationItems()"
-                [(value)]="organizationId$$"></v-dropdown>
-  </div>
+    <v-chip-select [isWrapping]="true"
+                   [label]="t$$().money.accounts.organization"
+                   [placeholder]="t$$().money.none"
+                   [items]="organizationOptions()"
+                   [(value)]="organizationId$$" />
 
-  <div class="flex gap-4">
-    <v-dropdown class="flex-1"
-                [label]="t$$().money.accounts.currency"
-                [placeholder]="t$$().money.accounts.selectCurrency"
-                [items]="currencyItems()"
-                [isRequired]="true"
-                [(value)]="currencyId$$"></v-dropdown>
+    <v-chip-select [isWrapping]="true"
+                   [label]="t$$().money.accounts.currency"
+                   [placeholder]="t$$().money.accounts.selectCurrency"
+                   [items]="currencyItems()"
+                   [(value)]="currencyId$$" />
 
-    <v-dropdown class="flex-1"
-                [label]="t$$().money.accounts.type"
-                [placeholder]="t$$().money.accounts.selectType"
-                [items]="kindItems()"
-                [isRequired]="true"
-                [(value)]="kind$$"></v-dropdown>
-  </div>
+    <v-chip-select [isWrapping]="true"
+                   [label]="t$$().money.accounts.type"
+                   [placeholder]="t$$().money.accounts.selectType"
+                   [items]="kindItems()"
+                   [(value)]="kind$$" />
+  } @else {
+    <div class="flex gap-4">
+      <v-input class="flex-1"
+               [label]="t$$().money.title"
+               [placeholder]="t$$().money.accounts.titlePlaceholder"
+               [(value)]="title$$" />
+
+      <v-dropdown class="flex-1"
+                  [label]="t$$().money.accounts.organization"
+                  [placeholder]="t$$().money.none"
+                  [items]="organizationItems()"
+                  [(value)]="organizationId$$"></v-dropdown>
+    </div>
+
+    <div class="flex gap-4">
+      <v-dropdown class="flex-1"
+                  [label]="t$$().money.accounts.currency"
+                  [placeholder]="t$$().money.accounts.selectCurrency"
+                  [items]="currencyItems()"
+                  [isRequired]="true"
+                  [(value)]="currencyId$$"></v-dropdown>
+
+      <v-dropdown class="flex-1"
+                  [label]="t$$().money.accounts.type"
+                  [placeholder]="t$$().money.accounts.selectType"
+                  [items]="kindItems()"
+                  [isRequired]="true"
+                  [(value)]="kind$$"></v-dropdown>
+    </div>
+  }
 
   <v-checkbox [value]="isInvest$$()"
               (valueChange)="isInvest$$.set($event)">
@@ -40,16 +67,8 @@
     {{ t$$().money.accounts.archivedAccount }}
   </v-checkbox>
 
-  <div class="flex justify-end gap-2">
-    <v-button class="v-primary"
-              [isDisabled]="!isFormValid()"
-              (clickOutput)="save()">
-      {{ isEditing() ? t$$().money.update : t$$().money.create }}
-    </v-button>
-
-    <v-button surface="flat"
-              (clickOutput)="cancel()">
-      {{ t$$().common.cancel }}
-    </v-button>
-  </div>
+  <form-actions [submitLabelInput]="isEditing() ? t$$().money.update : t$$().money.create"
+                [isSubmitDisabledInput]="!isFormValid()"
+                (submitOutput)="save()"
+                (cancelOutput)="cancel()" />
 </div>

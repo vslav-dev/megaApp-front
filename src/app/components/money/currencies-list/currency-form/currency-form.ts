@@ -1,16 +1,18 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
-import { VButton } from '@ui-kit/components/v-button/v-button';
-import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
-import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
-import { VInput } from '@ui-kit/components/v-input/v-input';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { Currency, SymbolPosition } from '@app/shared/types';
+import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
+import { VChipSelect } from '@ui-kit/components/v-chip-select/v-chip-select';
+import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
+import { VInput } from '@ui-kit/components/v-input/v-input';
 
 @Component({
   selector: 'currency-form',
   templateUrl: './currency-form.html',
-  imports: [VButton, VDropdown, VCheckbox, VInput],
+  imports: [FormActions, VChipSelect, VDropdown, VCheckbox, VInput],
 })
 export class CurrencyForm {
   public readonly currencyInput = input<Currency | null>(null);
@@ -21,10 +23,12 @@ export class CurrencyForm {
   protected readonly t$$ = inject(I18nService).t$$;
   private readonly moneyService = inject(MoneyService);
 
+  // Compact layout: one field per line, the symbol position as chips.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   protected readonly title$$ = signal('');
   protected readonly ticker$$ = signal('');
   protected readonly symbol$$ = signal('');
-  protected readonly symbolPosEnum$$ = signal<SymbolPosition>(SymbolPosition.BEFORE);
+  protected readonly symbolPosEnum$$ = signal<SymbolPosition | null>(SymbolPosition.BEFORE);
   protected readonly whitespace$$ = signal(false);
 
   public constructor() {
@@ -47,13 +51,14 @@ export class CurrencyForm {
   }
 
   protected async save(): Promise<void> {
-    if (!this.title$$() || !this.ticker$$() || !this.symbol$$()) return;
+    const symbolPosEnum = this.symbolPosEnum$$();
+    if (!this.isFormValid() || !symbolPosEnum) return;
 
     const currencyData: Currency = {
       title: this.title$$(),
       ticker: this.ticker$$(),
       symbol: this.symbol$$(),
-      symbolPosEnum: this.symbolPosEnum$$(),
+      symbolPosEnum,
       whitespace: Boolean(this.whitespace$$()),
     };
 
@@ -72,6 +77,10 @@ export class CurrencyForm {
 
   protected cancel(): void {
     this.cancelledOutput.emit();
+  }
+
+  protected isFormValid(): boolean {
+    return Boolean(this.title$$() && this.ticker$$() && this.symbol$$() && this.symbolPosEnum$$());
   }
 
   protected isEditing(): boolean {

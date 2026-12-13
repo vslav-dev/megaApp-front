@@ -1,4 +1,6 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? t$$().money.organizations.editTitle : t$$().money.organizations.createTitle }}</div>
+<div class="mb-4 text-lg font-semibold">
+  {{ isEditing() ? t$$().money.organizations.editTitle : t$$().money.organizations.createTitle }}
+</div>
 
 <div class="flex flex-col gap-4">
   <v-input [label]="t$$().money.title"
@@ -46,16 +48,8 @@
     </div>
   </div>
 
-  <div class="flex justify-end gap-2">
-    <v-button class="v-primary"
-              [isDisabled]="!isFormValid()"
-              (clickOutput)="save()">
-      {{ isEditing() ? t$$().money.update : t$$().money.create }}
-    </v-button>
-
-    <v-button surface="flat"
-              (clickOutput)="cancel()">
-      {{ t$$().common.cancel }}
-    </v-button>
-  </div>
+  <form-actions [submitLabelInput]="isEditing() ? t$$().money.update : t$$().money.create"
+                [isSubmitDisabledInput]="!isFormValid()"
+                (submitOutput)="save()"
+                (cancelOutput)="cancel()" />
 </div>

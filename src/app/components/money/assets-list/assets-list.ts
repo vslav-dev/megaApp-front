@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
 import { parseTransactionDetails } from '@app/shared/money-utils';
 import { Account, AccountKind, Asset, AssetType, Transaction, TransactionKind } from '@app/shared/types';
@@ -11,7 +13,6 @@ import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VInput } from '@ui-kit/components/v-input/v-input';
 import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
-import { injectIconButtonSize } from '@app/components/money/money-sizes';
 
 interface OpenedPosition {
   accountId: number;
@@ -37,7 +38,7 @@ interface AssetGroup {
 @Component({
   selector: 'assets-list',
   templateUrl: './assets-list.html',
-  imports: [DefaultModal, FormModal, VButton, VCard, VIcon, VInput, VToggle, VCheckbox],
+  imports: [FormActions, DefaultModal, FormModal, VButton, VCard, VIcon, VInput, VToggle, VCheckbox],
 })
 export class AssetsList {
   protected readonly Icon = IconName;

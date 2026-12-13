@@ -1,18 +1,9 @@
-import {
-  Component,
-  computed,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { evaluateAmountExpression, normalizeAmountInput } from '@app/shared/amount-expression';
+import { FormActions } from '@app/shared/components/form-actions/form-actions';
 import { parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
 import {
@@ -42,7 +33,7 @@ import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
   selector: 'transaction-form',
   templateUrl: './transaction-form.html',
   styleUrl: './transaction-form.scss',
-  imports: [VButton, VCheckbox, VChipSelect, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
+  imports: [FormActions, VButton, VCheckbox, VChipSelect, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
 })
 export class TransactionForm {
   protected readonly Icon = IconName;
@@ -59,7 +50,6 @@ export class TransactionForm {
   public readonly savedOutput = output<void>();
   public readonly cancelledOutput = output<void>();
 
-
   protected readonly t$$ = inject(I18nService).t$$;
   // On a phone, account and category are picked from chips: a dropdown would open the keyboard.
   protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
@@ -72,6 +62,9 @@ export class TransactionForm {
   protected readonly notes$$ = signal('');
   protected readonly isGift$$ = signal(false);
   protected readonly categoryId$$ = signal<string | null>(null);
+  // Compact layout, no category yet: the wrapping chips take the full width, the gift checkbox goes
+  // under them. Once a category is picked, its single pill and the checkbox share one line again.
+  protected readonly isCategoryStacked$$ = computed(() => this.isCompact$$() && !this.categoryId$$());
   protected readonly assetId$$ = signal<string | null>(null);
   protected readonly quantity$$ = signal('');
   protected readonly price$$ = signal('');
@@ -361,13 +354,13 @@ export class TransactionForm {
 
       return Boolean(
         this.dateISO$$() &&
-          this.accountId$$() &&
-          this.accountToId$$() &&
-          this.accountId$$() !== this.accountToId$$() &&
-          normalizedFrom &&
-          normalizedFrom > 0 &&
-          normalizedTo &&
-          normalizedTo > 0,
+        this.accountId$$() &&
+        this.accountToId$$() &&
+        this.accountId$$() !== this.accountToId$$() &&
+        normalizedFrom &&
+        normalizedFrom > 0 &&
+        normalizedTo &&
+        normalizedTo > 0,
       );
     }
 
@@ -386,13 +379,13 @@ export class TransactionForm {
 
       return Boolean(
         this.dateISO$$() &&
-          this.accountId$$() &&
-          quantity &&
-          quantity > 0 &&
-          price &&
-          price > 0 &&
-          computedAmount &&
-          computedAmount > 0,
+        this.accountId$$() &&
+        quantity &&
+        quantity > 0 &&
+        price &&
+        price > 0 &&
+        computedAmount &&
+        computedAmount > 0,
       );
     }
 
@@ -664,7 +657,9 @@ export class TransactionForm {
 
   private isPersistedInvestKind(kind: TransactionKind): boolean {
     return (
-      kind === TransactionKind.INVEST_BUY || kind === TransactionKind.INVEST_SELL || kind === TransactionKind.INVEST_DIVIDEND
+      kind === TransactionKind.INVEST_BUY ||
+      kind === TransactionKind.INVEST_SELL ||
+      kind === TransactionKind.INVEST_DIVIDEND
     );
   }
 

@@ -1,30 +1,47 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? t$$().money.categories.editTitle : t$$().money.categories.createTitle }}</div>
+<div class="mb-4 text-lg font-semibold">
+  {{ isEditing() ? t$$().money.categories.editTitle : t$$().money.categories.createTitle }}
+</div>
 
 <div class="flex flex-col gap-4">
   <v-input [label]="t$$().money.categories.name"
            [placeholder]="t$$().money.categories.namePlaceholder"
            [(value)]="name$$" />
 
-  <div class="flex gap-4">
-    <v-dropdown class="flex-1"
-                [label]="t$$().money.categories.type"
-                [placeholder]="t$$().money.categories.selectType"
-                [items]="categoryTypeItems()"
-                [isRequired]="true"
-                [isDisabled]="isTypeLocked$$()"
-                [value]="categoryType$$()"
-                (valueChange)="onCategoryTypeChange($event)"></v-dropdown>
+  <!-- Compact layout: one field per line, choices as chips (a dropdown is cramped on a phone). -->
+  @if (isCompact$$()) {
+    <v-chip-select [isWrapping]="true"
+                   [label]="t$$().money.categories.type"
+                   [placeholder]="t$$().money.categories.selectType"
+                   [items]="categoryTypeItems()"
+                   [isDisabled]="isTypeLocked$$()"
+                   [value]="categoryType$$()"
+                   (valueChange)="onCategoryTypeChange($event)" />
 
-    <v-dropdown class="flex-1"
-                [label]="t$$().money.categories.parent"
-                [placeholder]="t$$().money.categories.noParent"
-                [items]="parentCategoryItems()"
-                [(value)]="parentId$$"></v-dropdown>
-  </div>
+    <v-chip-select [isWrapping]="true"
+                   [label]="t$$().money.categories.parent"
+                   [placeholder]="t$$().money.categories.noParent"
+                   [items]="parentCategoryOptions()"
+                   [(value)]="parentId$$" />
+  } @else {
+    <div class="flex gap-4">
+      <v-dropdown class="flex-1"
+                  [label]="t$$().money.categories.type"
+                  [placeholder]="t$$().money.categories.selectType"
+                  [items]="categoryTypeItems()"
+                  [isRequired]="true"
+                  [isDisabled]="isTypeLocked$$()"
+                  [value]="categoryType$$()"
+                  (valueChange)="onCategoryTypeChange($event)"></v-dropdown>
 
-  <!-- Chart colors: the compact layout has no charts to color, and the preview bar here would build
-       the whole chart model just to size its segments. -->
-  @if (!isCompact$$()) {
+      <v-dropdown class="flex-1"
+                  [label]="t$$().money.categories.parent"
+                  [placeholder]="t$$().money.categories.noParent"
+                  [items]="parentCategoryItems()"
+                  [(value)]="parentId$$"></v-dropdown>
+    </div>
+
+    <!-- Chart colors: the compact layout has no charts to color, and the preview bar here would build
+         the whole chart model just to size its segments. -->
     <v-checkbox [value]="hiddenOnCharts$$()"
                 [size]="5"
                 [gap]="2"
@@ -127,16 +144,8 @@
     </div>
   }
 
-  <div class="flex justify-end gap-2">
-    <v-button class="v-primary"
-              [isDisabled]="!name$$() || !categoryType$$()"
-              (clickOutput)="save()">
-      {{ isEditing() ? t$$().money.update : t$$().money.create }}
-    </v-button>
-
-    <v-button surface="flat"
-              (clickOutput)="cancel()">
-      {{ t$$().common.cancel }}
-    </v-button>
-  </div>
+  <form-actions [submitLabelInput]="isEditing() ? t$$().money.update : t$$().money.create"
+                [isSubmitDisabledInput]="!name$$() || !categoryType$$()"
+                (submitOutput)="save()"
+                (cancelOutput)="cancel()" />
 </div>
