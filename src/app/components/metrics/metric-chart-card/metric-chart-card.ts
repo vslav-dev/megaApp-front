@@ -16,11 +16,11 @@ import { I18nService } from '@app/services/i18n.service';
 import { TooltipMode } from '@app/services/metrics-settings.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import {
-  ChartColors,
   createMetricBarConfig,
   createMetricSparseLineConfig,
   MetricTooltipInteractionMode,
 } from '@app/shared/chart-config';
+import { ChartColors } from '@app/shared/chart-colors';
 import { DateTimeFormats } from '@app/shared/i18n/date-time';
 import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
@@ -295,6 +295,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
   private readonly cardWidthPx$$ = signal(0);
   private resizeObserver: ResizeObserver | null = null;
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly i18nService = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
 
@@ -334,7 +335,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint
     // (see createChartConfig/ensureChart: Chart.js doesn't reliably repaint a scale's cached
     // resolved color from an in-place chart.update() alone).
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     const formats = this.i18nService.dateTimeFormats$$();
     if (!canvasElem) return;
     this.ensureChart(canvasElem.nativeElement, chartMode, color, unit, granularity, formats, tooltipMode, colors);

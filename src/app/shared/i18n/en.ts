@@ -293,6 +293,7 @@ export const en = {
     },
     balances: {
       title: 'Balances',
+      total: 'Total',
       chartTitle: 'Account Balances',
       noAccounts: 'No accounts found.',
       aggregated: 'Aggregated',
@@ -502,6 +503,7 @@ export const en = {
     requiredField: 'Required field',
     invalidValue: 'Error',
     customColor: 'Custom color',
+    clearSelection: 'Clear',
     monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
   nav: {

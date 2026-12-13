@@ -103,13 +103,3 @@
   transform: translateY(200%);
   transition: transform var(--animation-duration-medium) ease-in-out;
 }
-
-.fab-hide-slide-right-visible {
-  transform: translateX(0);
-  transition: transform var(--animation-duration-medium) ease-in-out;
-}
-
-.fab-hide-slide-right-hidden {
-  transform: translateX(200%);
-  transition: transform var(--animation-duration-medium) ease-in-out;
-}

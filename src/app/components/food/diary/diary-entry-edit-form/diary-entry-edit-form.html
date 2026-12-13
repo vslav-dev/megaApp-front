@@ -172,10 +172,8 @@
   </div>
 </form>
 
-<v-modal [deviceType]="deviceInfoService.isMobileScreen$$() ? 'mobile' : 'desktop'"
-         [isOpen]="isDeleteConfirmOpen$$()"
-         mobileWidth="min(100vw, 300px)"
-         desktopWidth="300px"
+<v-modal [isOpen]="isDeleteConfirmOpen$$()"
+         width="min(100vw, 300px)"
          [borderRadius]="3"
          [padding]="4"
          (closeOutput)="closeConfirmationModal()">

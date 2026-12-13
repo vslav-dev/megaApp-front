@@ -7,34 +7,42 @@
                    [minHeightPxInput]="minHeightPx"
                    [maxHeightPxInput]="maxHeightPx"
                    (heightPxOutput)="heightPx$$.set($event)" />
-      <div class="flex items-center gap-2">
-        <v-button surface="flat"
-                  [paddingY]="1"
-                  (clickOutput)="showNewTransactionForm()">
-          <v-icon v-prefix
-                  [name]="Icon.Add"
-                  [size]="5"></v-icon>
-          {{ t$$().money.transactions.new }}
-        </v-button>
-      </div>
+      @if (!isPageScroll$$()) {
+        <div class="flex items-center gap-2">
+          <v-button surface="flat"
+                    [paddingY]="1"
+                    (clickOutput)="showNewTransactionForm()">
+            <v-icon v-prefix
+                    [name]="Icon.Add"
+                    [size]="5"></v-icon>
+            {{ t$$().money.transactions.new }}
+          </v-button>
+        </div>
+      }
     </div>
 
     <div #scrollContainer
-         class="overflow-y-scroll"
+         [class.overflow-y-scroll]="!isPageScroll$$()"
          [class.at-top]="isAtTop$$()"
-         [style.height.px]="heightPx$$()"
+         [style.height.px]="isPageScroll$$() ? null : heightPx$$()"
          (scroll)="onScroll($event)">
-      <div [class.pr-1]="!isAtTop$$()"
+      <div [class.pr-1]="!isPageScroll$$() && !isAtTop$$()"
            [style.height.px]="totalScrollHeight$$()">
         <div [style.height.px]="paddingTop$$()"></div>
 
         @for (m of visibleMeasurements$$(); track m.group.date) {
           <div class="mb-2">
             <div class="py-0 mb-0">
-              <div class="group relative flex items-center justify-between h-6">
-                <div class="text-sm">{{ m.group.dateDisplay }}</div>
+              <!-- Day totals: on hover with a mouse; on a touch screen a tap on the day line shows or hides them. -->
+              <div class="group relative flex items-center justify-between h-6"
+                   (click)="toggleDayTotals(m.group.date)">
+                <div [class.text-sm]="!rowScale$$().isLargeText"
+                     [class.text-base]="rowScale$$().isLargeText">{{ m.group.dateDisplay }}</div>
                 @if (dayTotalsByDate$$().get(m.group.date); as dayTotals) {
-                  <div class="hover-actions text-sm font-semibold">
+                  <div class="hover-actions tap-reveal font-semibold"
+                       [class.text-sm]="!rowScale$$().isLargeText"
+                       [class.text-base]="rowScale$$().isLargeText"
+                       [class.is-revealed]="revealedDayTotals$$().has(m.group.date)">
                     @if (dayTotals.income; as income) {
                       <span class="ml-2"
                             style="color: var(--v-color-success)">{{ income }}</span>
@@ -49,35 +57,48 @@
             </div>
 
             @for (transaction of m.group.transactions; track transaction.id) {
-              <div class="group relative last:border-b-0 py-1 border-b border-[rgba(0,0,0,0.1)]">
-                <div class="flex items-center gap-3 text-sm">
+              <swipe-row class="last:border-b-0 border-b border-[rgba(0,0,0,0.1)]"
+                         [style.height.px]="rowHeightPx$$()"
+                         [isOpenInput]="openRowId$$() === transaction.id"
+                         (openChangeOutput)="onRowOpenChange(transaction.id!, $event)">
+                <div class="flex items-center h-full gap-3"
+                     [class.text-sm]="!rowScale$$().isLargeText"
+                     [class.text-base]="rowScale$$().isLargeText">
                   <div class="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
 
                     <span class="shrink-0 flex items-center gap-0.5">
                       @if (transaction.kind === 'transfer') {
                         <v-icon [name]="getAccountKindIcon(transaction.accountId)"
-                                [size]="4"></v-icon>
+                                [size]="rowScale$$().iconSize"></v-icon>
                         @if (getAccountOrgLogoSrc(transaction.accountId); as fromLogo) {
                           <img [src]="fromLogo"
-                               class="object-contain w-4 h-4 rounded"
-                               alt="">
+                               alt=""
+                               class="object-contain rounded"
+                               [style.width]="rowScale$$().logoSize"
+                               [style.height]="rowScale$$().logoSize">
                         }
                         <span class="opacity-75 mx-0.5">→</span>
                         <v-icon [name]="getTransferAccountKindIcon(transaction)"
-                                [size]="4"></v-icon>
+                                [size]="rowScale$$().iconSize"></v-icon>
                         @if (getTransferOrgLogoSrc(transaction); as toLogo) {
                           <img [src]="toLogo"
-                               class="object-contain w-4 h-4 rounded"
-                               alt="">
+                               alt=""
+                               class="object-contain rounded"
+                               [style.width]="rowScale$$().logoSize"
+                               [style.height]="rowScale$$().logoSize">
                         }
                       } @else {
                         <v-icon [name]="getAccountKindIcon(transaction.accountId)"
-                                [size]="4"></v-icon>
-                        <span class="shrink-0 w-4 h-4">
+                                [size]="rowScale$$().iconSize"></v-icon>
+                        <span class="shrink-0"
+                              [style.width]="rowScale$$().logoSize"
+                              [style.height]="rowScale$$().logoSize">
                           @if (getAccountOrgLogoSrc(transaction.accountId); as orgLogo) {
                             <img [src]="orgLogo"
-                                 class="object-contain w-4 h-4 rounded"
-                                 alt="">
+                                 alt=""
+                                 class="object-contain rounded"
+                                 [style.width]="rowScale$$().logoSize"
+                                 [style.height]="rowScale$$().logoSize">
                           }
                         </span>
                       }
@@ -100,7 +121,7 @@
 
                   @if (transaction.isGift) {
                     <v-icon [name]="Icon.FeaturedSeasonalAndGifts"
-                            [size]="4"
+                            [size]="rowScale$$().iconSize"
                             class="shrink-0 opacity-70"></v-icon>
                   }
 
@@ -114,25 +135,25 @@
                   </span>
                 </div>
 
-                <div class="hover-actions">
-                  <v-button surface="flat"
-                            [isLabelHidden]="true"
-                            [padding]="1"
-                            (clickOutput)="showEditTransactionForm(transaction)">
-                    <v-icon v-prefix
-                            [name]="Icon.Edit"
-                            [size]="4"></v-icon>
-                  </v-button>
-                  <v-button class="v-danger"
-                            [isLabelHidden]="true"
-                            [padding]="1"
-                            (clickOutput)="deleteTransaction(transaction.id!)">
-                    <v-icon v-prefix
-                            [name]="Icon.Delete"
-                            [size]="4"></v-icon>
-                  </v-button>
-                </div>
-              </div>
+                <v-button swipe-actions
+                          surface="flat"
+                          [isLabelHidden]="true"
+                          [padding]="actionButton$$().padding"
+                          (clickOutput)="showEditTransactionForm(transaction)">
+                  <v-icon v-prefix
+                          [name]="Icon.Edit"
+                          [size]="actionButton$$().size"></v-icon>
+                </v-button>
+                <v-button swipe-actions
+                          class="v-danger"
+                          [isLabelHidden]="true"
+                          [padding]="actionButton$$().padding"
+                          (clickOutput)="deleteTransaction(transaction.id!)">
+                  <v-icon v-prefix
+                          [name]="Icon.Delete"
+                          [size]="actionButton$$().size"></v-icon>
+                </v-button>
+              </swipe-row>
             }
           </div>
         } @empty {
@@ -158,6 +179,13 @@
 
   </v-card>
 </div>
+
+@if (isPageScroll$$()) {
+  <fab [layerInput]="MoneyFabLayer.AddTransaction"
+       [iconInput]="Icon.Add"
+       [toneInput]="FabTone.Primary"
+       (clickOutput)="showNewTransactionForm()" />
+}
 
 <form-modal [isModalOpen]="showForm$$()"
             (closeOutput)="hideForm()">

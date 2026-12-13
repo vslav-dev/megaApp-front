@@ -46,21 +46,21 @@
           <div class="flex gap-2">
             <v-button surface="flat"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="editCurrency(currency)">
               <v-icon v-prefix
                       [name]="Icon.Edit"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
 
             <v-button class="v-danger"
                       [isDisabled]="!canDeleteCurrency(currency.id!)"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="deleteCurrency(currency.id!)">
               <v-icon v-prefix
                       [name]="Icon.Delete"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
           </div>
         </div>

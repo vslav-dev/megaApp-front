@@ -2,6 +2,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { IncomingWsMessage, OutgoingWsMessage, PongWsMessage, WebSocketMessageType } from '@app/shared/types';
 import { Subject } from 'rxjs';
 import { NotificationService } from './notification.service';
+import { randomUuid } from '@app/shared/uuid';
 
 // One byte prefix identifying a binary WS frame's payload — mirrors
 // megaapp-back's wsFrameMetricsUpdate/wsFrameMetricsLatest (realtime.go).
@@ -217,7 +218,7 @@ export class NetworkService {
     const storageKey = 'megaapp_tab_id';
     const existing = sessionStorage.getItem(storageKey);
     if (existing) return existing;
-    const value = crypto.randomUUID();
+    const value = randomUuid();
     sessionStorage.setItem(storageKey, value);
     return value;
   }

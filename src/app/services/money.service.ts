@@ -128,7 +128,18 @@ export class MoneyService {
   });
   private readonly settingsStore = new NamespaceSettingsStore<MoneySettings>('money', defaultSettings());
 
-  public readonly displayCurrency$$: Signal<string> = computed(() => this.settingsStore.value$$().displayCurrency);
+  // Every account in one currency: nothing to convert, so that currency is the display currency
+  // whatever the setting says, and the currency choice is not offered. Null: no accounts, or several currencies.
+  private readonly soleAccountCurrency$$: Signal<string | null> = computed(() => {
+    const tickers = new Set(
+      this.accounts$$().map((a) => this.currencies$$().find((c) => c.id === a.currencyId)?.ticker ?? null),
+    );
+    return tickers.size === 1 ? ([...tickers][0] ?? null) : null;
+  });
+  public readonly isSingleCurrency$$: Signal<boolean> = computed(() => this.soleAccountCurrency$$() !== null);
+  public readonly displayCurrency$$: Signal<string> = computed(
+    () => this.soleAccountCurrency$$() ?? this.settingsStore.value$$().displayCurrency,
+  );
   public readonly chartRangeStart$$: Signal<string | null> = computed(
     () => this.settingsStore.value$$().chartRangeStart,
   );
@@ -167,8 +178,9 @@ export class MoneyService {
   // mergeSnapshotTransactions() keeps our own state for them instead of letting the snapshot win.
   private readonly pendingTransactionIds = new Set<number>();
 
-  private readonly isDataReady$$: WritableSignal<boolean> = signal(false);
-  public readonly isChartDataReady$$ = computed(() => this.isDataReady$$());
+  // The snapshot (cached or from the server) is applied: lists, balances and charts can render.
+  private readonly dataReady$$: WritableSignal<boolean> = signal(false);
+  public readonly isDataReady$$: Signal<boolean> = this.dataReady$$.asReadonly();
 
   private readonly authService = inject(AuthService);
 
@@ -231,7 +243,7 @@ export class MoneyService {
     this.assets$$.set([]);
     this.transactions$$.set([]);
     this.rateHistory$$.set([]);
-    this.isDataReady$$.set(false);
+    this.dataReady$$.set(false);
     this.pendingTransactionIds.clear();
     this.settingsStore.reset();
   }
@@ -296,7 +308,7 @@ export class MoneyService {
         data.rateHistory.map((item) => ({ ...item, ratesJson: this.parseRatesJson(item.ratesJson) })),
       );
     }
-    if (setReady) this.isDataReady$$.set(true);
+    if (setReady) this.dataReady$$.set(true);
   }
 
   // A snapshot refetch (re-navigating to the money screen) can legitimately reflect

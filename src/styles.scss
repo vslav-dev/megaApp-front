@@ -16,32 +16,35 @@ body {
   height: 100%;
 }
 
-// scrollbar styling
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+// scrollbar styling: only with a mouse. On a touch screen a styled scrollbar turns from an overlay into a
+// classic one that takes 8px of width from every scroll container, e.g. a modal once the keyboard shrinks it.
+@media (hover: hover) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-// Same shared window as every other theme-color transition in the app (see vars.css) —
-// 0s outside the toggle window, SettingsService.applyThemeAnimated's duration during it.
-::-webkit-scrollbar-track {
-  border-radius: 2px;
-  background-color: var(--slate-200);
-  transition: background-color var(--v-theme-transition-duration, 0s);
-}
+  // Same shared window as every other theme-color transition in the app (see vars.css) —
+  // 0s outside the toggle window, SettingsService.applyThemeAnimated's duration during it.
+  ::-webkit-scrollbar-track {
+    border-radius: 2px;
+    background-color: var(--slate-200);
+    transition: background-color var(--v-theme-transition-duration, 0s);
+  }
 
-::-webkit-scrollbar-thumb {
-  border-radius: 2px;
-  background-color: var(--slate-400);
-  transition: background-color var(--v-theme-transition-duration, 0s);
-}
+  ::-webkit-scrollbar-thumb {
+    border-radius: 2px;
+    background-color: var(--slate-400);
+    transition: background-color var(--v-theme-transition-duration, 0s);
+  }
 
-.dark ::-webkit-scrollbar-track {
-  background-color: var(--slate-800);
-}
+  .dark ::-webkit-scrollbar-track {
+    background-color: var(--slate-800);
+  }
 
-.dark ::-webkit-scrollbar-thumb {
-  background-color: var(--slate-600);
+  .dark ::-webkit-scrollbar-thumb {
+    background-color: var(--slate-600);
+  }
 }
 
 .readable-text-bg {

@@ -63,7 +63,7 @@
     <v-slider class="mb-1"
               [valueList]="sliderValueList$$()"
               [isRange]="true"
-              [isTouchMode]="deviceInfoService.isMobileScreen$$()"
+              [isTouchMode]="deviceInfoService.isTouch$$()"
               [min]="0"
               [max]="maxSliderValue$$()"
               [thumbBorderRadius]="2"

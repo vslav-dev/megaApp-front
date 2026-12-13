@@ -9,6 +9,7 @@ import { CacheKey, SETTINGS_AUTO_SAVE_DEBOUNCE_MS } from '@app/shared/const';
 import { IncomingWsMessage, WebSocketMessageType } from '@app/shared/types';
 import { isDeepEqual } from '@app/shared/utils';
 import { firstValueFrom } from 'rxjs';
+import { randomUuid } from '@app/shared/uuid';
 
 // One generic mechanism backing every server-synced settings namespace (core/food/money/metrics),
 // on top of the existing PUT /api/settings/{namespace}. Two save modes share the same state:
@@ -186,7 +187,7 @@ export class NamespaceSettingsStore<T extends object> {
     this.isSaving$$.set(true);
     try {
       await firstValueFrom(
-        this.http.put(`/api/settings/${this.namespace}`, { ...snapshot, operationId: crypto.randomUUID() }),
+        this.http.put(`/api/settings/${this.namespace}`, { ...snapshot, operationId: randomUuid() }),
       );
       this.writeCache(snapshot);
       this.confirmed$$.set(snapshot);

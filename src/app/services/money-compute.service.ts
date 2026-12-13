@@ -1,7 +1,6 @@
 import { Service, Signal, computed, inject, signal } from '@angular/core';
 import { I18nService } from '@app/services/i18n.service';
 import { SeriesColor, SeriesColorInput, assignSeriesColors } from '@app/shared/categorical-palette';
-import { EXPENSE_SERIES_ORDER, INCOME_SERIES_ORDER, SeriesOrder, seriesOrderIndex } from '@app/shared/chart-config';
 import {
   EXPENSE_VIRTUAL_SERIES,
   INCOME_VIRTUAL_SERIES,
@@ -9,6 +8,10 @@ import {
   SeriesChart,
   SeriesResolver,
   createSeriesResolver,
+  EXPENSE_SERIES_ORDER,
+  INCOME_SERIES_ORDER,
+  SeriesOrder,
+  seriesOrderIndex,
 } from '@app/shared/money-series';
 import {
   areArraysShallowEqual,

@@ -273,7 +273,9 @@ export interface TelemetryEvent {
   device: {
     platform: 'mobile' | 'tablet' | 'desktop';
     mobileDevice: boolean;
-    mobileScreen: boolean;
+    phone: boolean;
+    touch: boolean;
+    compact: boolean;
     viewportWidth: number;
     viewportHeight: number;
     screenWidth: number;

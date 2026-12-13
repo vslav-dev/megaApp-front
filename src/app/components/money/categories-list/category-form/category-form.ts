@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyService } from '@app/services/money.service';
@@ -20,7 +21,7 @@ import {
   seriesColor,
   seriesColorById,
 } from '@app/shared/categorical-palette';
-import type { ChartColors } from '@app/shared/chart-config';
+import type { ChartColors } from '@app/shared/chart-colors';
 import { Category, CategoryType } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -67,6 +68,8 @@ export class CategoryForm {
   protected readonly PaletteLimits = PALETTE_LIMITS;
 
   private readonly chartThemeService = inject(ChartThemeService);
+  // Chart colors are only shown where charts are: not in the compact layout.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
 

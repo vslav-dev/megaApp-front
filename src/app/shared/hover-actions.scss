@@ -1,5 +1,47 @@
+// Controls revealed on hover of the nearest `.group` ancestor. A touch screen has no hover, so there
+// they are always shown instead of appearing only after a tap, unless they opt into .tap-reveal below.
+// Hover counts only where a real one exists: a touch browser keeps a tapped element in :hover until
+// the next tap elsewhere, which would pin a .tap-reveal open.
+.hover-reveal {
+  opacity: 0;
+  transition: opacity 150ms;
+
+  &:focus-within {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .group:hover & {
+      opacity: 1;
+    }
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+// Tap-to-reveal: on a touch screen, hidden like on a desktop and shown while its owner marks it
+// .is-revealed (toggled by a tap), sliding in from the right as it fades in.
+.hover-reveal.tap-reveal {
+  @media (hover: none) {
+    opacity: 0;
+    transform: translateX(0.75rem);
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out,
+      background var(--v-theme-transition-duration, 0s);
+
+    &.is-revealed {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
 // Content revealed on hover of the nearest `.group` ancestor, pinned to its right edge over a fade.
 .hover-actions {
+  @extend .hover-reveal;
   position: absolute;
   inset-block: 0;
   right: 0;
@@ -8,12 +50,7 @@
   gap: 0.25rem;
   padding-left: 2.5rem;
   background: linear-gradient(to left, var(--v-color-surface) 60%, transparent);
-  opacity: 0;
   transition:
     opacity 150ms,
     background var(--v-theme-transition-duration, 0s);
-
-  .group:hover & {
-    opacity: 1;
-  }
 }

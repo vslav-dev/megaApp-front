@@ -9,6 +9,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MoneyFabLayer } from '@app/components/money/money-screen-mode';
+import { injectRowActionButtonSize, injectRowScale } from '@app/components/money/money-sizes';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { KeyboardService } from '@app/services/keyboard.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
@@ -21,7 +24,9 @@ import { MoneyService } from '@app/services/money.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
+import { Fab, FabTone } from '@app/shared/components/fab/fab';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
+import { SwipeRow } from '@app/shared/components/swipe-row/swipe-row';
 import { sumDayTotals } from '@app/shared/day-totals';
 import { SeriesChart, filterByEnabledSeries } from '@app/shared/money-series';
 import { areArraysShallowEqual, convertAmount, parseTransactionDetails } from '@app/shared/money-utils';
@@ -63,11 +68,19 @@ interface GroupMeasurement {
   selector: 'transactions-list',
   templateUrl: './transactions-list.html',
   styleUrl: './transactions-list.scss',
-  imports: [BlockTitle, DefaultModal, FormModal, TransactionForm, VButton, VCard, VIcon],
+  imports: [BlockTitle, DefaultModal, Fab, FormModal, SwipeRow, TransactionForm, VButton, VCard, VIcon],
+  host: {
+    '(window:scroll)': 'onWindowScroll()',
+    '(window:resize)': 'onWindowScroll()',
+  },
 })
 export class TransactionsList {
   protected readonly Icon = IconName;
+  protected readonly FabTone = FabTone;
+  // The first FAB above the navigation hamburger.
+  protected readonly MoneyFabLayer = MoneyFabLayer;
 
+  private readonly deviceInfoService = inject(DeviceInfoService);
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly i18nService = inject(I18nService);
@@ -103,10 +116,14 @@ export class TransactionsList {
     }
     return currencyByAccountId;
   });
-  protected readonly isRatesReady$$ = computed(() => this.moneyService.isChartDataReady$$());
+  protected readonly isRatesReady$$ = computed(() => this.moneyService.isDataReady$$());
   protected readonly convertToUnifiedCurrency$$ = this.moneyService.convertToUnifiedCurrency$$;
 
-  protected readonly isLinkedToCharts$$ = computed(() => this.moneyService.linkTransactionsToCharts$$());
+  // The compact layout has no charts, so there is nothing to follow: the setting (synced from a
+  // desktop) does not filter the list there, and the chart models it would need are never built.
+  protected readonly isLinkedToCharts$$ = computed(
+    () => this.moneyService.linkTransactionsToCharts$$() && !this.deviceInfoService.isCompact$$(),
+  );
 
   // With the "follow charts" mode on, only transactions feeding a checked chart series are listed —
   // the same series resolver the charts are built with. Off: the very same array, no copy.
@@ -148,24 +165,42 @@ export class TransactionsList {
   private readonly scrollContainerElem = viewChild<ElementRef<HTMLDivElement>>('scrollContainer');
 
   private readonly HEADER_HEIGHT = 24;
-  private readonly TRANSACTION_HEIGHT = 32;
   private readonly GROUP_BOTTOM_MARGIN = 16;
   private readonly BUFFER_PX = 1200;
+
+  // Rows have fixed heights so the virtual window can be computed without measuring: 48px is a
+  // comfortable finger target (Material 48dp, Apple 44pt), 32px keeps the mouse layout dense.
+  protected readonly rowScale$$ = injectRowScale();
+  protected readonly rowHeightPx$$ = computed(() => (this.deviceInfoService.isTouch$$() ? 48 : 32));
+  protected readonly actionButton$$ = injectRowActionButtonSize();
 
   protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).transactionsListHeightPx$$;
   protected readonly minHeightPx = MIN_TRANSACTIONS_LIST_HEIGHT_PX;
   protected readonly maxHeightPx = MAX_TRANSACTIONS_LIST_HEIGHT_PX;
 
+  // Compact layout: the list has no box of its own and scrolls with the page (one scroll, no nested
+  // one on a phone); the virtual window then follows the page scroll and the window height.
+  protected readonly isPageScroll$$ = this.deviceInfoService.isCompact$$;
+  private readonly windowHeightPx$$ = signal(window.innerHeight);
+  private readonly viewportHeightPx$$ = computed(() =>
+    this.isPageScroll$$() ? this.windowHeightPx$$() : this.heightPx$$(),
+  );
+
   private readonly scrollTop$$ = signal(0);
 
   protected readonly isAtTop$$ = computed(() => this.scrollTop$$() === 0);
 
+  // At most one row has its swipe actions open; any scroll closes it.
+  protected readonly openRowId$$ = signal<number | null>(null);
+  // Days whose totals a tap has revealed (touch screens; a mouse reveals them on hover).
+  protected readonly revealedDayTotals$$ = signal<ReadonlySet<string>>(new Set());
+
   private readonly groupMeasurements$$ = computed<GroupMeasurement[]>(() => {
     const groups = this.groupedTransactions$$();
+    const rowHeight = this.rowHeightPx$$();
     let y = 0;
     return groups.map((group) => {
-      const height =
-        this.HEADER_HEIGHT + group.transactions.length * this.TRANSACTION_HEIGHT + this.GROUP_BOTTOM_MARGIN;
+      const height = this.HEADER_HEIGHT + group.transactions.length * rowHeight + this.GROUP_BOTTOM_MARGIN;
       const measurement: GroupMeasurement = { startY: y, height, group };
       y += height;
       return measurement;
@@ -184,7 +219,7 @@ export class TransactionsList {
     () => {
       const measurements = this.groupMeasurements$$();
       const scrollTop = this.scrollTop$$();
-      const visibleBottom = scrollTop + this.heightPx$$();
+      const visibleBottom = scrollTop + this.viewportHeightPx$$();
       return measurements.filter(
         (m) => m.startY + m.height > scrollTop - this.BUFFER_PX && m.startY < visibleBottom + this.BUFFER_PX,
       );
@@ -222,7 +257,34 @@ export class TransactionsList {
   });
 
   protected onScroll(event: Event): void {
+    if (this.isPageScroll$$()) return;
+    this.openRowId$$.set(null);
     this.scrollTop$$.set((event.target as HTMLElement).scrollTop);
+  }
+
+  // Page scroll in the compact layout: how far the list's top has gone above the viewport.
+  protected onWindowScroll(): void {
+    const container = this.scrollContainerElem()?.nativeElement;
+    if (!this.isPageScroll$$() || !container) return;
+    this.openRowId$$.set(null);
+    this.windowHeightPx$$.set(window.innerHeight);
+    this.scrollTop$$.set(Math.max(0, -container.getBoundingClientRect().top));
+  }
+
+  protected toggleDayTotals(date: string): void {
+    this.revealedDayTotals$$.update((dates) => {
+      const next = new Set(dates);
+      if (!next.delete(date)) next.add(date);
+      return next;
+    });
+  }
+
+  protected onRowOpenChange(transactionId: number, isOpen: boolean): void {
+    if (isOpen) {
+      this.openRowId$$.set(transactionId);
+    } else if (this.openRowId$$() === transactionId) {
+      this.openRowId$$.set(null);
+    }
   }
 
   protected showNewTransactionForm(): void {

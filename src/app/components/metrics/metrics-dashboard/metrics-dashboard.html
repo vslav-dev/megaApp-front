@@ -2,7 +2,7 @@
   <div #stickyHeaderElem
        class="flex flex-wrap items-start gap-2 px-4 pt-2 pb-2 [transition:box-shadow_300ms_ease-out,background-color_var(--v-theme-transition-duration,0s)]"
        [class]="stickyBarClasses$$()"
-       [style.background-color]="deviceInfoService.isDesktopScreen$$() ? 'var(--v-color-bg)' : null">
+       [style.background-color]="!deviceInfoService.isCompact$$() ? 'var(--v-color-bg)' : null">
     <div class="flex flex-wrap flex-initial min-w-0 gap-2">
       @let isDashboardExpanded = isServiceExpanded(dashboardPanelKey);
       <v-button [class.v-primary]="isDashboardExpanded"
@@ -11,7 +11,7 @@
         {{ t$$().metrics.dashboard }}
       </v-button>
 
-      @if (!deviceInfoService.isMobileScreen$$()) {
+      @if (!deviceInfoService.isCompact$$()) {
         @for (entry of headerEntries$$(); track entry.service) {
           @let isEntryExpanded = isServiceExpanded(entry.service);
           @if (entry.isComposite) {

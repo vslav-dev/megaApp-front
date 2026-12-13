@@ -1,4 +1,4 @@
-import type { ChartColors } from '@app/shared/chart-config';
+import type { ChartColors } from '@app/shared/chart-colors';
 import { maxChroma } from '@app/shared/oklch-gamut';
 import type { PaletteTuning } from '@app/shared/types';
 

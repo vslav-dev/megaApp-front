@@ -7,7 +7,7 @@ export const MAX_MONEY_CHART_HEIGHT_PX = 800;
 export const MIN_TRANSACTIONS_LIST_HEIGHT_PX = 300;
 export const MAX_TRANSACTIONS_LIST_HEIGHT_PX = 1600;
 
-// Local-only (per user, per browser) block heights of the money screen.
+// Local-only (per user, per browser) layout of the money screen: block heights and folded blocks.
 @Service()
 export class MoneyLayoutPrefsService {
   public readonly expenseChartHeightPx$$: WritableSignal<number> = persistedSignal(
@@ -29,4 +29,6 @@ export class MoneyLayoutPrefsService {
     'money_transactions_list_height_px',
     893,
   );
+
+  public readonly isBalancesExpanded$$: WritableSignal<boolean> = persistedSignal('money_balances_expanded', true);
 }

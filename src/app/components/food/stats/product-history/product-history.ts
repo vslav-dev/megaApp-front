@@ -1,12 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
-import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import {
   FoodProductHistoryStateService,
   MAX_TRACKED_PRODUCTS,
 } from '@app/services/food/food-product-history-state.service';
-import { FoodScreenMobileTab, FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
+import { FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
 import { I18nService } from '@app/services/i18n.service';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
@@ -62,7 +61,6 @@ export class ProductHistory {
     });
   });
 
-  private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodScreenModeService = inject(FoodScreenModeService);
   private readonly foodAddModalService = inject(FoodAddModalService);
 
@@ -71,9 +69,6 @@ export class ProductHistory {
   }
 
   protected goToDate(dateIso: string): void {
-    this.foodDiaryService.selectedDayIso$$.set(dateIso);
-    if (this.foodScreenModeService.isSingleColumnLayout$$()) {
-      this.foodScreenModeService.mobileTab$$.set(FoodScreenMobileTab.Diary);
-    }
+    this.foodScreenModeService.showDiaryDay(dateIso);
   }
 }

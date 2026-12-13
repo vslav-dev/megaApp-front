@@ -131,7 +131,7 @@
   }
 </div>
 
-@if (hasSearchResults$$() && deviceInfoService.isMobileScreen$$()) {
+@if (hasSearchResults$$() && deviceInfoService.isCompact$$()) {
   <div class="sticky bottom-0 flex justify-start px-4 pb-4">
     <v-button class="v-danger"
               [isLabelHidden]="true"

@@ -123,3 +123,43 @@ export function filterByEnabledSeries(
 ): Transaction[] {
   return transactions.filter((transaction) => hasEnabledSeries(resolveSeries(transaction), enabled));
 }
+
+// A category is listed by its name (user data, the same in any interface language), a virtual series
+// by its id (its label is interface text). Category colors are not here: they are a property of the
+// category (its hue).
+export type SeriesOrder = readonly (string | number)[];
+
+export const EXPENSE_SERIES_ORDER: SeriesOrder = [
+  'Еда',
+  'Алкоголь',
+  'Квартплата',
+  'Развл.',
+  'Отдых',
+  'Проезд',
+  'Одежда',
+  'Связь',
+  'Рекуррентка',
+  'Лекарства',
+  'Хоз.товары',
+  'Запчасти',
+  'Прочее',
+  'Подарок',
+  'Техника',
+];
+
+export const INCOME_SERIES_ORDER: SeriesOrder = [
+  'Зарплата',
+  'Проекты',
+  'Проценты',
+  INCOME_VIRTUAL_SERIES.DIVIDENDS,
+  INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CB_OPEN_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL,
+  INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL,
+];
+
+// A negative id is a virtual series (see above), looked up by id; a category by its name.
+export function seriesOrderIndex(order: SeriesOrder, id: number, name: string): number {
+  const index = order.indexOf(id < 0 ? id : name);
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+}

@@ -288,7 +288,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private readonly onWindowScroll = () => this.isPageScrolled$$.set(window.scrollY > 0);
 
   protected readonly stickyBarClasses$$ = computed(() => {
-    if (!this.deviceInfoService.isDesktopScreen$$()) return '';
+    if (this.deviceInfoService.isCompact$$()) return '';
     return this.isPageScrolled$$()
       ? 'sticky top-0 z-10 shadow-[0_10px_15px_-10px_rgba(0,0,0,0.3)]'
       : 'sticky top-0 z-10';
@@ -307,7 +307,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // the viewport top on mobile where the header isn't sticky) — without it the
   // label sits flush against that edge, which reads as visually "stuck to" it.
   protected readonly stickyLabelTopPx$$ = computed(
-    () => (this.deviceInfoService.isDesktopScreen$$() ? this.stickyHeaderHeightPx$$() : 0) + STICKY_LABEL_GAP_PX,
+    () => (!this.deviceInfoService.isCompact$$() ? this.stickyHeaderHeightPx$$() : 0) + STICKY_LABEL_GAP_PX,
   );
 
   // Which panel is expanded is transient UI state, not persisted anywhere (see
@@ -848,7 +848,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     // Mobile is locked to the Dashboard panel — the header doesn't render service
     // tabs to trigger this (see the template), this guard just makes the lock
     // hold regardless of the call site.
-    if (this.deviceInfoService.isMobileScreen$$() && service !== DASHBOARD_PANEL_KEY) {
+    if (this.deviceInfoService.isCompact$$() && service !== DASHBOARD_PANEL_KEY) {
       return;
     }
 
@@ -1128,7 +1128,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // entirely (see toggleServiceExpanded), so this always wins regardless of
   // whatever expandedPanel$$ was left holding (e.g. from a resize).
   private resolvedExpandedPanel(): string {
-    if (this.deviceInfoService.isMobileScreen$$()) {
+    if (this.deviceInfoService.isCompact$$()) {
       return DASHBOARD_PANEL_KEY;
     }
 

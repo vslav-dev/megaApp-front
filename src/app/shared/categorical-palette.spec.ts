@@ -1,4 +1,4 @@
-import type { ChartColors } from '@app/shared/chart-config';
+import type { ChartColors } from '@app/shared/chart-colors';
 import {
   assignSeriesColors,
   assignSeriesHues,

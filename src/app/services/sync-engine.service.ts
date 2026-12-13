@@ -10,6 +10,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { LocalStorageService } from './local-storage.service';
 import { NotificationService } from './notification.service';
 import { TelemetryService } from './telemetry.service';
+import { randomUuid } from '@app/shared/uuid';
 
 // Normalized shape of a failed request, passed to rollback/error callbacks instead of the raw
 // caught value — callers don't need to know about HttpErrorResponse/TimeoutError/etc.
@@ -173,7 +174,7 @@ export class SyncEngineService {
       endpoint: operation.endpoint,
       data: operation.data,
       feedback: operation.feedback,
-      operationId: crypto.randomUUID(),
+      operationId: randomUuid(),
       retryCount: 0,
       onSuccess,
       onFailure,

@@ -1,4 +1,4 @@
-<!-- @if (deviceInfoService.isDesktopScreen$$()) {
+<!-- @if (!deviceInfoService.isCompact$$()) {
   <div class="mb-4">
     <v-card [borderRadius]="2"
             [padding]="0">
@@ -102,7 +102,7 @@
   }
 </v-accordion>
 
-@if (deviceInfoService.isDesktopScreen$$() || hasSelectedDayDiaryEntries$$() || canRestoreSelectedDay$$()) {
+@if (!deviceInfoService.isCompact$$() || hasSelectedDayDiaryEntries$$() || canRestoreSelectedDay$$()) {
   <div class="flex justify-start gap-3 mt-3">
     @if (hasSelectedDayDiaryEntries$$()) {
       <v-button class="shrink-0"
@@ -128,7 +128,7 @@
       </v-button>
     }
 
-    @if (deviceInfoService.isDesktopScreen$$() && !isAnyAccordionOpen$$()) {
+    @if (!deviceInfoService.isCompact$$() && !isAnyAccordionOpen$$()) {
       <v-button class="v-primary grow"
                 width="100%"
                 (clickOutput)="openAddFoodModal()">
@@ -138,14 +138,11 @@
   </div>
 }
 
-<div class="h-[50vh]"
-     [class.hidden]="deviceInfoService.isDesktopScreen$$()"
+<div bottomSpacer
      (click)="closeAllAccordions()"></div>
 
-<v-modal [deviceType]="deviceInfoService.isMobileScreen$$() ? 'mobile' : 'desktop'"
-         [isOpen]="isDeleteDayConfirmOpen$$()"
-         mobileWidth="min(100vw, 320px)"
-         desktopWidth="320px"
+<v-modal [isOpen]="isDeleteDayConfirmOpen$$()"
+         width="min(100vw, 320px)"
          [borderRadius]="3"
          [padding]="4"
          (closeOutput)="closeDeleteDayConfirmationModal()">

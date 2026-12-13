@@ -14,7 +14,9 @@
           <food-stats-milestones />
         }
         @case (Block.Charts) {
-          <food-stats-charts />
+          @defer (on immediate) {
+            <food-stats-charts />
+          }
         }
         @case (Block.ProductHistory) {
           <food-stats-product-history />

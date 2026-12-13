@@ -1,17 +1,12 @@
 import type { I18nService } from '@app/services/i18n.service';
 import { bmiBandsPlugin } from '@app/shared/bmi-bands-plugin';
-import {
-  createCategoricalPalette,
-  DEFAULT_PALETTE_TUNING,
-  hueToColor,
-  seriesColor,
-} from '@app/shared/categorical-palette';
+import { createCategoricalPalette, hueToColor, seriesColor } from '@app/shared/categorical-palette';
+import { ChartColors } from '@app/shared/chart-colors';
 import { DateTimeFormats } from '@app/shared/i18n/date-time';
 import { Dictionary } from '@app/shared/i18n/en';
 import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { formatMetricTickLabel } from '@app/shared/metrics-series';
-import { INCOME_VIRTUAL_SERIES } from '@app/shared/money-series';
-import { MetricGranularity, PaletteTuning } from '@app/shared/types';
+import { MetricGranularity } from '@app/shared/types';
 import { ChartConfiguration, ChartType, Tooltip, TooltipItem, TooltipPositionerFunction } from 'chart.js';
 
 declare module 'chart.js' {
@@ -46,85 +41,6 @@ export function tooltipValue(item: TooltipItem<'line'>): number {
   const raw = (item.dataset as DatasetWithRawValues)._rawValues;
   return raw?.[item.dataIndex] ?? item.parsed.y ?? 0;
 }
-
-export interface ChartColors {
-  main: string;
-  mainAlpha: string;
-  secondary: string;
-  secondaryAlpha: string;
-  text: string;
-  grid: string;
-  isDark: boolean;
-  // How vivid/light category colors are (see hueToColor); the user's override of the default.
-  palette: PaletteTuning;
-}
-
-export interface MonthLabelsPluginOptions {
-  lineColor: string;
-  lineWidth: number;
-  segmentColor: string;
-  segmentWidth: number;
-  separatorColorChart: string;
-  separatorColorLegend: string;
-  separatorWidth: number;
-  separatorHeight: number;
-  labelColor: string;
-  labelFont: string;
-  labelPadding: number;
-  lineOffset: number;
-  labelOffset: number;
-  shortMonthSwitchMonths: number;
-  yearSwitchMonths: number;
-}
-
-// Previous palette (cool teal, ~183°), kept in case we go back to it:
-// export const CHART_COLORS_LIGHT: ChartColors = {
-//   main: '#578f92',
-//   mainAlpha: '#578f9250',
-//   secondary: '#345b5b',
-//   secondaryAlpha: '#345b5b50',
-//   virtual: '#9fc9cb',
-//   virtualAlpha: '#9fc9cb80',
-// };
-//
-// export const CHART_COLORS_DARK: ChartColors = {
-//   main: '#5a8487',
-//   mainAlpha: '#5a848750',
-//   secondary: '#89b1b3',
-//   secondaryAlpha: '#89b1b350',
-//   virtual: '#496365',
-//   virtualAlpha: '#49636580',
-// };
-
-// Same blue hue (~225°, matching --v-color-primary) in both palettes, but lightness ranking
-// is flipped: on a white surface a darker tone reads as the more prominent one, so light mode
-// goes secondary(darkest) > main; on a dark surface it's the opposite — a
-// lighter tone pops more — so dark mode goes secondary(lightest) > main,
-// keeping the same relative emphasis order in both themes instead of reusing light values as-is.
-// text/grid match --v-color-text-muted / --v-color-border-subtle from flat-blue.css, so
-// axis labels and gridlines read like the rest of the app's chrome instead of Chart.js's
-// own default gray.
-export const CHART_COLORS_LIGHT: ChartColors = {
-  main: '#6278bc',
-  mainAlpha: '#6278bc50',
-  secondary: '#2d3f76',
-  secondaryAlpha: '#2d3f7650',
-  text: '#64748b',
-  grid: '#e2e8f0',
-  isDark: false,
-  palette: DEFAULT_PALETTE_TUNING,
-};
-
-export const CHART_COLORS_DARK: ChartColors = {
-  main: '#545f83',
-  mainAlpha: '#545f8350',
-  secondary: '#8d98b9',
-  secondaryAlpha: '#8d98b950',
-  text: '#94a3b8',
-  grid: '#334155',
-  isDark: true,
-  palette: DEFAULT_PALETTE_TUNING,
-};
 
 type FoodChartTexts = Dictionary['food']['charts'];
 
@@ -256,7 +172,9 @@ export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartText
       scales: {
         x: {
           stacked: true,
-          ticks: {},
+          grid: { color: colors.grid },
+          border: { color: colors.grid },
+          ticks: { color: colors.text },
         },
         y: {
           stacked: true,
@@ -272,37 +190,6 @@ export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartText
 }
 
 export const FOOD_STATS_MONTH_LABELS_PADDING = 24;
-
-export const FOOD_STATS_MONTH_LABELS_OPTIONS_LIGHT: MonthLabelsPluginOptions = {
-  lineColor: 'rgba(0, 0, 0, 0.2)',
-  lineWidth: 1,
-  segmentColor: 'rgba(0, 0, 0, 0.35)',
-  segmentWidth: 2,
-  separatorColorChart: 'rgba(0, 0, 0, 0.1)',
-  separatorColorLegend: 'rgba(0, 0, 0, 0.45)',
-  separatorWidth: 1,
-  separatorHeight: 10,
-  labelColor: '#3f4a5a',
-  labelFont: '12px system-ui, -apple-system, sans-serif',
-  labelPadding: 8,
-  lineOffset: 26,
-  labelOffset: 3,
-  shortMonthSwitchMonths: 6,
-  yearSwitchMonths: 8,
-};
-
-// Same structure as the light variant, but every color anchors to white instead
-// of black — on a dark surface, black-based rgba lines/labels just read as a
-// dirty smudge instead of a clean divider, so opacity blends toward white and
-// labelColor moves to --v-color-text-muted (dark) from flat-blue.css.
-export const FOOD_STATS_MONTH_LABELS_OPTIONS_DARK: MonthLabelsPluginOptions = {
-  ...FOOD_STATS_MONTH_LABELS_OPTIONS_LIGHT,
-  lineColor: 'rgba(255, 255, 255, 0.2)',
-  segmentColor: 'rgba(255, 255, 255, 0.35)',
-  separatorColorChart: 'rgba(255, 255, 255, 0.12)',
-  separatorColorLegend: 'rgba(255, 255, 255, 0.45)',
-  labelColor: '#94a3b8',
-};
 
 // Same grid/border/ticks treatment as createWeightChartConfig (the reference look for the
 // whole app): subtle grid.color/border.color, muted ticks.color, both from the same
@@ -417,46 +304,6 @@ export function createIncomeChartConfig(colors: ChartColors, format: MoneyChartF
 }
 
 // Legend and stack order of the expense and income series; a series that is not listed goes last.
-// A category is listed by its name (user data, the same in any interface language), a virtual series
-// by its id (its label is interface text). Category colors are not here: they are a property of the
-// category (its hue).
-export type SeriesOrder = readonly (string | number)[];
-
-export const EXPENSE_SERIES_ORDER: SeriesOrder = [
-  'Еда',
-  'Алкоголь',
-  'Квартплата',
-  'Развл.',
-  'Отдых',
-  'Проезд',
-  'Одежда',
-  'Связь',
-  'Рекуррентка',
-  'Лекарства',
-  'Хоз.товары',
-  'Запчасти',
-  'Прочее',
-  'Подарок',
-  'Техника',
-];
-
-export const INCOME_SERIES_ORDER: SeriesOrder = [
-  'Зарплата',
-  'Проекты',
-  'Проценты',
-  INCOME_VIRTUAL_SERIES.DIVIDENDS,
-  INCOME_VIRTUAL_SERIES.CB_CLOSED_PNL,
-  INCOME_VIRTUAL_SERIES.CB_OPEN_PNL,
-  INCOME_VIRTUAL_SERIES.CRYPTO_CLOSED_PNL,
-  INCOME_VIRTUAL_SERIES.CRYPTO_OPEN_PNL,
-];
-
-// A negative id is a virtual series (see money-series.ts), looked up by id; a category by its name.
-export function seriesOrderIndex(order: SeriesOrder, id: number, name: string): number {
-  const index = order.indexOf(id < 0 ? id : name);
-  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
-}
-
 export const balanceCategoricalPalette = createCategoricalPalette();
 
 export function rgbToRgba(rgb: string, alpha: number): string {

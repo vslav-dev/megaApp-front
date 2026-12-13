@@ -61,6 +61,7 @@ export const CACHE_KEY_VERSIONS = {
   money_income_chart_height_px: 1,
   money_balances_chart_height_px: 1,
   money_transactions_list_height_px: 1,
+  money_balances_expanded: 1,
   metrics_history_cursors: 1,
   metrics_granularity: 4,
   metrics_active_card_layout_mode: 4,

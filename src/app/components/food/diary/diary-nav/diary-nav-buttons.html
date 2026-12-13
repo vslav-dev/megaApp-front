@@ -1,5 +1,5 @@
 <div class="flex w-full gap-3">
-  @if(deviceInfoService.isDesktopScreen$$()) {
+  @if(!deviceInfoService.isCompact$$()) {
     <v-button surface="flat"
               [isLabelHidden]="true"
               [padding]="1"
@@ -11,7 +11,7 @@
   }
 
   <div class="v-theme-transition grow flex justify-between gap-2 overflow-hidden text-xl"
-       [class.mx-2]="deviceInfoService.isMobileScreen$$()"
+       [class.mx-2]="deviceInfoService.isCompact$$()"
        [style.color]="!isTodaySelected$$() ? 'var(--v-color-primary)' : null">
     <div class="place-content-center whitespace-nowrap overflow-hidden"
          fitTextOnOverflow
@@ -20,7 +20,7 @@
     <div class="place-content-center whitespace-nowrap">{{ dateFormatted$$() }}</div>
   </div>
 
-  @if(deviceInfoService.isDesktopScreen$$()) {
+  @if(!deviceInfoService.isCompact$$()) {
     <div class="flex flex-col">
       <v-button surface="flat"
                 [isLabelHidden]="true"
@@ -46,22 +46,12 @@
   }
 </div>
 
-@if (authService.isAuthenticated$$() && !deviceInfoService.isDesktopScreen$$()) {
+@if (authService.isAuthenticated$$() && deviceInfoService.isCompact$$()) {
   @if (!isAnyAccordionOpen$$()) {
-    <div [class]="deviceInfoService.shouldHideFabButtons$$() ? 'fab-hide-slide-right-hidden' : 'fab-hide-slide-right-visible'"
-         class="fixed right-0 z-20 mr-4"
-         [style.bottom]="addFabBottomPx">
-      <v-button class="v-primary"
-                surface="raised"
-                [isLabelHidden]="true"
-                [borderRadius]="7"
-                [padding]="3"
-                (clickOutput)="openAddFoodModal()">
-        <v-icon v-prefix
-                [name]="Icon.Add"
-                [size]="8" />
-      </v-button>
-    </div>
+    <fab [layerInput]="FoodFabLayer.AddFood"
+         [iconInput]="Icon.Add"
+         [toneInput]="FabTone.Primary"
+         (clickOutput)="openAddFoodModal()" />
   }
 
   <div [class]="deviceInfoService.shouldHideFabButtons$$() ? 'fab-hide-slide-down-hidden' : 'fab-hide-slide-down-visible'"

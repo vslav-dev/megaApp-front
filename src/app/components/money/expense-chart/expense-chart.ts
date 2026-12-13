@@ -24,14 +24,12 @@ import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/ca
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import {
-  ChartColors,
-  EXPENSE_SERIES_ORDER,
   createExpenseChartConfig,
   createMoneyChartFormat,
   formatMonthYearLabel,
-  seriesOrderIndex,
 } from '@app/shared/chart-config';
-import { EXPENSE_VIRTUAL_SERIES } from '@app/shared/money-series';
+import { ChartColors } from '@app/shared/chart-colors';
+import { EXPENSE_VIRTUAL_SERIES, EXPENSE_SERIES_ORDER, seriesOrderIndex } from '@app/shared/money-series';
 import { convertAmount } from '@app/shared/money-utils';
 import { ExpenseChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -84,6 +82,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly telemetry = inject(TelemetryService);
   private readonly today = new Date().toISOString().substring(0, 10);
   private readonly latestRates$$ = computed(() => this.moneyService.getRatesForDate(this.today) ?? {});
@@ -161,7 +160,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     const seriesColors = this.moneyComputeService.expenseSeriesColors$$();
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     this.telemetry.measure(
       'money.expense_chart_render',
       () => {
@@ -193,10 +192,10 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
       ctx.save();
 
       // Was a hardcoded 'rgba(0, 0, 0, 0.15)' — always-black, so on dark theme it barely
-      // showed up at all. Chart.defaults.borderColor is the same theme grid color every
+      // showed up at all. The theme grid color is the same one every
       // scale's own gridlines use, read live on every draw (no stale-cache concern here —
       // unlike Chart.js's own scale rendering, this plugin paints the canvas directly).
-      ctx.strokeStyle = Chart.defaults.borderColor as string;
+      ctx.strokeStyle = this.chartColors$$().grid;
       ctx.lineWidth = 1;
       for (const [i, boundary] of this.yearBoundaries.entries()) {
         const previous = this.yearBoundaries[i - 1];
@@ -222,7 +221,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
 
       const labelY = Math.round((chartArea.bottom + xScale.bottom) / 2);
       const font = Chart.defaults.font;
-      ctx.fillStyle = Chart.defaults.color as string;
+      ctx.fillStyle = this.chartColors$$().text;
       ctx.font = `${font.size ?? 12}px ${font.family ?? 'sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -246,7 +245,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   }
 
   public ngAfterViewInit(): void {
-    this.lastColors = this.chartThemeService.colors$$();
+    this.lastColors = this.chartColors$$();
     const chart = this.createChart(this.lastColors);
     if (chart) this.chart$$.set(chart);
   }
@@ -312,7 +311,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     return seriesColorById(
       this.moneyComputeService.expenseSeriesColors$$(),
       categoryId,
-      this.chartThemeService.colors$$(),
+      this.chartColors$$(),
     );
   }
 

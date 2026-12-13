@@ -92,18 +92,9 @@
          (click)="closeMobileMenu()">
     </div>
 
-    <div [class]="deviceInfoService.shouldHideFabButtons$$() ? 'fab-slide-hidden' : 'fab-slide-visible'"
-         class="fixed bottom-0 right-0 z-50 mb-4 mr-4">
-      <v-button [class.v-danger]="isMobileMenuOpen$$()"
-                surface="raised"
-                [isLabelHidden]="true"
-                [borderRadius]="7"
-                [padding]="3"
-                (click)="toggleMobileMenu()">
-        <v-icon v-prefix
-                [name]="isMobileMenuOpen$$() ? Icon.Close : Icon.Menu"
-                [size]="8" />
-      </v-button>
-    </div>
+    <fab [layerInput]="FAB_NAVIGATION_LAYER"
+         [iconInput]="isMobileMenuOpen$$() ? Icon.Close : Icon.Menu"
+         [toneInput]="isMobileMenuOpen$$() ? FabTone.Danger : FabTone.Default"
+         (clickOutput)="toggleMobileMenu()" />
   }
 }

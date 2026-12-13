@@ -1,5 +1,6 @@
 import {
   EXPENSE_VIRTUAL_SERIES,
+  INCOME_SERIES_ORDER,
   INCOME_VIRTUAL_SERIES,
   SeriesChart,
   SeriesRef,
@@ -7,6 +8,7 @@ import {
   createSeriesResolver,
   filterByEnabledSeries,
   hasEnabledSeries,
+  seriesOrderIndex,
 } from './money-series';
 import { Category, CategoryType, Transaction, TransactionKind } from './types';
 
@@ -213,5 +215,20 @@ describe('hasEnabledSeries', () => {
     expect(hasEnabledSeries([expenseSeries(4)], enabled)).toBe(false);
     expect(hasEnabledSeries([incomeSeries(1)], enabled)).toBe(false);
     expect(hasEnabledSeries([], enabled)).toBe(false);
+  });
+});
+
+describe('seriesOrderIndex', () => {
+  it('finds a category by its name', () => {
+    expect(seriesOrderIndex(INCOME_SERIES_ORDER, 7, 'Проекты')).toBe(1);
+  });
+
+  it('finds a virtual series by its id, whatever its label in the current language', () => {
+    expect(seriesOrderIndex(INCOME_SERIES_ORDER, INCOME_VIRTUAL_SERIES.DIVIDENDS, 'Dividends')).toBe(3);
+    expect(seriesOrderIndex(INCOME_SERIES_ORDER, INCOME_VIRTUAL_SERIES.DIVIDENDS, 'Дивиденды')).toBe(3);
+  });
+
+  it('puts an unlisted series last', () => {
+    expect(seriesOrderIndex(INCOME_SERIES_ORDER, 42, 'Unknown')).toBe(Number.MAX_SAFE_INTEGER);
   });
 });

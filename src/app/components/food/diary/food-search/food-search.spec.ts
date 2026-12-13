@@ -33,7 +33,7 @@ function setup(pickedQuery: string | null = 'конфеты') {
       { provide: FoodCatalogueService, useValue: foodCatalogueFake },
       { provide: FoodDiaryService, useValue: { selectedDayIso$$: signal('2026-10-30'), createDiaryEntry } },
       { provide: AuthService, useValue: { isAdmin$$: signal(false) } },
-      { provide: DeviceInfoService, useValue: { isMobileScreen$$: signal(false) } },
+      { provide: DeviceInfoService, useValue: { isCompact$$: signal(false) } },
     ],
   });
 

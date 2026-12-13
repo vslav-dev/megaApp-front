@@ -293,6 +293,7 @@ export const ru: Dictionary = {
     },
     balances: {
       title: 'Балансы',
+      total: 'Всего',
       chartTitle: 'Балансы счетов',
       noAccounts: 'Счета не найдены.',
       aggregated: 'Суммарно',
@@ -413,7 +414,7 @@ export const ru: Dictionary = {
       deleteConfirm: 'Вы уверены, что хотите удалить эту операцию?',
       shares: (quantity: string, ticker: string) => `${quantity} шт. ${ticker}`,
       assetFallback: (id: number) => `актив №${id}`,
-      editTitle: 'Редактирование операции',
+      editTitle: 'Правка операции',
       createTitle: 'Новая операция',
       account: 'Счёт',
       selectAccount: 'Выберите счёт',
@@ -502,6 +503,7 @@ export const ru: Dictionary = {
     requiredField: 'Обязательное поле',
     invalidValue: 'Ошибка',
     customColor: 'Свой цвет',
+    clearSelection: 'Сбросить',
     monthsShort: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
   },
   nav: {

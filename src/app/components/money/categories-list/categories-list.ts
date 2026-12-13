@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ChartThemeService } from '@app/services/chart-theme.service';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyService } from '@app/services/money.service';
@@ -10,7 +11,7 @@ import { Category, CategoryType } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
-import { ICON_BUTTON } from '@app/components/money/money.const';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 import { CategoryForm } from './category-form/category-form';
 
 @Component({
@@ -22,11 +23,13 @@ export class CategoriesList {
   protected readonly t$$ = inject(I18nService).t$$;
 
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
+  // Chart colors are only shown where charts are: not in the compact layout.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
 
   protected readonly categories$$ = computed(() => this.moneyService.categories$$());
   private readonly transactions$$ = computed(() => this.moneyService.transactions$$());

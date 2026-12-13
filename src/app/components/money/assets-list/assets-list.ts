@@ -11,7 +11,7 @@ import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VInput } from '@ui-kit/components/v-input/v-input';
 import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
-import { ICON_BUTTON } from '@app/components/money/money.const';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 
 interface OpenedPosition {
   accountId: number;
@@ -41,7 +41,7 @@ interface AssetGroup {
 })
 export class AssetsList {
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly moneyService = inject(MoneyService);
   private readonly i18nService = inject(I18nService);

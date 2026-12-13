@@ -20,7 +20,9 @@
     <food-stats-milestones />
   }
   @if (isOpen(Block.Charts)) {
-    <food-stats-charts />
+    @defer (on immediate) {
+      <food-stats-charts />
+    }
   }
   @if (isOpen(Block.TopProducts)) {
     <food-stats-top-products />

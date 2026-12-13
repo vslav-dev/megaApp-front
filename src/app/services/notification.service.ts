@@ -1,6 +1,7 @@
 import { Service, signal, WritableSignal } from '@angular/core';
 import { NOTIFICATION_DEFAULT_DURATION_MS } from '@app/shared/const';
 import { Dictionary } from '@app/shared/i18n/en';
+import { randomUuid } from '@app/shared/uuid';
 
 // A ready text, or a pick from the dictionary made when the toast is shown. Services that I18nService
 // itself depends on (settings, sync, network) can't inject it, so they hand over the pick instead.
@@ -41,7 +42,7 @@ export class NotificationService {
     options?: AddNotificationOptions,
   ): string {
     const notification: NotificationMessage = {
-      id: crypto.randomUUID(),
+      id: randomUuid(),
       type,
       message,
       timestamp: Date.now(),

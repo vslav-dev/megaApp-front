@@ -21,6 +21,7 @@ import { FoodCatalogueService } from '@app/services/food/food-catalogue.service'
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { I18nService } from '@app/services/i18n.service';
 import { KeyboardService } from '@app/services/keyboard.service';
+import { BottomSpacerDirective } from '@app/shared/directives/bottom-spacer.directive';
 import { DiaryEntryWithFullData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VAccordion } from '@ui-kit/components/v-expand/v-accordion';
@@ -47,6 +48,7 @@ import { NutritionSummary } from './nutrition-summary/nutrition-summary';
     VExpand,
     VIcon,
     VRollingNumber,
+    BottomSpacerDirective,
   ],
 })
 export class FoodDiary {
@@ -245,7 +247,7 @@ export class FoodDiary {
       }, 0);
       this.foodDiaryService.focusDiaryEntry(expandingDiaryEntryId);
 
-      if (this.deviceInfoService.isDesktopScreen$$()) return;
+      if (!this.deviceInfoService.isCompact$$()) return;
 
       setTimeout(() => {
         const foodIndex = this.selectedDayDiaryEntries$$().findIndex((food) => food.id === expandingDiaryEntryId);

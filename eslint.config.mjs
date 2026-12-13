@@ -42,6 +42,11 @@ export default tseslint.config(
         'error',
         { patterns: [{ group: ['../*'], message: 'Use the @app/* or @ui-kit/* alias instead of a parent-relative import.' }] },
       ],
+      // crypto.randomUUID() is missing on plain http (the dev server opened from a phone); use randomUuid().
+      'no-restricted-properties': [
+        'error',
+        { object: 'crypto', property: 'randomUUID', message: 'Use randomUuid() from @app/shared/uuid: it also works on plain http.' },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'explicit' }],
       // [LOAD-BEARING] OnPush is the default since Angular 22 (Default was renamed to Eager); the team says not to set it explicitly.

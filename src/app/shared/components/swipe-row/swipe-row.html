@@ -1,0 +1,17 @@
+<div #actionsElem
+     class="swipe-row-actions"
+     [class.hover-actions]="!deviceInfoService.isTouch$$()"
+     (click)="onActionClick()">
+  <ng-content select="[swipe-actions]" />
+</div>
+
+<div class="swipe-row-content"
+     [class.is-dragging]="isDragging$$()"
+     [style.transform]="contentTransform$$()"
+     (pointerdown)="onPointerDown($event)"
+     (pointermove)="onPointerMove($event)"
+     (pointerup)="onPointerUp($event)"
+     (pointercancel)="onPointerCancel()"
+     (click)="onContentClick()">
+  <ng-content />
+</div>

@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
+import { MoneyLayoutPrefsService } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
 import { convertAmount, parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
@@ -12,15 +14,16 @@ import {
   Transaction,
   TransactionKind,
 } from '@app/shared/types';
-import { VCard } from '@ui-kit/components/v-card/v-card';
+import { VExpand } from '@ui-kit/components/v-expand/v-expand';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 
 @Component({
   selector: 'accounts-balance',
   templateUrl: './accounts-balance.html',
-  imports: [VCard, VIcon],
+  imports: [VExpand, VIcon],
 })
 export class AccountsBalance {
+  protected readonly Icon = IconName;
   protected readonly t$$ = inject(I18nService).t$$;
 
   // Edit this array to control the display order of accounts (by account ID).
@@ -28,6 +31,15 @@ export class AccountsBalance {
   private readonly ACCOUNT_DISPLAY_ORDER: readonly number[] = [3, 15, 16, 1, 14];
 
   private readonly moneyService = inject(MoneyService);
+  private readonly layoutPrefs = inject(MoneyLayoutPrefsService);
+
+  // Folded or not is remembered in this browser only. Folded, the header line reads as the total.
+  protected readonly isExpanded$$ = this.layoutPrefs.isBalancesExpanded$$.asReadonly();
+  // The header is tapped to fold, so on a touch screen its line and the total go a size up.
+  protected readonly isTouch$$ = inject(DeviceInfoService).isTouch$$;
+  protected readonly headerTitle$$ = computed(() =>
+    this.isExpanded$$() ? this.t$$().money.balances.title : this.t$$().money.balances.total,
+  );
 
   protected readonly convertToUnifiedCurrency$$ = computed(() => this.moneyService.convertToUnifiedCurrency$$());
   private readonly displayCurrency$$ = computed(() => this.moneyService.displayCurrency$$());
@@ -78,6 +90,10 @@ export class AccountsBalance {
     }
     return this.formatDisplayAmount(total);
   });
+
+  protected onOpened(event: CustomEvent<boolean>): void {
+    this.layoutPrefs.isBalancesExpanded$$.set(event.detail);
+  }
 
   protected getKindIcon(account: Account): IconName {
     switch (account.kind) {

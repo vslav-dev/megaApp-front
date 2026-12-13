@@ -32,10 +32,12 @@
               <div class="flex items-center justify-between gap-4">
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
-                    <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                          [style.background]="getCategoryColor(parentCategory)"></span>
+                    @if (!isCompact$$()) {
+                      <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                            [style.background]="getCategoryColor(parentCategory)"></span>
+                    }
                     <span class="font-medium">{{ parentCategory.name }}</span>
-                    @if (parentCategory.hiddenOnCharts) {
+                    @if (!isCompact$$() && parentCategory.hiddenOnCharts) {
                       <span class="text-xs opacity-60">{{ t$$().money.categories.hiddenOnCharts }}</span>
                     }
                   </div>
@@ -44,21 +46,21 @@
                 <div class="flex gap-2">
                   <v-button surface="flat"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="editCategory(parentCategory)">
                     <v-icon v-prefix
                             [name]="Icon.Edit"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
 
                   <v-button class="v-danger"
                             [isDisabled]="!canDeleteCategory(parentCategory.id!)"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="deleteCategory(parentCategory.id!)">
                     <v-icon v-prefix
                             [name]="Icon.Delete"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
                 </div>
               </div>
@@ -70,10 +72,12 @@
                   <div class="last:border-b-0 py-1 border-b border-[color:var(--v-outline-color)]">
                     <div class="flex items-center justify-between gap-4">
                       <div class="flex flex-1 items-center gap-2">
-                        <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                              [style.background]="getCategoryColor(childCategory)"></span>
+                        @if (!isCompact$$()) {
+                          <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                                [style.background]="getCategoryColor(childCategory)"></span>
+                        }
                         <span>{{ childCategory.name }}</span>
-                        @if (childCategory.hiddenOnCharts) {
+                        @if (!isCompact$$() && childCategory.hiddenOnCharts) {
                           <span class="text-xs opacity-60">{{ t$$().money.categories.hiddenOnCharts }}</span>
                         }
                       </div>
@@ -81,21 +85,21 @@
                       <div class="flex gap-2">
                         <v-button surface="flat"
                                   [isLabelHidden]="true"
-                                  [padding]="iconButton.padding"
+                                  [padding]="iconButton$$().padding"
                                   (clickOutput)="editCategory(childCategory)">
                           <v-icon v-prefix
                                   [name]="Icon.Edit"
-                                  [size]="iconButton.size"></v-icon>
+                                  [size]="iconButton$$().size"></v-icon>
                         </v-button>
 
                         <v-button class="v-danger"
                                   [isDisabled]="!canDeleteCategory(childCategory.id!)"
                                   [isLabelHidden]="true"
-                                  [padding]="iconButton.padding"
+                                  [padding]="iconButton$$().padding"
                                   (clickOutput)="deleteCategory(childCategory.id!)">
                           <v-icon v-prefix
                                   [name]="Icon.Delete"
-                                  [size]="iconButton.size"></v-icon>
+                                  [size]="iconButton$$().size"></v-icon>
                         </v-button>
                       </div>
                     </div>

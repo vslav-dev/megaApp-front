@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
 import { evaluateAmountExpression, normalizeAmountInput } from '@app/shared/amount-expression';
@@ -30,6 +31,7 @@ import {
 import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
+import { ChipSelectItem, VChipSelect } from '@ui-kit/components/v-chip-select/v-chip-select';
 import { VDateWheelInput } from '@ui-kit/components/v-date-wheel-input/v-date-wheel-input';
 import { DropdownItem, VDropdown } from '@ui-kit/components/v-dropdown/v-dropdown';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -40,7 +42,7 @@ import { VToggle } from '@ui-kit/components/v-toggle/v-toggle';
   selector: 'transaction-form',
   templateUrl: './transaction-form.html',
   styleUrl: './transaction-form.scss',
-  imports: [VButton, VCheckbox, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
+  imports: [VButton, VCheckbox, VChipSelect, VDateWheelInput, VDropdown, VIcon, VInput, VToggle],
 })
 export class TransactionForm {
   protected readonly Icon = IconName;
@@ -59,6 +61,8 @@ export class TransactionForm {
 
 
   protected readonly t$$ = inject(I18nService).t$$;
+  // On a phone, account and category are picked from chips: a dropdown would open the keyboard.
+  protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
   protected readonly dateISO$$ = signal('');
   protected readonly accountId$$ = signal<string | null>(null);
   protected readonly accountToId$$ = signal<string | null>(null);
@@ -120,13 +124,13 @@ export class TransactionForm {
 
   protected readonly selectedAssetIsBond$$ = computed(() => this.selectedAsset$$()?.type === AssetType.BOND);
 
-  protected readonly topAccounts$$ = computed(() =>
-    this.getAccounts().map((account) => ({ id: String(account.id), title: account.title })),
+  protected readonly topAccounts$$ = computed<ChipSelectItem[]>(() =>
+    this.getAccounts().map((account) => ({ value: String(account.id), label: account.title })),
   );
 
-  protected readonly topCategoryItems$$ = computed(() =>
+  protected readonly topCategoryItems$$ = computed<ChipSelectItem[]>(() =>
     this.getTransactionCategories().map((cat) => ({
-      id: String(cat.id),
+      value: String(cat.id),
       label: this.getCategoryLabel(cat),
     })),
   );

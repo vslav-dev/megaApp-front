@@ -1,9 +1,9 @@
 import { Component, computed, inject, linkedSignal, WritableSignal } from '@angular/core';
 
 import { AuthService } from '@app/services/auth.service';
-import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { SettingsService } from '@app/services/settings.service';
+import { BottomSpacerDirective } from '@app/shared/directives/bottom-spacer.directive';
 import { DateFormat, formatNumericDate, formatTime, TimeFormat } from '@app/shared/i18n/date-time';
 import { LanguageSetting } from '@app/shared/i18n/language';
 import { KeyOfUserSettings, SettingsChapterNames } from '@app/shared/types';
@@ -20,13 +20,12 @@ const FORMAT_EXAMPLE = new Date(2026, 11, 31, 14, 5);
 @Component({
   selector: 'settings',
   templateUrl: './settings.html',
-  imports: [VButton, VCard, VCheckbox, VToggle],
+  imports: [VButton, VCard, VCheckbox, VToggle, BottomSpacerDirective],
 })
 export class Settings {
   protected readonly KeyOfSettings = KeyOfUserSettings;
 
   protected readonly authService = inject(AuthService);
-  protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly settingsService = inject(SettingsService);
   private readonly i18nService = inject(I18nService);
 

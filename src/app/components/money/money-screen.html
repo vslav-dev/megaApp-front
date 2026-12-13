@@ -1,58 +1,64 @@
 <div class="flex items-stretch justify-center w-full min-w-0 gap-2 p-2">
 
-  <div class="w-96 flex flex-col flex-shrink-0 gap-2">
-    <v-card [borderRadius]="2"
-            [padding]="2">
-      <div class="flex gap-2">
-        <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Setup"
-                  [surface]="activeTab$$() === MoneyTab.Setup ? 'flat' : 'link'"
-                  [isLinkStatic]="activeTab$$() !== MoneyTab.Setup"
-                  [isLabelHidden]="activeTab$$() !== MoneyTab.Setup"
-                  [padding]="2"
-                  (clickOutput)="setActiveTab(MoneyTab.Setup)">
-          <v-icon v-prefix
-                  [name]="Icon.Settings"
-                  [size]="7"></v-icon>
-          {{ t$$().money.tabs.setup }}
-        </v-button>
+  <div class="flex flex-col flex-shrink-0 gap-2"
+       [class.w-96]="!isCompact$$()"
+       [class.w-full]="isCompact$$()">
+    @if (isTabBarVisible$$()) {
+      <v-card [borderRadius]="2"
+              [padding]="2">
+        <div class="flex gap-2">
+          <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Setup"
+                    [surface]="activeTab$$() === MoneyTab.Setup ? 'flat' : 'link'"
+                    [isLinkStatic]="activeTab$$() !== MoneyTab.Setup"
+                    [isLabelHidden]="activeTab$$() !== MoneyTab.Setup"
+                    [padding]="2"
+                    (clickOutput)="setActiveTab(MoneyTab.Setup)">
+            <v-icon v-prefix
+                    [name]="Icon.Settings"
+                    [size]="7"></v-icon>
+            {{ t$$().money.tabs.setup }}
+          </v-button>
 
-        <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Categories"
-                  [surface]="activeTab$$() === MoneyTab.Categories ? 'flat' : 'link'"
-                  [isLinkStatic]="activeTab$$() !== MoneyTab.Categories"
-                  [isLabelHidden]="activeTab$$() !== MoneyTab.Categories"
-                  [padding]="2"
-                  (clickOutput)="setActiveTab(MoneyTab.Categories)">
-          <v-icon v-prefix
-                  [name]="Icon.Category"
-                  [size]="7"></v-icon>
-          {{ t$$().money.tabs.categories }}
-        </v-button>
+          <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Categories"
+                    [surface]="activeTab$$() === MoneyTab.Categories ? 'flat' : 'link'"
+                    [isLinkStatic]="activeTab$$() !== MoneyTab.Categories"
+                    [isLabelHidden]="activeTab$$() !== MoneyTab.Categories"
+                    [padding]="2"
+                    (clickOutput)="setActiveTab(MoneyTab.Categories)">
+            <v-icon v-prefix
+                    [name]="Icon.Category"
+                    [size]="7"></v-icon>
+            {{ t$$().money.tabs.categories }}
+          </v-button>
 
-        <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Assets"
-                  [surface]="activeTab$$() === MoneyTab.Assets ? 'flat' : 'link'"
-                  [isLinkStatic]="activeTab$$() !== MoneyTab.Assets"
-                  [isLabelHidden]="activeTab$$() !== MoneyTab.Assets"
-                  [padding]="2"
-                  (clickOutput)="setActiveTab(MoneyTab.Assets)">
-          <v-icon v-prefix
-                  [name]="Icon.Enterprise"
-                  [size]="7"></v-icon>
-          {{ t$$().money.tabs.assets }}
-        </v-button>
+          <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Assets"
+                    [surface]="activeTab$$() === MoneyTab.Assets ? 'flat' : 'link'"
+                    [isLinkStatic]="activeTab$$() !== MoneyTab.Assets"
+                    [isLabelHidden]="activeTab$$() !== MoneyTab.Assets"
+                    [padding]="2"
+                    (clickOutput)="setActiveTab(MoneyTab.Assets)">
+            <v-icon v-prefix
+                    [name]="Icon.Enterprise"
+                    [size]="7"></v-icon>
+            {{ t$$().money.tabs.assets }}
+          </v-button>
 
-        <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Transactions"
-                  [surface]="activeTab$$() === MoneyTab.Transactions ? 'flat' : 'link'"
-                  [isLinkStatic]="activeTab$$() !== MoneyTab.Transactions"
-                  [isLabelHidden]="activeTab$$() !== MoneyTab.Transactions"
-                  [padding]="2"
-                  (clickOutput)="setActiveTab(MoneyTab.Transactions)">
-          <v-icon v-prefix
-                  [name]="Icon.List"
-                  [size]="7"></v-icon>
-          {{ t$$().money.tabs.transactions }}
-        </v-button>
-      </div>
-    </v-card>
+          @if (!isCompact$$()) {
+            <v-button [class.flex-grow]="activeTab$$() === MoneyTab.Transactions"
+                      [surface]="activeTab$$() === MoneyTab.Transactions ? 'flat' : 'link'"
+                      [isLinkStatic]="activeTab$$() !== MoneyTab.Transactions"
+                      [isLabelHidden]="activeTab$$() !== MoneyTab.Transactions"
+                      [padding]="2"
+                      (clickOutput)="setActiveTab(MoneyTab.Transactions)">
+              <v-icon v-prefix
+                      [name]="Icon.List"
+                      [size]="7"></v-icon>
+              {{ t$$().money.tabs.transactions }}
+            </v-button>
+          }
+        </div>
+      </v-card>
+    }
 
     @if (activeTab$$() === MoneyTab.Setup) {
       <accounts-list />
@@ -69,130 +75,156 @@
     }
 
     @if (activeTab$$() === MoneyTab.Transactions) {
-      <v-expand [isChevronVisible]="true">
-        <div v-header
-             class="flex items-center gap-2 p-2">
-          <v-icon [name]="Icon.Settings"
-                  [size]="5"></v-icon>
-          <span class="text-sm">{{ t$$().money.settings }}</span>
-        </div>
-        <div v-body
-             class="flex flex-col gap-2 p-2">
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">{{ t$$().money.displayCurrency }}</span>
-            <div class="flex items-center gap-2">
-              <div class="flex gap-1">
-                @for (item of currencyToggleItems; track item.id) {
+      <!-- Every setting below may be hidden; then so is the block itself. -->
+      @if (isSettingsVisible$$()) {
+        <v-expand [isChevronVisible]="true">
+          <div v-header
+               class="flex items-center gap-2 p-2">
+            <v-icon [name]="Icon.Settings"
+                    [size]="5"></v-icon>
+            <span class="text-sm">{{ t$$().money.settings }}</span>
+          </div>
+          <div v-body
+               class="flex flex-col gap-2 p-2">
+            <!-- Currency choice: with every account in one currency there is nothing to choose. -->
+            @if (!isSingleCurrency$$()) {
+              <div class="flex items-center justify-between">
+                <span class="text-sm text-gray-400">{{ t$$().money.displayCurrency }}</span>
+                <div class="flex items-center gap-2">
+                  <div class="flex gap-1">
+                    @for (item of currencyToggleItems; track item.id) {
+                      <v-button surface="flat"
+                                [class.v-primary]="displayCurrency$$() === item.id"
+                                [padding]="1"
+                                (clickOutput)="setDisplayCurrency(item.id)">{{ item.label }}</v-button>
+                    }
+                  </div>
+
+                  <div class="v-theme-transition self-stretch w-px border-l border-[var(--v-color-border-subtle)]">
+                  </div>
+
                   <v-button surface="flat"
-                            [class.v-primary]="displayCurrency$$() === item.id"
-                            [padding]="1"
-                            (clickOutput)="setDisplayCurrency(item.id)">{{ item.label }}</v-button>
-                }
+                            [class.v-primary]="convertToUnifiedCurrency$$()"
+                            [isLabelHidden]="true"
+                            [padding]="2"
+                            (clickOutput)="toggleConvertToUnifiedCurrency()">
+                    <v-icon v-prefix
+                            [name]="Icon.CurrencyExchange"
+                            [size]="4"></v-icon>
+                  </v-button>
+                </div>
               </div>
+            }
 
-              <div class="v-theme-transition self-stretch w-px border-l border-[var(--v-color-border-subtle)]"></div>
-
-              <v-button surface="flat"
-                        [class.v-primary]="convertToUnifiedCurrency$$()"
-                        [isLabelHidden]="true"
-                        [padding]="2"
-                        (clickOutput)="toggleConvertToUnifiedCurrency()">
-                <v-icon v-prefix
-                        [name]="Icon.CurrencyExchange"
-                        [size]="4"></v-icon>
-              </v-button>
-            </div>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-400">{{ t$$().money.linkTransactionsToCharts }}</span>
-            <v-button surface="flat"
-                      [class.v-primary]="linkTransactionsToCharts$$()"
-                      [isLabelHidden]="true"
-                      [padding]="2"
-                      (clickOutput)="toggleLinkTransactionsToCharts()">
-              <v-icon v-prefix
-                      [name]="Icon.FilterList"
-                      [size]="4"></v-icon>
-            </v-button>
-          </div>
-          @if (!isChartDataReady$$()) {
-            <div
-                 class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)] h-[61px] flex items-center justify-center">
-              <div class="animate-spin w-4 h-4 border-2 rounded-full"
-                   style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
-            </div>
-          } @else if (allChartMonths$$().length > 1) {
-            <div class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)]">
-              <div class="flex justify-between mb-2 text-xs text-gray-400">
-                <span>{{ sliderStartLabel$$() }}</span>
-                <span>{{ t$$().money.selected(sliderRangeLabel$$()) }}</span>
-                <span>{{ sliderEndLabel$$() }}</span>
+            <!-- Chart settings: the compact layout has no charts. The range slider also reads every
+                 chart model, so rendering it there would build them for nothing. -->
+            @if (!isCompact$$()) {
+              <div class="flex items-center justify-between">
+                <span class="text-sm text-gray-400">{{ t$$().money.linkTransactionsToCharts }}</span>
+                <v-button surface="flat"
+                          [class.v-primary]="linkTransactionsToCharts$$()"
+                          [isLabelHidden]="true"
+                          [padding]="2"
+                          (clickOutput)="toggleLinkTransactionsToCharts()">
+                  <v-icon v-prefix
+                          [name]="Icon.FilterList"
+                          [size]="4"></v-icon>
+                </v-button>
               </div>
-              <v-slider [range]="sliderRange$$()"
-                        [valueList]="chartRangeSliderValueList$$()"
-                        [isRange]="true"
-                        [min]="0"
-                        [max]="chartRangeSliderMax$$()"
-                        [thumbBorderRadius]="2"
-                        (rangeChange)="onChartRangeChange($event)" />
-            </div>
-          }
-        </div>
-      </v-expand>
+              @if (!isDataReady$$()) {
+                <div
+                     class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)] h-[61px] flex items-center justify-center">
+                  <div class="animate-spin w-4 h-4 border-2 rounded-full"
+                       style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
+                </div>
+              } @else if (allChartMonths$$().length > 1) {
+                <div class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)]">
+                  <div class="flex justify-between mb-2 text-xs text-gray-400">
+                    <span>{{ sliderStartLabel$$() }}</span>
+                    <span>{{ t$$().money.selected(sliderRangeLabel$$()) }}</span>
+                    <span>{{ sliderEndLabel$$() }}</span>
+                  </div>
+                  <v-slider [range]="sliderRange$$()"
+                            [valueList]="chartRangeSliderValueList$$()"
+                            [isRange]="true"
+                            [min]="0"
+                            [max]="chartRangeSliderMax$$()"
+                            [thumbBorderRadius]="2"
+                            (rangeChange)="onChartRangeChange($event)" />
+                </div>
+              }
+            }
+          </div>
+        </v-expand>
+      }
 
       <accounts-balance />
       <transactions-list />
     }
+
+    <div bottomSpacer></div>
   </div>
 
-  <div class="flex flex-col flex-1 max-w-full min-w-0 gap-2">
-    <v-card class="w-full max-w-full min-w-0"
-            [borderRadius]="2"
-            [padding]="3">
-      @if (isChartDataReady$$()) {
-        <expense-chart [dataInput]="expenseChartData$$()"
-                       [monthRangeInput]="monthRangeForCharts$$()"
-                       [currencySymbolInput]="displayCurrencySymbol$$()"
-                       [currencyTickerInput]="displayCurrency$$()" />
-      } @else {
-        <div class="flex items-center justify-center"
-             [style.height.px]="expensePlaceholderHeightPx$$()">
-          <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
-               style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
-        </div>
-      }
-    </v-card>
+  <!-- Charts: never rendered in the compact layout, so their models are never built and Chart.js is
+       never downloaded there. On a desktop each chart's code is fetched right away, in parallel with
+       the data, and the chart appears once the data is ready. -->
+  @if (!isCompact$$()) {
+    <div class="flex flex-col flex-1 max-w-full min-w-0 gap-2">
+      <v-card class="w-full max-w-full min-w-0"
+              [borderRadius]="2"
+              [padding]="3">
+        @defer (when isDataReady$$(); prefetch on immediate) {
+          <expense-chart [dataInput]="expenseChartData$$()"
+                         [monthRangeInput]="monthRangeForCharts$$()"
+                         [currencySymbolInput]="displayCurrencySymbol$$()"
+                         [currencyTickerInput]="displayCurrency$$()" />
+        } @placeholder {
+          <div class="flex items-center justify-center"
+               [style.height.px]="expensePlaceholderHeightPx$$()">
+            <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
+                 style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
+          </div>
+        }
+      </v-card>
 
-    <v-card class="w-full max-w-full min-w-0"
-            [borderRadius]="2"
-            [padding]="3">
-      @if (isChartDataReady$$()) {
-        <income-chart [dataInput]="incomeChartData$$()"
-                      [monthRangeInput]="monthRangeForCharts$$()"
-                      [currencySymbolInput]="displayCurrencySymbol$$()" />
-      } @else {
-        <div class="flex items-center justify-center"
-             [style.height.px]="incomePlaceholderHeightPx$$()">
-          <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
-               style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
-        </div>
-      }
-    </v-card>
-
-    <v-card class="w-full max-w-full min-w-0"
-            [borderRadius]="2"
-            [padding]="3">
-      @if (isChartDataReady$$()) {
-        <balances-chart [dataInput]="balanceChartDataClipped$$()"
+      <v-card class="w-full max-w-full min-w-0"
+              [borderRadius]="2"
+              [padding]="3">
+        @defer (when isDataReady$$(); prefetch on immediate) {
+          <income-chart [dataInput]="incomeChartData$$()"
+                        [monthRangeInput]="monthRangeForCharts$$()"
                         [currencySymbolInput]="displayCurrencySymbol$$()" />
-      } @else {
-        <div class="flex items-center justify-center"
-             [style.height.px]="balancesPlaceholderHeightPx$$()">
-          <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
-               style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
-        </div>
-      }
-    </v-card>
-  </div>
+        } @placeholder {
+          <div class="flex items-center justify-center"
+               [style.height.px]="incomePlaceholderHeightPx$$()">
+            <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
+                 style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
+          </div>
+        }
+      </v-card>
+
+      <v-card class="w-full max-w-full min-w-0"
+              [borderRadius]="2"
+              [padding]="3">
+        @defer (when isDataReady$$(); prefetch on immediate) {
+          <balances-chart [dataInput]="balanceChartDataClipped$$()"
+                          [currencySymbolInput]="displayCurrencySymbol$$()" />
+        } @placeholder {
+          <div class="flex items-center justify-center"
+               [style.height.px]="balancesPlaceholderHeightPx$$()">
+            <div class="border-t-transparent animate-spin w-8 h-8 border-2 rounded-full"
+                 style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
+          </div>
+        }
+      </v-card>
+    </div>
+  }
 
 </div>
+
+<!-- Compact layout: the mode toggle between the transactions and the setup screens. -->
+@if (isCompact$$()) {
+  <fab [layerInput]="MoneyFabLayer.ModeToggle"
+       [iconInput]="modeToggleIcon$$()"
+       (clickOutput)="toggleMode()" />
+}

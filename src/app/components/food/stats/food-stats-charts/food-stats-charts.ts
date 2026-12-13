@@ -21,13 +21,12 @@ import { TelemetryService } from '@app/services/telemetry.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { BmiBand, buildBmiBands } from '@app/shared/bmi-bands';
 import {
-  ChartColors,
   FOOD_STATS_MONTH_LABELS_PADDING,
-  MonthLabelsPluginOptions,
   createKcalsChartConfig,
   createWeightChartConfig,
   selectedProductsColor,
 } from '@app/shared/chart-config';
+import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors';
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
 import { parseIsoParts } from '@app/shared/utils';
@@ -89,6 +88,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly dates$$ = computed(() => this.foodStatsService.statsChartData$$().dates);
   private readonly monthLabelsPadding = FOOD_STATS_MONTH_LABELS_PADDING;
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly i18nService = inject(I18nService);
   protected readonly t$$ = this.i18nService.t$$;
   private monthLabelsOptions: MonthLabelsPluginOptions = this.chartThemeService.monthLabelsOptions$$();
@@ -247,8 +247,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   });
 
   protected readonly hasSelection$$ = computed(() => this.productHistoryState.hasSelection$$());
-  protected readonly selectedColor$$ = computed(() => selectedProductsColor(this.chartThemeService.colors$$()));
-  protected readonly restColor$$ = computed(() => this.chartThemeService.colors$$().main);
+  protected readonly selectedColor$$ = computed(() => selectedProductsColor(this.chartColors$$()));
+  protected readonly restColor$$ = computed(() => this.chartColors$$().main);
 
   protected readonly deviceInfoService = inject(DeviceInfoService);
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
@@ -274,12 +274,12 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly bmiBands$$ = computed(() => {
     const height = this.foodSettingsService.height$$();
     if (!height || !this.foodSettingsService.statsWeightBmiBands$$()) return [];
-    return buildBmiBands(height, this.chartThemeService.colors$$().isDark);
+    return buildBmiBands(height, this.chartColors$$().isDark);
   });
 
   private readonly chartsUpdateEffect = effect(() => {
     const data = this.foodStatsService.statsChartDataClipped$$();
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     const bmiBands = this.bmiBands$$();
     this.telemetry.measure(
       'food.stats_charts_render',
@@ -301,7 +301,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   // statsChartDataClipped$$; a second independent getStats() call here used to race that bootstrap
   // call for who decides windowed vs. full history (see plan 28, "Находки в эксплуатации").
   public ngOnInit(): void {
-    this.lastChartColors = this.chartThemeService.colors$$();
+    this.lastChartColors = this.chartColors$$();
     this.initializeCharts(this.lastChartColors);
   }
 

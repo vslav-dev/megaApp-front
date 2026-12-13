@@ -8,7 +8,7 @@ import { Account, AccountKind, Currency, SymbolPosition, Transaction, Transactio
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
-import { ICON_BUTTON } from '@app/components/money/money.const';
+import { injectIconButtonSize } from '@app/components/money/money-sizes';
 import { AccountForm } from './account-form/account-form';
 
 interface AccountBalance {
@@ -23,7 +23,7 @@ interface AccountBalance {
 })
 export class AccountsList {
   protected readonly Icon = IconName;
-  protected readonly iconButton = ICON_BUTTON;
+  protected readonly iconButton$$ = injectIconButtonSize();
 
   private readonly fxTickers = new Set(['USD', 'EUR']);
 

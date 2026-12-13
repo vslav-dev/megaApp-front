@@ -16,10 +16,12 @@ const ANSWER_STORED_ALL = { received: 1, stored: 1, rejected: [] };
 function setup(savedQueue: unknown = null, routerUrl = '/money') {
   const routerEvents = new Subject<RouterEvent>();
   const routerFake: Pick<Router, 'url' | 'events'> = { url: routerUrl, events: routerEvents };
-  const deviceInfoFake: Pick<DeviceInfoService, 'getDevicePlatform' | 'isMobileDevice$$' | 'isMobileScreen$$'> = {
+  const deviceInfoFake: Pick<DeviceInfoService, 'getDevicePlatform' | 'isMobileDevice$$' | 'isPhone$$' | 'isTouch$$' | 'isCompact$$'> = {
     getDevicePlatform: () => 'desktop',
     isMobileDevice$$: (() => false) as DeviceInfoService['isMobileDevice$$'],
-    isMobileScreen$$: (() => false) as DeviceInfoService['isMobileScreen$$'],
+    isPhone$$: (() => false) as DeviceInfoService['isPhone$$'],
+    isTouch$$: (() => false) as DeviceInfoService['isTouch$$'],
+    isCompact$$: (() => false) as DeviceInfoService['isCompact$$'],
   };
   const localStorageFake: Pick<LocalStorageService, 'getUserScoped' | 'setUserScoped'> = {
     getUserScoped: (() => savedQueue) as LocalStorageService['getUserScoped'],

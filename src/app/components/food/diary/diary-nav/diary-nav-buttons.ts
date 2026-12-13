@@ -8,12 +8,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { FOOD_DIARY_ACCORDION_GROUP_ID } from '@app/components/food/diary/food-diary-accordion';
-import { FOOD_FAB_ROW_RIGHT_INSET_PX, FoodFabLayer, foodFabStackBottomPx } from '@app/components/food/food-fab-layout';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { FoodFabLayer } from '@app/services/food/food-screen-mode.service';
 import { I18nService } from '@app/services/i18n.service';
+import { Fab, FAB_STACK_ROW_RIGHT_INSET_PX, FabTone } from '@app/shared/components/fab/fab';
 import { FitTextOnOverflowDirective } from '@app/shared/directives/fit-text-on-overflow.directive';
 import { foodTodayIso } from '@app/shared/food-day';
 import { dateToIsoNoTimeNoTZ, parseIsoParts } from '@app/shared/utils';
@@ -25,7 +26,7 @@ import { AccordionGroupService } from '@ui-kit/services/accordion-group.service'
   selector: 'diary-nav-buttons',
   templateUrl: './diary-nav-buttons.html',
   styleUrl: './diary-nav-buttons.scss',
-  imports: [CommonModule, FitTextOnOverflowDirective, VButton, VIcon],
+  imports: [CommonModule, FitTextOnOverflowDirective, VButton, VIcon, Fab],
 })
 export class DiaryNavButtons {
   private readonly accordionGroupService = inject(AccordionGroupService);
@@ -78,8 +79,9 @@ export class DiaryNavButtons {
   // a milestone "jump to date" button); the native date input just shows it.
   protected readonly selectedDayIso$$ = this.foodDiaryService.selectedDayIso$$;
 
-  protected readonly addFabBottomPx: string = foodFabStackBottomPx(FoodFabLayer.AddFood);
-  protected readonly dateNavRowRightPx: string = `${FOOD_FAB_ROW_RIGHT_INSET_PX}px`;
+  protected readonly FoodFabLayer = FoodFabLayer;
+  protected readonly FabTone = FabTone;
+  protected readonly dateNavRowRightPx: string = `${FAB_STACK_ROW_RIGHT_INSET_PX}px`;
 
   protected formatWeekday(dateIso: string, weekdayStyle: 'long' | 'short'): string {
     const date = new Date(dateIso);

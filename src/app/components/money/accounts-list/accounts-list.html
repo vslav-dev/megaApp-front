@@ -40,21 +40,21 @@
           <div class="flex gap-2">
             <v-button surface="flat"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="editAccount(account)">
               <v-icon v-prefix
                       [name]="Icon.Edit"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
 
             <v-button class="v-danger"
                       [isDisabled]="!canDeleteAccount(account.id!)"
                       [isLabelHidden]="true"
-                      [padding]="iconButton.padding"
+                      [padding]="iconButton$$().padding"
                       (clickOutput)="deleteAccount(account.id!)">
               <v-icon v-prefix
                       [name]="Icon.Delete"
-                      [size]="iconButton.size"></v-icon>
+                      [size]="iconButton$$().size"></v-icon>
             </v-button>
           </div>
         </div>
@@ -92,21 +92,21 @@
                 <div class="flex gap-2">
                   <v-button surface="flat"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="editAccount(account)">
                     <v-icon v-prefix
                             [name]="Icon.Edit"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
 
                   <v-button class="v-danger"
                             [isDisabled]="!canDeleteAccount(account.id!)"
                             [isLabelHidden]="true"
-                            [padding]="iconButton.padding"
+                            [padding]="iconButton$$().padding"
                             (clickOutput)="deleteAccount(account.id!)">
                     <v-icon v-prefix
                             [name]="Icon.Delete"
-                            [size]="iconButton.size"></v-icon>
+                            [size]="iconButton$$().size"></v-icon>
                   </v-button>
                 </div>
               </div>

@@ -21,12 +21,12 @@ import { MoneyService, SuspensionFilter } from '@app/services/money.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import {
-  ChartColors,
   balanceCategoricalPalette,
   createBalanceChartConfig,
   createMoneyChartFormat,
   formatMonthYearLabel,
 } from '@app/shared/chart-config';
+import { ChartColors } from '@app/shared/chart-colors';
 import { BalanceChartAccountSeries, BalanceChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -71,6 +71,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   protected readonly t$$ = this.i18nService.t$$;
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly chartThemeService = inject(ChartThemeService);
+  private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly telemetry = inject(TelemetryService);
 
   // Chart.js caches a scale's resolved grid/border/ticks color internally — mutating
@@ -101,9 +102,8 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       ctx.moveTo(x, top);
       ctx.lineTo(x, bottom);
       ctx.lineWidth = 1;
-      // Reads the live theme color instead of a hardcoded one — same mechanism the
-      // label fillStyle below already uses via Chart.defaults.
-      ctx.strokeStyle = Chart.defaults.color as string;
+      // The live theme text color instead of a hardcoded one, as the year labels use.
+      ctx.strokeStyle = this.chartColors$$().text;
       ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.restore();
@@ -123,10 +123,10 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
       ctx.save();
 
       // Was a hardcoded 'rgba(0, 0, 0, 0.15)' — always-black, so on dark theme it barely
-      // showed up at all. Chart.defaults.borderColor is the same theme grid color every
+      // showed up at all. The theme grid color is the same one every
       // scale's own gridlines use, read live on every draw (no stale-cache concern here —
       // unlike Chart.js's own scale rendering, this plugin paints the canvas directly).
-      ctx.strokeStyle = Chart.defaults.borderColor as string;
+      ctx.strokeStyle = this.chartColors$$().grid;
       ctx.lineWidth = 1;
       for (const [i, boundary] of this.yearBoundaries.entries()) {
         const previous = this.yearBoundaries[i - 1];
@@ -151,7 +151,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
 
       const labelY = Math.round((chartArea.bottom + xScale.bottom) / 2);
       const font = Chart.defaults.font;
-      ctx.fillStyle = Chart.defaults.color as string;
+      ctx.fillStyle = this.chartColors$$().text;
       ctx.font = `${font.size ?? 12}px ${font.family ?? 'sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -175,7 +175,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     const showByAccount = this.showByAccount$$();
     const activeSeries = this.activeAccountSeries$$();
     const suspensionFilter = this.suspensionFilter$$();
-    const colors = this.chartThemeService.colors$$();
+    const colors = this.chartColors$$();
     this.telemetry.measure(
       'money.balance_chart_render',
       () => {
@@ -204,7 +204,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   }
 
   public ngAfterViewInit(): void {
-    this.lastColors = this.chartThemeService.colors$$();
+    this.lastColors = this.chartColors$$();
     const chart = this.createChart(this.lastColors);
     if (chart) this.chart$$.set(chart);
   }
@@ -273,7 +273,7 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   }
 
   protected getAccountColor(accountId: number): string {
-    return balanceCategoricalPalette.getColor(String(accountId), this.chartThemeService.colors$$());
+    return balanceCategoricalPalette.getColor(String(accountId), this.chartColors$$());
   }
 
   private rebuildChartDatasets(
