@@ -29,8 +29,11 @@
 }
 
 .timeline-board {
-  --date-col-w: 72px;
+  // The day label's columns, gaps and side padding (timeline-row.scss) add up to it.
+  --date-col-w: 95px;
   --scrollbar-w: 8px;
+  // The hour ruler's height: the digits sit just above the first row.
+  --header-h: 22px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -50,7 +53,7 @@
 }
 
 .timeline-board.with-year {
-  --date-col-w: 105px;
+  --date-col-w: 133px;
 }
 
 .timeline-header {
@@ -58,7 +61,7 @@
   grid-template-columns: var(--date-col-w) minmax(0, 1fr);
   column-gap: var(--unit-3);
   flex: 0 0 auto;
-  height: 34px;
+  height: var(--header-h);
   padding-right: var(--scrollbar-w);
 }
 
@@ -72,7 +75,7 @@
   position: absolute;
   top: 2px;
   transform: translateX(-50%);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--v-color-text-muted);
 }
 
@@ -113,7 +116,7 @@
 
 .timeline-grid {
   position: absolute;
-  top: 34px;
+  top: var(--header-h);
   right: var(--scrollbar-w);
   bottom: 0;
   left: calc(var(--date-col-w) + var(--unit-3));

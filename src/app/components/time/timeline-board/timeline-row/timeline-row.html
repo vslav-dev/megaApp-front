@@ -1,11 +1,12 @@
 @let label = dayLabel$$();
 <div class="day-label"
-     [class.weekend]="isWeekend$$()">
-  <span>{{ label.weekday }}</span>
-  <span>{{ label.month }}</span>
-  <span>{{ label.day }}</span>
+     [class.weekend]="isWeekend$$()"
+     [class.day-first]="isDayBeforeMonth$$()">
+  <span class="day-weekday">{{ label.weekday }}</span>
+  <span class="day-month">{{ label.month }}</span>
+  <span class="day-day">{{ label.day }}</span>
   @if (showYearInput()) {
-    <span>{{ label.year }}</span>
+    <span class="day-year">{{ label.year }}</span>
   }
 </div>
 

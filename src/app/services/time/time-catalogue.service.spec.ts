@@ -4,8 +4,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
-import { NotificationService } from '@app/services/notification.service';
+import { NotificationService, NotificationText, resolveNotificationText } from '@app/services/notification.service';
+import { ApiErrorCode } from '@app/services/sync-engine.service';
 import { TelemetryService } from '@app/services/telemetry.service';
+import { en } from '@app/shared/i18n/en';
 import { TimeActivity, TimeCatalog, TimeVariant } from '@app/shared/time-types';
 import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { TimeCatalogueService } from './time-catalogue.service';
@@ -23,6 +25,12 @@ function variant(id: number, overrides: Partial<TimeVariant> = {}): TimeVariant 
     updatedAt: '',
     ...overrides,
   };
+}
+
+// The kind and English text of the last notification shown.
+function lastNotification(addNotification: ReturnType<typeof vi.fn>): [string, string] {
+  const [kind, text] = addNotification.mock.lastCall as [string, NotificationText];
+  return [kind, resolveNotificationText(text, en)];
 }
 
 function setup() {
@@ -100,7 +108,7 @@ describe('TimeCatalogueService mutations', () => {
 
     expect(await saved).toBe(true);
     expect(service.variants$$().map((v) => [v.id, v.name])).toEqual([[9, 'Youtube']]);
-    expect(addNotification).toHaveBeenCalledWith('success', 'Variant added');
+    expect(lastNotification(addNotification)).toEqual(['success', 'Variant added']);
     httpMock.verify();
   });
 
@@ -121,29 +129,34 @@ describe('TimeCatalogueService mutations', () => {
     httpMock.verify();
   });
 
-  it('leaves state unchanged on a refusal and shows the server reason', async () => {
+  it.each([
+    [ApiErrorCode.VariantInUse, en.time.notify.variantInUse],
+    [ApiErrorCode.VariantLastOfActivity, en.time.notify.variantLastOfActivity],
+  ])('leaves state unchanged on a refusal coded %s and shows its own text', async (code, text) => {
     const { service, httpMock, addNotification } = setup();
     service.variants$$.set([variant(3)]);
 
     const deleted = service.deleteVariant(3);
     httpMock
       .expectOne('/api/time/variants/3')
-      .flush({ success: false, error: 'Variant is used by existing entries' }, { status: 409, statusText: 'Conflict' });
+      .flush({ success: false, error: 'Server text', code }, { status: 409, statusText: 'Conflict' });
 
     expect(await deleted).toBe(false);
     expect(service.variants$$().map((v) => v.id)).toEqual([3]);
-    expect(addNotification).toHaveBeenCalledWith('error', 'Variant is used by existing entries');
+    expect(lastNotification(addNotification)).toEqual(['error', text]);
     httpMock.verify();
   });
 
-  it('falls back to the generic message when the server gives no reason', async () => {
+  it('shows the generic text, never the server one, for an error without a known code', async () => {
     const { service, httpMock, addNotification } = setup();
 
     const saved = service.updateActivity(1, { name: 'Media', color: '#000000', isArchived: false });
-    httpMock.expectOne('/api/time/activities/1').flush(null, { status: 500, statusText: 'Server Error' });
+    httpMock
+      .expectOne('/api/time/activities/1')
+      .flush({ success: false, error: 'Server text' }, { status: 500, statusText: 'Server Error' });
 
     expect(await saved).toBe(false);
-    expect(addNotification).toHaveBeenCalledWith('error', 'Failed to save changes');
+    expect(lastNotification(addNotification)).toEqual(['error', 'Failed to save changes']);
     httpMock.verify();
   });
 

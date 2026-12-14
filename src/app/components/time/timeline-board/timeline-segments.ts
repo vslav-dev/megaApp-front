@@ -1,3 +1,4 @@
+import { Dictionary } from '@app/shared/i18n/en';
 import { measureTextWidthPx } from '@app/shared/text-measure';
 import { parseIsoParts } from '@app/shared/utils';
 import { TimeActivity, TimeEntry, TimeVariant } from '@app/shared/time-types';
@@ -19,13 +20,18 @@ const LINE_HEIGHT_PX = 13;
 const MIN_GAP_PX = 4;
 const NBSP = ' ';
 
+// The duration abbreviations (h, m) shared with the metrics.
+export type DurationUnits = Dictionary['metrics']['units'];
+export type DayNames = Dictionary['time']['board'];
+
 export interface Segment {
   entryId: number;
   startMinute: number;
   endMinute: number;
   isTrueStart: boolean;
   isTrueEnd: boolean;
-  durationLabel: string;
+  // The whole entry's length, not only this day's part.
+  durationMinutes: number;
   label: string;
   // Background variant name, or null: the segment then has no background band.
   backgroundLabel: string | null;
@@ -78,16 +84,11 @@ export function toAbsoluteMinutes(iso: string): number {
   return dayIsoToDayNumber(iso.slice(0, 10)) * MINUTES_PER_DAY + minutesOfDay(iso);
 }
 
-// Formatters are costly to create: one each for the whole app, not one per call.
-const weekdayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short' });
-
-export function dayLabel(dayIso: string): DayLabel {
+export function dayLabel(dayIso: string, names: DayNames): DayLabel {
   const [year, month, day] = parseIsoParts(dayIso);
-  const date = new Date(year, month - 1, day);
   return {
-    weekday: weekdayFormat.format(date),
-    month: monthFormat.format(date),
+    weekday: names.weekdays[new Date(year, month - 1, day).getDay()] ?? '',
+    month: names.months[month - 1] ?? '',
     day: String(day),
     year: String(year),
   };
@@ -121,7 +122,7 @@ export function buildDaySegments(
       endMinute: crossesMidnight ? MINUTES_PER_DAY : minutesOfDay(entry.endAt),
       isTrueStart: true,
       isTrueEnd: !crossesMidnight,
-      durationLabel: durationLabel(toAbsoluteMinutes(entry.startAt), toAbsoluteMinutes(entry.endAt)),
+      durationMinutes: toAbsoluteMinutes(entry.endAt) - toAbsoluteMinutes(entry.startAt),
       ...describeEntry(entry, activityById, variantById),
     });
   }
@@ -139,7 +140,7 @@ export function buildDaySegments(
       endMinute,
       isTrueStart: false,
       isTrueEnd: true,
-      durationLabel: durationLabel(toAbsoluteMinutes(entry.startAt), toAbsoluteMinutes(entry.endAt)),
+      durationMinutes: toAbsoluteMinutes(entry.endAt) - toAbsoluteMinutes(entry.startAt),
       ...describeEntry(entry, activityById, variantById),
     });
   }
@@ -168,7 +169,7 @@ export function applyAdjustment(
     endMinute: segEnd - dayAbsBase,
     isTrueStart: segStart === adjustment.startAbs,
     isTrueEnd: segEnd === adjustment.endAbs,
-    durationLabel: durationLabel(adjustment.startAbs, adjustment.endAbs),
+    durationMinutes: adjustment.endAbs - adjustment.startAbs,
     ...describeEntry(adjustment.entry, activityById, variantById),
   };
   return [...withoutDragged, overlay].sort((a, b) => a.startMinute - b.startMinute);
@@ -188,7 +189,7 @@ function sameSegment(a: Segment, b: Segment | undefined): boolean {
     a.endMinute === b.endMinute &&
     a.isTrueStart === b.isTrueStart &&
     a.isTrueEnd === b.isTrueEnd &&
-    a.durationLabel === b.durationLabel &&
+    a.durationMinutes === b.durationMinutes &&
     a.label === b.label &&
     a.backgroundLabel === b.backgroundLabel &&
     a.backgroundColor === b.backgroundColor &&
@@ -219,13 +220,13 @@ function describeEntry(
   };
 }
 
-export function durationLabel(startAbs: number, endAbs: number): string {
-  const totalMinutes = Math.round(endAbs - startAbs);
+export function durationLabel(durationMinutes: number, units: DurationUnits): string {
+  const totalMinutes = Math.round(durationMinutes);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h ${minutes}m`;
+  if (hours === 0) return `${minutes}${units.min}`;
+  if (minutes === 0) return `${hours}${units.h}`;
+  return `${hours}${units.h} ${minutes}${units.min}`;
 }
 
 //                                                            ~~~ LABEL LAYOUT ~~~
@@ -239,13 +240,14 @@ export type MeasureText = (text: string) => number;
 // the last line takes all the words left, cut the same way.
 export function layoutSegmentLabel(
   segment: Segment,
+  units: DurationUnits,
   laneWidthPx: number,
   rowHeightPx: number,
   measure: MeasureText | null,
 ): SegmentLabelLayout {
   // NBSP after the arrow keeps it glued to the first word when the name wraps.
   const name = (segment.isTrueStart ? '' : `◂${NBSP}`) + segment.label;
-  const duration = segment.durationLabel + (segment.isTrueEnd ? '' : ' ▸');
+  const duration = durationLabel(segment.durationMinutes, units) + (segment.isTrueEnd ? '' : ' ▸');
   const single: SegmentLabelLayout = { name, duration, isDurationShown: false, lines: null };
   if (!measure || laneWidthPx <= 0) return single;
 

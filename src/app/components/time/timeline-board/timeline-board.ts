@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
 import { isConfirmedEntry, TimeEntriesService } from '@app/services/time/time-entries.service';
@@ -27,6 +28,7 @@ import {
   toAbsoluteMinutes,
 } from './timeline-segments';
 import { PreviewSlot, TimelineRow } from './timeline-row/timeline-row';
+import { localToday } from './local-today';
 import { rowWindow, sameRowRange } from './row-window';
 
 const MIN_DURATION_MINUTES = 10;
@@ -93,21 +95,26 @@ export class TimelineBoard {
   private readonly timelineScrollElem = viewChild<ElementRef<HTMLDivElement>>('timelineScrollElem');
   private readonly laneMeasureElem = viewChild<ElementRef<HTMLDivElement>>('laneMeasureElem');
 
-  protected readonly hourTicks = HOUR_TICKS;
   protected readonly gridLineHours = GRID_LINE_HOURS;
 
   private readonly injector = inject(Injector);
+  private readonly i18nService = inject(I18nService);
+
+  protected readonly hourTicks$$ = computed(() =>
+    HOUR_TICKS.map((hour) => ({ hour, label: this.i18nService.formatHour(hour) })),
+  );
   private readonly destroyRef = inject(DestroyRef);
   private readonly timeEntriesService = inject(TimeEntriesService);
   private readonly timeCatalogueService = inject(TimeCatalogueService);
   protected readonly timeDisplayPrefsService = inject(TimeDisplayPrefsService);
 
   protected readonly isLoaded$$ = computed(() => this.timeEntriesService.isLoaded$$());
-  private readonly todayDayNumber = dayIsoToDayNumber(this.todayIso());
+  // Switches at local midnight: the new day's row lights up and tomorrow's row appears.
+  protected readonly todayIso$$ = localToday();
   // Renders one day beyond today so a late-evening entry (e.g. started 23:00) can be
   // dragged/resized past midnight into a visible "tomorrow" lane.
-  private readonly lastVisibleDayNumber = this.todayDayNumber + 1;
-  private readonly currentYear = new Date().getFullYear();
+  private readonly lastVisibleDayNumber$$ = computed(() => dayIsoToDayNumber(this.todayIso$$()) + 1);
+  private readonly currentYear$$ = computed(() => this.todayIso$$().slice(0, 4));
 
   // The whole history is in memory, so the board spans it from the first day with an entry: the
   // virtualization keeps the DOM to the visible rows, and scrolling never hits an edge to load
@@ -120,7 +127,7 @@ export class TimelineBoard {
 
   protected readonly days$$ = computed<string[]>(() => {
     const days: string[] = [];
-    for (let dayNumber = this.firstDayNumber$$(); dayNumber <= this.lastVisibleDayNumber; dayNumber++) {
+    for (let dayNumber = this.firstDayNumber$$(); dayNumber <= this.lastVisibleDayNumber$$(); dayNumber++) {
       days.push(dayNumberToDayIso(dayNumber));
     }
     return days;
@@ -270,7 +277,7 @@ export class TimelineBoard {
   protected readonly shouldShowYearColumn$$ = linkedSignal<boolean, boolean>({
     source: () => {
       const firstVisibleDay = this.visibleDays$$()[0];
-      return firstVisibleDay !== undefined && firstVisibleDay.slice(0, 4) !== String(this.currentYear);
+      return firstVisibleDay !== undefined && firstVisibleDay.slice(0, 4) !== this.currentYear$$();
     },
     computation: (isOlderYearVisible, previous) => isOlderYearVisible || (previous?.value ?? false),
   });
@@ -719,7 +726,7 @@ export class TimelineBoard {
     for (const dayIso of this.timeEntriesService.entriesByDay$$().keys()) {
       if (earliest === null || dayIso < earliest) earliest = dayIso;
     }
-    const fallback = this.lastVisibleDayNumber - INITIAL_VISIBLE_DAYS + 1;
+    const fallback = this.lastVisibleDayNumber$$() - INITIAL_VISIBLE_DAYS + 1;
     return earliest === null ? fallback : Math.min(fallback, dayIsoToDayNumber(earliest));
   }
 
@@ -755,10 +762,5 @@ export class TimelineBoard {
     const hours = Math.floor(minutesOfDay / 60);
     const minutes = minutesOfDay % 60;
     return `${dayNumberToDayIso(dayNumber)}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
-  }
-
-  private todayIso(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }
 }

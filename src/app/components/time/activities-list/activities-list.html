@@ -1,14 +1,14 @@
 <v-card [padding]="4"
         [borderRadius]="2">
   <div class="flex items-center justify-between mb-4">
-    <div class="text-lg font-semibold">Activities</div>
+    <div class="text-lg font-semibold">{{ t$$().time.activities.title }}</div>
     <v-button surface="flat"
               [paddingY]="1"
               (clickOutput)="showCreateActivityForm()">
       <v-icon v-prefix
               [name]="Icon.Add"
               [size]="6"></v-icon>
-      New activity
+      {{ t$$().time.activities.new }}
     </v-button>
   </div>
 
@@ -54,7 +54,7 @@
                    [class.opacity-50]="variant.isArchived">
                 <span class="text-sm truncate">{{ variant.name }}</span>
                 @if (variant.isBackground) {
-                  <span class="text-xs text-[color:var(--v-color-text-muted)]">background</span>
+                  <span class="text-xs text-[color:var(--v-color-text-muted)]">{{ t$$().time.activities.background }}</span>
                 }
               </div>
 
@@ -79,14 +79,14 @@
               </div>
             </div>
           } @empty {
-            <div class="text-sm opacity-70">No variants — the activity is picked on its own.</div>
+            <div class="text-sm opacity-70">{{ t$$().time.activities.noVariants }}</div>
           }
         </div>
       }
     </div>
   } @empty {
     <div class="opacity-70 py-4 text-sm text-center">
-      No activities yet.
+      {{ t$$().time.activities.empty }}
     </div>
   }
 </v-card>
@@ -111,9 +111,9 @@
 </form-modal>
 
 <default-modal [isModalOpen]="isDeleteVariantConfirmOpen$$()"
-               [modalTitle]="'Delete variant?'"
-               [confirmButtonLabel]="'Yes'"
-               [cancelButtonLabel]="'No'"
+               [modalTitle]="t$$().time.activities.deleteVariantConfirm"
+               [confirmButtonLabel]="t$$().common.yes"
+               [cancelButtonLabel]="t$$().common.no"
                (confirmOutput)="onDeleteVariantConfirmed()"
                (cancelOutput)="closeDeleteVariantConfirm()"
                (closeOutput)="closeDeleteVariantConfirm()" />

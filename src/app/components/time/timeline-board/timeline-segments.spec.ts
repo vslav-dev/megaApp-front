@@ -1,3 +1,5 @@
+import { en } from '@app/shared/i18n/en';
+import { ru } from '@app/shared/i18n/ru';
 import { TimeActivity, TimeEntry, TimeVariant } from '@app/shared/time-types';
 import {
   applyAdjustment,
@@ -5,6 +7,7 @@ import {
   dayIsoToDayNumber,
   dayLabel,
   dayNumberToDayIso,
+  durationLabel,
   isWeekend,
   layoutSegmentLabel,
   MeasureText,
@@ -45,7 +48,7 @@ function segment(overrides: Partial<Segment>): Segment {
     endMinute: 720,
     isTrueStart: true,
     isTrueEnd: true,
-    durationLabel: '12h',
+    durationMinutes: 720,
     label: 'Youtube',
     backgroundLabel: null,
     backgroundColor: '#868E96',
@@ -68,14 +71,14 @@ describe('timeline-segments', () => {
 
       expect(segments.map((item) => item.entryId)).toEqual([1, 2]);
       expect(segments[0]).toEqual(
-        segment({ entryId: 1, startMinute: 60, endMinute: 480, durationLabel: '7h', label: 'Sleep', color: '#0000ff' }),
+        segment({ entryId: 1, startMinute: 60, endMinute: 480, durationMinutes: 420, label: 'Sleep', color: '#0000ff' }),
       );
       expect(segments[1]).toEqual(
         segment({
           entryId: 2,
           startMinute: 1200,
           endMinute: 1290,
-          durationLabel: '1h 30m',
+          durationMinutes: 90,
           backgroundLabel: 'Sleep',
           backgroundColor: '#0000ff',
         }),
@@ -88,10 +91,10 @@ describe('timeline-segments', () => {
       const second = buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15);
 
       expect(first).toEqual([
-        segment({ startMinute: 1380, endMinute: 1440, isTrueEnd: false, durationLabel: '8h', label: 'Sleep', color: '#0000ff' }),
+        segment({ startMinute: 1380, endMinute: 1440, isTrueEnd: false, durationMinutes: 480, label: 'Sleep', color: '#0000ff' }),
       ]);
       expect(second).toEqual([
-        segment({ startMinute: 0, endMinute: 420, isTrueStart: false, durationLabel: '8h', label: 'Sleep', color: '#0000ff' }),
+        segment({ startMinute: 0, endMinute: 420, isTrueStart: false, durationMinutes: 480, label: 'Sleep', color: '#0000ff' }),
       ]);
     });
 
@@ -114,7 +117,7 @@ describe('timeline-segments', () => {
 
       expect(applyAdjustment(base, '2026-12-10', adjustment, activityById, variantById)).toEqual([]);
       expect(applyAdjustment([], '2026-12-11', adjustment, activityById, variantById)).toEqual([
-        segment({ startMinute: 540, endMinute: 600, durationLabel: '1h' }),
+        segment({ startMinute: 540, endMinute: 600, durationMinutes: 60 }),
       ]);
     });
   });
@@ -127,22 +130,32 @@ describe('timeline-segments', () => {
     });
   });
 
+  describe('durationLabel', () => {
+    it('writes hours and minutes with the language units', () => {
+      expect(durationLabel(45, en.metrics.units)).toBe('45m');
+      expect(durationLabel(120, en.metrics.units)).toBe('2h');
+      expect(durationLabel(90, en.metrics.units)).toBe('1h 30m');
+      expect(durationLabel(90, ru.metrics.units)).toBe('1ч 30м');
+    });
+  });
+
   describe('layoutSegmentLabel', () => {
     // A lane of 1440px: a minute is a pixel.
     const lane = 1440;
+    const units = en.metrics.units;
 
     it('shows the duration only when name and duration both fit', () => {
       // 300px wide minus 2 × 8px padding = 284px.
-      const wide = layoutSegmentLabel(segment({ endMinute: 300 }), lane, 28, measure);
+      const wide = layoutSegmentLabel(segment({ endMinute: 300 }), units, lane, 28, measure);
       expect(wide).toEqual({ name: 'Youtube', duration: '12h', isDurationShown: true, lines: null });
 
       // A short block (< 2h) has 2px padding: 66 - 4 = 62px < 'Youtube' (42) + gap (4) + '12h' (18).
-      expect(layoutSegmentLabel(segment({ endMinute: 66 }), lane, 28, measure).isDurationShown).toBe(false);
-      expect(layoutSegmentLabel(segment({ endMinute: 68 }), lane, 28, measure).isDurationShown).toBe(true);
+      expect(layoutSegmentLabel(segment({ endMinute: 66 }), units, lane, 28, measure).isDurationShown).toBe(false);
+      expect(layoutSegmentLabel(segment({ endMinute: 68 }), units, lane, 28, measure).isDurationShown).toBe(true);
     });
 
     it('marks day-boundary edges with arrows', () => {
-      const layout = layoutSegmentLabel(segment({ isTrueStart: false, isTrueEnd: false }), lane, 28, measure);
+      const layout = layoutSegmentLabel(segment({ isTrueStart: false, isTrueEnd: false }), units, lane, 28, measure);
       expect(layout.name).toBe('◂ Youtube');
       expect(layout.duration).toBe('12h ▸');
     });
@@ -151,14 +164,14 @@ describe('timeline-segments', () => {
       // A short block: 104 - 2 × 2px padding = 100px of text. 'Personal', 'projects', 'practice'
       // are 48px each; two words with a space (102) never fit on one line.
       const long = segment({ label: 'Personal projects practice', endMinute: 104 });
-      expect(layoutSegmentLabel(long, lane, 28, measure).lines).toEqual(['Personal', 'projects practice']);
-      expect(layoutSegmentLabel(long, lane, 40, measure).lines).toEqual(['Personal', 'projects', 'practice']);
+      expect(layoutSegmentLabel(long, units, lane, 28, measure).lines).toEqual(['Personal', 'projects practice']);
+      expect(layoutSegmentLabel(long, units, lane, 40, measure).lines).toEqual(['Personal', 'projects', 'practice']);
       // A background band takes 11px: 28 - 11 leaves one line, so no wrapping.
-      expect(layoutSegmentLabel({ ...long, backgroundLabel: 'Sleep' }, lane, 28, measure).lines).toBeNull();
+      expect(layoutSegmentLabel({ ...long, backgroundLabel: 'Sleep' }, units, lane, 28, measure).lines).toBeNull();
     });
 
     it('stays single-line until the lane width is known', () => {
-      expect(layoutSegmentLabel(segment({}), 0, 28, measure)).toEqual({
+      expect(layoutSegmentLabel(segment({}), units, 0, 28, measure)).toEqual({
         name: 'Youtube',
         duration: '12h',
         isDurationShown: false,
@@ -169,7 +182,8 @@ describe('timeline-segments', () => {
 
   describe('days', () => {
     it('formats the day label and tells weekends', () => {
-      expect(dayLabel('2026-12-12')).toEqual({ weekday: 'Sat', month: 'Dec', day: '12', year: '2026' });
+      expect(dayLabel('2026-12-12', en.time.board)).toEqual({ weekday: 'Sat', month: 'Dec', day: '12', year: '2026' });
+      expect(dayLabel('2026-12-14', ru.time.board)).toEqual({ weekday: 'пн', month: 'дек', day: '14', year: '2026' });
       expect(isWeekend('2026-12-12')).toBe(true);
       expect(isWeekend('2026-12-14')).toBe(false);
     });

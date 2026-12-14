@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { SyncEngineService, SyncOperationMode, SyncOperationType } from '@app/services/sync-engine.service';
 import { TelemetryService } from '@app/services/telemetry.service';
@@ -22,6 +23,7 @@ export class TimeEntriesService {
   private readonly syncEngine = inject(SyncEngineService);
   private readonly authService = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
+  private readonly t$$ = inject(I18nService).t$$;
 
   public readonly entries$$: WritableSignal<TimeEntry[]> = signal([]);
   public readonly isLoaded$$: WritableSignal<boolean> = signal(false);
@@ -177,9 +179,9 @@ export class TimeEntriesService {
         this.writeCache();
       },
       feedback: {
-        successMessage: 'Entry saved',
-        errorMessage: 'Failed to save entry',
-        pendingMessage: 'Saving entry...',
+        successMessage: this.t$$().time.notify.entrySaved,
+        errorMessage: this.t$$().time.notify.entrySaveFailed,
+        pendingMessage: this.t$$().time.notify.entrySaving,
       },
     });
   }
@@ -235,9 +237,9 @@ export class TimeEntriesService {
         this.writeCache();
       },
       feedback: {
-        successMessage: 'Entry deleted',
-        errorMessage: 'Failed to delete entry',
-        pendingMessage: 'Deleting entry...',
+        successMessage: this.t$$().time.notify.entryDeleted,
+        errorMessage: this.t$$().time.notify.entryDeleteFailed,
+        pendingMessage: this.t$$().time.notify.entryDeleting,
       },
     });
   }
@@ -272,9 +274,9 @@ export class TimeEntriesService {
         this.writeCache();
       },
       feedback: {
-        successMessage: 'Changes saved',
-        errorMessage: 'Failed to save changes',
-        pendingMessage: 'Saving changes...',
+        successMessage: this.t$$().time.notify.changesSaved,
+        errorMessage: this.t$$().time.notify.changesSaveFailed,
+        pendingMessage: this.t$$().time.notify.changesSaving,
       },
     });
   }

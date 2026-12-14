@@ -52,6 +52,12 @@ export function formatTime(date: Date, format: TimeFormat): string {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
+// A whole hour of the day (0–24) on an hour scale: 0…24, or 12 AM, 3 PM … 12 AM.
+export function formatHour(hour: number, format: TimeFormat): string {
+  if (format === TimeFormat.H24) return String(hour);
+  return `${hour % 12 || 12} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
+}
+
 // The Intl locale for dates written with words ("15 January", "Thu, Dec 11"): month and weekday
 // names come from the language, the order of day and month from the date format.
 const DATE_LOCALES: Readonly<Record<Language, Readonly<Record<DateFormat, string>>>> = {
@@ -61,4 +67,12 @@ const DATE_LOCALES: Readonly<Record<Language, Readonly<Record<DateFormat, string
 
 export function dateLocaleOf(language: Language, format: DateFormat): string {
   return DATE_LOCALES[language][format];
+}
+
+// Whether a date with words puts the day before the month ("15 Jan", not "Jan 15").
+export function isDayBeforeMonth(language: Language, format: DateFormat): boolean {
+  const parts = new Intl.DateTimeFormat(dateLocaleOf(language, format), { day: 'numeric', month: 'short' })
+    .formatToParts(new Date(2026, 0, 15))
+    .map((part) => part.type);
+  return parts.indexOf('day') < parts.indexOf('month');
 }

@@ -23,7 +23,7 @@
           <span class="picker-name">{{ activity.name }}</span>
         </button>
       } @empty {
-        <div class="picker-empty">No activities yet — add one on the left.</div>
+        <div class="picker-empty">{{ t$$().time.picker.empty }}</div>
       }
     </div>
 
@@ -44,7 +44,7 @@
 
     @if (isBackgroundColumnOpen$$()) {
       <div class="picker-column picker-backgrounds">
-        <div class="picker-column-title">In the background</div>
+        <div class="picker-column-title">{{ t$$().time.picker.inBackground }}</div>
         @for (background of backgrounds$$(); track background.id) {
           <button type="button"
                   class="picker-item"
@@ -67,7 +67,7 @@
         </div>
         <div #backgroundsSizerElem
              class="picker-column">
-          <div class="picker-column-title">In the background</div>
+          <div class="picker-column-title">{{ t$$().time.picker.inBackground }}</div>
           @for (background of allBackgrounds$$(); track background.id) {
             <span class="picker-item"><span class="picker-name">+ {{ background.name }}</span></span>
           }

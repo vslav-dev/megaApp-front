@@ -1,33 +1,34 @@
-<div class="mb-4 text-lg font-semibold">{{ isEditing() ? 'Edit variant' : 'New variant' }}</div>
+@let t = t$$();
+<div class="mb-4 text-lg font-semibold">{{ isEditing() ? t.time.form.editVariant : t.time.form.newVariant }}</div>
 
 <div class="flex flex-col gap-4">
   <v-input type="text"
-           label="Name"
-           placeholder="Personal projects (practice)"
+           [label]="t.time.form.name"
+           [placeholder]="t.time.form.variantNamePlaceholder"
            [(value)]="name$$" />
 
   <v-checkbox mode="switch"
               labelPosition="right"
               [(value)]="isBackground$$">
-    Can run in the background (e.g. Youtube while gaming)
+    {{ t.time.form.canRunInBackground }}
   </v-checkbox>
 
   <v-checkbox mode="switch"
               labelPosition="right"
               [(value)]="isArchived$$">
-    Archived (hide from picker)
+    {{ t.time.form.archived }}
   </v-checkbox>
 
   <div class="flex justify-end gap-2">
     <v-button class="v-primary"
               [isDisabled]="!name$$()"
               (clickOutput)="save()">
-      {{ isEditing() ? 'Save' : 'Create' }}
+      {{ isEditing() ? t.common.save : t.time.form.create }}
     </v-button>
 
     <v-button surface="flat"
               (clickOutput)="cancel()">
-      Cancel
+      {{ t.common.cancel }}
     </v-button>
   </div>
 </div>

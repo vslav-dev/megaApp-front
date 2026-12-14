@@ -58,7 +58,7 @@
                     [class.v-primary]="activeView === TimeScreenView.Entry"
                     [surface]="activeView === TimeScreenView.Entry ? 'default' : 'flat'"
                     (clickOutput)="setView(TimeScreenView.Entry)">
-            Input
+            {{ t$$().time.screen.input }}
           </v-button>
 
           <v-button width="100%"
@@ -66,7 +66,7 @@
                     [class.v-primary]="activeView === TimeScreenView.Stats"
                     [surface]="activeView === TimeScreenView.Stats ? 'default' : 'flat'"
                     (clickOutput)="setView(TimeScreenView.Stats)">
-            Statistics
+            {{ t$$().time.screen.statistics }}
           </v-button>
         </div>
       </v-card>
@@ -75,7 +75,7 @@
               [borderRadius]="2">
         <div class="flex flex-col gap-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm">Snap</span>
+            <span class="text-sm">{{ t$$().time.screen.snap }}</span>
             <v-toggle [items]="snapToggleItems"
                       [value]="snapToggleValue$$()"
                       (valueChange)="onSnapChange($event)"></v-toggle>
@@ -83,7 +83,7 @@
 
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between text-sm">
-              <span>Row height</span>
+              <span>{{ t$$().time.screen.rowHeight }}</span>
               <span>{{ timeDisplayPrefsService.rowHeightPx$$() }}px</span>
             </div>
             <v-slider [min]="minLaneHeightPx"
@@ -94,8 +94,8 @@
 
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between text-sm">
-              <span>Space below</span>
-              <span>{{ timeDisplayPrefsService.bottomGapRows$$() }} rows</span>
+              <span>{{ t$$().time.screen.spaceBelow }}</span>
+              <span>{{ bottomGapLabel$$() }}</span>
             </div>
             <v-slider [min]="0"
                       [max]="maxBottomGapRows"
@@ -117,7 +117,7 @@
         <timeline-board [snapMinutesInput]="timeDisplayPrefsService.snapMinutes$$()" />
       } @else {
         <div class="time-stats-placeholder opacity-70 flex items-center justify-center text-center">
-          Statistics — coming soon
+          {{ t$$().time.screen.statisticsSoon }}
         </div>
       }
     </v-card>

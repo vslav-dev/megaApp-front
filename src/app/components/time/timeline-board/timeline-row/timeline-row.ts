@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeEntriesService } from '@app/services/time/time-entries.service';
 import {
@@ -39,10 +40,12 @@ interface SegmentView {
   styleUrl: './timeline-row.scss',
   host: {
     '[class.with-year]': 'showYearInput()',
+    '[class.today]': 'isTodayInput()',
   },
 })
 export class TimelineRow {
   public readonly dayIsoInput = input.required<string>();
+  public readonly isTodayInput = input.required<boolean>();
   public readonly showYearInput = input.required<boolean>();
   public readonly snapMinutesInput = input.required<number>();
   public readonly laneWidthPxInput = input.required<number>();
@@ -57,7 +60,10 @@ export class TimelineRow {
   private readonly timeEntriesService = inject(TimeEntriesService);
   private readonly timeCatalogueService = inject(TimeCatalogueService);
 
-  protected readonly dayLabel$$ = computed(() => dayLabel(this.dayIsoInput()));
+  private readonly i18nService = inject(I18nService);
+
+  protected readonly dayLabel$$ = computed(() => dayLabel(this.dayIsoInput(), this.i18nService.t$$().time.board));
+  protected readonly isDayBeforeMonth$$ = this.i18nService.isDayBeforeMonth$$;
   protected readonly isWeekend$$ = computed(() => isWeekend(this.dayIsoInput()));
 
   private readonly baseSegments$$ = computed(
@@ -90,9 +96,10 @@ export class TimelineRow {
     const laneWidthPx = this.laneWidthPxInput();
     const rowHeightPx = this.rowHeightPxInput();
     const measure = this.measureInput();
+    const units = this.i18nService.t$$().metrics.units;
     return this.segments$$().map((segment) => ({
       segment,
-      layout: layoutSegmentLabel(segment, laneWidthPx, rowHeightPx, measure),
+      layout: layoutSegmentLabel(segment, units, laneWidthPx, rowHeightPx, measure),
       isShort: isShortSegment(segment),
       leftPct: (segment.startMinute / MINUTES_PER_DAY) * 100,
       widthPct: ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * 100,

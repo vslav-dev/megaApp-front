@@ -1,4 +1,5 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeVariant, TimeVariantInput } from '@app/shared/time-types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -18,6 +19,7 @@ export class VariantForm {
   public readonly cancelledOutput = output<void>();
 
   private readonly timeCatalogueService = inject(TimeCatalogueService);
+  protected readonly t$$ = inject(I18nService).t$$;
 
   protected readonly name$$ = signal('');
   protected readonly isBackground$$ = signal(false);

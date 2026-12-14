@@ -3,10 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
+import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { OptimisticSyncOperation, SyncEngineService, SyncOperationType } from '@app/services/sync-engine.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeEntry } from '@app/shared/time-types';
+import { createI18nFake } from '@app/testing/i18n.fake';
 import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { TimeEntriesService } from './time-entries.service';
 
@@ -45,6 +47,7 @@ function setup(cached: TimeEntry[] | null = null) {
       },
       { provide: AuthService, useValue: { sessionState$$ } },
       { provide: TelemetryService, useValue: createTelemetryFake() },
+      { provide: I18nService, useValue: createI18nFake() },
     ],
   });
 

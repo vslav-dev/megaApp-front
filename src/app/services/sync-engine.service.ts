@@ -38,6 +38,8 @@ export const ApiErrorCode = {
   ProductNameTaken: 'product_name_taken',
   ProductInUse: 'product_in_use',
   ProductNotFound: 'product_not_found',
+  VariantInUse: 'variant_in_use',
+  VariantLastOfActivity: 'variant_last_of_activity',
 } as const;
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { ChoiceKind, TimeChoiceRankingService } from '@app/services/time/time-choice-ranking.service';
 import { TimeActivity, TimeEntrySelection, TimeVariant } from '@app/shared/time-types';
@@ -49,6 +50,7 @@ export class ActivityPicker implements OnInit {
 
   private readonly timeCatalogueService = inject(TimeCatalogueService);
   private readonly timeChoiceRankingService = inject(TimeChoiceRankingService);
+  protected readonly t$$ = inject(I18nService).t$$;
 
   protected readonly openActivityId$$ = signal<number | null>(null);
   // The variant a background would be added to.

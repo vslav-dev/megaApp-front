@@ -12,29 +12,79 @@
   border-bottom: 1px solid var(--v-color-border-subtle);
 }
 
+// The order of day and month follows the date format: "Mon Dec 14" or "Mon 14 Dec".
+// The side padding leaves room for today's tint around the text.
 .day-label {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 25px 24px 15px;
+  padding: 0 6px;
+  grid-template-columns: 31px 27px 17px;
+  grid-template-areas: 'weekday month day';
   column-gap: var(--unit-1);
   align-items: center;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--v-color-text-muted);
   line-height: 1.2;
   white-space: nowrap;
 }
 
+.day-label.day-first {
+  grid-template-columns: 31px 17px 27px;
+  grid-template-areas: 'weekday day month';
+}
+
 :host(.with-year) .day-label {
-  grid-template-columns: 25px 24px 15px 30px;
+  grid-template-columns: 31px 27px 17px 34px;
+  grid-template-areas: 'weekday month day year';
+}
+
+:host(.with-year) .day-label.day-first {
+  grid-template-columns: 31px 17px 27px 34px;
+  grid-template-areas: 'weekday day month year';
 }
 
 .day-label span {
   min-width: 0;
 }
 
+.day-weekday {
+  grid-area: weekday;
+}
+
+.day-month {
+  grid-area: month;
+}
+
+.day-day {
+  grid-area: day;
+}
+
+.day-year {
+  grid-area: year;
+}
+
 .day-label.weekend {
   color: var(--v-color-primary);
   font-weight: 700;
+}
+
+// Today: a soft tint of the theme's primary color behind the date, inside the date column. The
+// text keeps its color. The tint is a pseudo-element under the text, inset from the row's edges.
+:host(.today) .day-label::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--v-color-primary) 22%, transparent);
+  pointer-events: none;
+}
+
+// The dark primary is deep: on a dark surface the same share barely shows.
+:host-context(.dark).today .day-label::before {
+  background: color-mix(in srgb, var(--v-color-primary) 55%, transparent);
 }
 
 .lane {
@@ -61,6 +111,8 @@
 //   painted under the borders too.
 .seg {
   --seg-background-h: 11px;
+  // Horizontal padding of the name and of the background band alike.
+  --seg-pad-x: calc(var(--unit-2) - 1px);
   --seg-grid-offset: calc(var(--seg-start) * var(--lane-w) / 1440);
   position: absolute;
   top: 0;
@@ -73,7 +125,7 @@
   font-size: 11.5px;
   display: flex;
   align-items: center;
-  padding: 0 calc(var(--unit-2) - 1px);
+  padding: 0 var(--seg-pad-x);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -109,7 +161,7 @@
 }
 
 .seg.seg-short {
-  padding: 0 1px;
+  --seg-pad-x: 1px;
 }
 
 // Resize handles: the block's own pseudo-elements, no elements of their own. The board tells a
@@ -153,7 +205,8 @@
   left: -1px;
   height: var(--seg-background-h);
   box-sizing: border-box;
-  padding: 0 var(--unit-1);
+  // The band reaches over the block's 1px side borders: one more pixel lines its text up with the name.
+  padding: 0 calc(var(--seg-pad-x) + 1px);
   border-radius: 0 0 var(--unit-1) var(--unit-1);
   font-size: 9px;
   line-height: var(--seg-background-h);
@@ -162,12 +215,6 @@
   white-space: nowrap;
   pointer-events: none;
   z-index: 3;
-}
-
-// Too narrow for any text: the band keeps the segment's width, color only.
-.seg.seg-short .seg-background {
-  padding: 0;
-  color: transparent;
 }
 
 // line-height must match LINE_HEIGHT_PX in timeline-segments.ts.

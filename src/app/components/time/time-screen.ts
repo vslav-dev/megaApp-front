@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { I18nService } from '@app/services/i18n.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import {
@@ -29,6 +30,9 @@ export class TimeScreen implements OnInit {
 
   protected readonly timeDisplayPrefsService = inject(TimeDisplayPrefsService);
 
+  private readonly i18nService = inject(I18nService);
+  protected readonly t$$ = this.i18nService.t$$;
+
   private readonly timeEntriesService = inject(TimeEntriesService);
   private readonly timeCatalogueService = inject(TimeCatalogueService);
   private readonly telemetry = inject(TelemetryService);
@@ -55,6 +59,11 @@ export class TimeScreen implements OnInit {
     { id: '30', label: '30' },
     { id: '60', label: '60' },
   ];
+
+  protected readonly bottomGapLabel$$ = computed(() => {
+    const rows = this.timeDisplayPrefsService.bottomGapRows$$();
+    return `${rows} ${this.i18nService.plural(rows, this.t$$().plurals.row)}`;
+  });
 
   protected readonly snapToggleValue$$ = computed(() => [String(this.timeDisplayPrefsService.snapMinutes$$())]);
 

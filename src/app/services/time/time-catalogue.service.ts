@@ -2,7 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, effect, inject, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
-import { NotificationService } from '@app/services/notification.service';
+import { NotificationService, NotificationText } from '@app/services/notification.service';
+import { ApiErrorCode } from '@app/services/sync-engine.service';
 import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeActivity, TimeActivityInput, TimeCatalog, TimeVariant, TimeVariantInput } from '@app/shared/time-types';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -16,8 +17,8 @@ type CreateResponse = DataResponse<{ id: number }>;
 type CreateActivityResponse = DataResponse<{ id: number; variantId: number }>;
 
 interface MutationMessages {
-  success: string;
-  error: string;
+  success: NotificationText;
+  error: NotificationText;
 }
 
 const CATALOGUE_STORAGE_KEY = 'time_catalogue';
@@ -111,16 +112,16 @@ export class TimeCatalogueService {
   }
 
   // Runs a write request and resolves with its response once the server confirmed it, or null
-  // when it failed — callers only touch local state on a non-null result. The server's own
-  // reason (e.g. "Variant is used by existing entries") wins over the generic text.
+  // when it failed — callers only touch local state on a non-null result. An error the server
+  // tells apart by its code gets its own text, any other the generic one.
   private async send<T>(request$: Observable<T>, messages: MutationMessages): Promise<T | null> {
     try {
       const response = await firstValueFrom(request$);
       this.notificationService.addNotification('success', messages.success);
       return response;
     } catch (error) {
-      console.error(`${messages.error}:`, error);
-      this.notificationService.addNotification('error', serverErrorReason(error) ?? messages.error);
+      console.error('Time catalog write failed:', error);
+      this.notificationService.addNotification('error', codedErrorText(error) ?? messages.error);
       return null;
     }
   }
@@ -130,8 +131,8 @@ export class TimeCatalogueService {
   // The server also creates the activity's first variant, named like it, and returns both ids.
   public async createActivity(input: TimeActivityInput): Promise<boolean> {
     const response = await this.send(this.http.post<CreateActivityResponse>('/api/time/activities', input), {
-      success: 'Activity added',
-      error: 'Failed to save activity',
+      success: (t) => t.time.notify.activityAdded,
+      error: (t) => t.time.notify.activitySaveFailed,
     });
     if (!response) return false;
     const now = new Date().toISOString();
@@ -155,8 +156,8 @@ export class TimeCatalogueService {
 
   public async updateActivity(activityId: number, input: TimeActivityInput): Promise<boolean> {
     const response = await this.send(this.http.put(`/api/time/activities/${activityId}`, input), {
-      success: 'Changes saved',
-      error: 'Failed to save changes',
+      success: (t) => t.time.notify.changesSaved,
+      error: (t) => t.time.notify.changesSaveFailed,
     });
     if (!response) return false;
     this.activities$$.update((activities) =>
@@ -170,8 +171,8 @@ export class TimeCatalogueService {
 
   public async createVariant(input: TimeVariantInput): Promise<boolean> {
     const response = await this.send(this.http.post<CreateResponse>('/api/time/variants', input), {
-      success: 'Variant added',
-      error: 'Failed to save variant',
+      success: (t) => t.time.notify.variantAdded,
+      error: (t) => t.time.notify.variantSaveFailed,
     });
     if (!response) return false;
     const now = new Date().toISOString();
@@ -185,8 +186,8 @@ export class TimeCatalogueService {
 
   public async updateVariant(variantId: number, input: TimeVariantInput): Promise<boolean> {
     const response = await this.send(this.http.put(`/api/time/variants/${variantId}`, input), {
-      success: 'Changes saved',
-      error: 'Failed to save changes',
+      success: (t) => t.time.notify.changesSaved,
+      error: (t) => t.time.notify.changesSaveFailed,
     });
     if (!response) return false;
     this.variants$$.update((variants) =>
@@ -198,8 +199,8 @@ export class TimeCatalogueService {
 
   public async deleteVariant(variantId: number): Promise<boolean> {
     const response = await this.send(this.http.delete(`/api/time/variants/${variantId}`), {
-      success: 'Variant deleted',
-      error: 'Failed to delete variant (used by existing entries)',
+      success: (t) => t.time.notify.variantDeleted,
+      error: (t) => t.time.notify.variantDeleteFailed,
     });
     if (!response) return false;
     this.variants$$.update((variants) => variants.filter((variant) => variant.id !== variantId));
@@ -208,10 +209,18 @@ export class TimeCatalogueService {
   }
 }
 
-// Backend errors come back as `{ success: false, error: "<message>" }`.
-function serverErrorReason(error: unknown): string | null {
+// Backend errors come back as `{ success: false, error: "<message>", code?: "<code>" }`. The
+// message is for logs only: what the user reads comes from the dictionary, by the code.
+function codedErrorText(error: unknown): NotificationText | null {
   if (!(error instanceof HttpErrorResponse)) return null;
   const body: unknown = error.error;
-  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
-  return typeof body.error === 'string' ? body.error : null;
+  if (typeof body !== 'object' || body === null || !('code' in body)) return null;
+  switch (body.code) {
+    case ApiErrorCode.VariantInUse:
+      return (t) => t.time.notify.variantInUse;
+    case ApiErrorCode.VariantLastOfActivity:
+      return (t) => t.time.notify.variantLastOfActivity;
+    default:
+      return null;
+  }
 }

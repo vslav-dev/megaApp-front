@@ -11,9 +11,9 @@
     <div class="timeline-header">
       <div></div>
       <div class="time-ruler">
-        @for (hour of hourTicks; track hour) {
+        @for (tick of hourTicks$$(); track tick.hour) {
           <span class="time-tick"
-                [style.left.%]="hourLeftPct(hour)">{{ hour }}</span>
+                [style.left.%]="hourLeftPct(tick.hour)">{{ tick.label }}</span>
         }
       </div>
     </div>
@@ -38,6 +38,7 @@
       </div>
       @for (dayIso of visibleDays$$(); track dayIso) {
         <timeline-row [dayIsoInput]="dayIso"
+                      [isTodayInput]="dayIso === todayIso$$()"
                       [showYearInput]="shouldShowYearColumn$$()"
                       [snapMinutesInput]="snapMinutesInput()"
                       [laneWidthPxInput]="laneWidthPx$$()"
