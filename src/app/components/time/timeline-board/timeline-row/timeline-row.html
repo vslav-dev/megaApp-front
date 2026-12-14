@@ -1,0 +1,55 @@
+@let label = dayLabel$$();
+<div class="day-label"
+     [class.weekend]="isWeekend$$()"
+     [class.day-first]="isDayBeforeMonth$$()">
+  <span class="day-weekday">{{ label.weekday }}</span>
+  <span class="day-month">{{ label.month }}</span>
+  <span class="day-day">{{ label.day }}</span>
+  @if (showYearInput()) {
+    <span class="day-year">{{ label.year }}</span>
+  }
+</div>
+
+<div class="lane"
+     [attr.data-day-iso]="dayIsoInput()">
+  @for (view of segmentViews$$(); track view.segment.entryId) {
+    <div class="seg"
+         [class.seg-short]="view.isShort"
+         [class.has-background]="view.segment.backgroundLabel !== null"
+         [class.has-start-handle]="view.segment.isTrueStart"
+         [class.has-end-handle]="view.segment.isTrueEnd"
+         [class.dragging]="view.segment.entryId === draggedEntryId$$()"         [attr.data-entry-id]="view.segment.entryId"
+         [style.left.%]="view.leftPct"
+         [style.width.%]="view.widthPct"
+         [style.--seg-color]="view.segment.color"
+         [style.opacity]="segmentOpacity(view.segment)"
+         [style.--seg-start]="view.segment.startMinute">
+      @if (view.layout.lines; as lines) {
+        <span class="seg-lines">
+          @for (line of lines; track $index) {
+            <span class="seg-line">{{ line }}</span>
+          }
+        </span>
+      } @else {
+        <span class="seg-name">{{ view.layout.name }}</span>
+        @if (view.layout.isDurationShown) {
+          <span class="seg-duration">{{ view.layout.duration }}</span>
+        }
+      }
+      @if (view.segment.backgroundLabel !== null) {
+        <span class="seg-background"
+              [style.background]="view.segment.backgroundColor">{{ view.segment.backgroundLabel }}</span>
+      }
+      @if (view.segment.entryId === hoveredEntryIdInput()) {
+        <button type="button"
+                class="seg-delete">×</button>
+      }
+    </div>
+  }
+  @if (previewInput(); as preview) {
+    <div class="seg-preview"
+         [class.on-entry]="preview.isOnEntry"
+         [style.left.%]="preview.leftPct"
+         [style.width.%]="preview.widthPct"></div>
+  }
+</div>

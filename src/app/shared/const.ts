@@ -11,6 +11,7 @@ export const DEFAULT_REQUEST_STATUS_FADE_OUT_TIMER: number = 3000;
 export const DEFAULT_SETTINGS: UserSettings = {
   selectedChapterFood: false,
   selectedChapterMoney: false,
+  selectedChapterTime: false,
   chartPaletteLight: null,
   chartPaletteDark: null,
   language: LanguageSetting.Auto,
@@ -77,6 +78,12 @@ export const CACHE_KEY_VERSIONS = {
   navbar_collapsed: 1,
   dark_theme: 1,
   language: 1,
+  time_entries: 1,
+  time_catalogue: 1,
+  time_row_height_px: 1,
+  time_settings_collapsed: 1,
+  time_snap_minutes: 1,
+  time_bottom_gap_rows: 1,
 } as const satisfies Record<string, number>;
 
 // Only registered keys compile: an unregistered key is a type error, not a boot-time throw.

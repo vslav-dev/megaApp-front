@@ -51,6 +51,7 @@ export class Settings {
   protected readonly isMoneyChapterSelected$$ = linkedSignal(
     () => this.settingsService.settings$$().selectedChapterMoney,
   );
+  protected readonly isTimeChapterSelected$$ = linkedSignal(() => this.settingsService.settings$$().selectedChapterTime);
 
   protected async onChapterChange(
     chapterName: ChapterName,

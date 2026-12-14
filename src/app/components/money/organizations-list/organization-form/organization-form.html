@@ -13,7 +13,7 @@
     <div class="flex items-center gap-3">
       @if (getLogoSrc(); as src) {
         <img [src]="src"
-             class="w-10 h-10 rounded object-contain border border-[color:var(--v-outline-color)]"
+             class="w-10 h-10 rounded object-contain border border-[color:var(--v-color-border-subtle)]"
              alt="">
 
         <v-button surface="flat"
@@ -30,7 +30,7 @@
           {{ t$$().money.organizations.replace }}
         </v-button>
       } @else {
-        <div class="w-10 h-10 rounded border border-dashed border-[color:var(--v-outline-color)] opacity-40"></div>
+        <div class="w-10 h-10 rounded border border-dashed border-[color:var(--v-color-border-subtle)] opacity-40"></div>
 
         <v-button surface="flat"
                   [paddingX]="2"

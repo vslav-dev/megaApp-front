@@ -96,7 +96,7 @@
     </v-expand>
   }
   @empty {
-    <div class="text-slate-500 p-4 text-center">
+    <div class="text-[color:var(--v-color-text-muted)] p-4 text-center">
       {{ t$$().food.diary.empty }}
     </div>
   }
@@ -147,7 +147,7 @@
          [padding]="4"
          (closeOutput)="closeDeleteDayConfirmationModal()">
   <div class="flex flex-col gap-4">
-    <div class="text-3xl font-extrabold leading-tight text-center text-red-600">
+    <div class="text-3xl font-extrabold leading-tight text-center text-[color:var(--v-color-text-danger)]">
       {{ t$$().food.diary.deleteDayConfirm }}
     </div>
 

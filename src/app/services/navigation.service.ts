@@ -18,6 +18,7 @@ type MenuPlace = (typeof MenuPlace)[keyof typeof MenuPlace];
 export const MenuButtonId = {
   Food: 'food',
   Money: 'money',
+  Time: 'time',
   Metrics: 'metrics',
   Settings: 'settings',
 } as const;
@@ -63,15 +64,23 @@ export class NavigationService {
       place: MenuPlace.Both,
       link: '/money',
       chapterSettingName: 'selectedChapterMoney',
-      iconName: IconName.Paid,
+      iconName: IconName.MoneyBag,
       bgClass: 'money-bg',
+    },
+    {
+      id: MenuButtonId.Time,
+      place: MenuPlace.Both,
+      link: '/time',
+      chapterSettingName: 'selectedChapterTime',
+      iconName: IconName.WatchScreentime,
+      bgClass: 'time-bg',
     },
     {
       id: MenuButtonId.Metrics,
       place: MenuPlace.Both,
       link: '/metrics',
       adminOnly: true,
-      iconName: IconName.Analytics,
+      iconName: IconName.Monitoring,
       bgClass: 'settings-bg',
     },
     {

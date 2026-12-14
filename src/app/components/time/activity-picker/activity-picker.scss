@@ -1,0 +1,130 @@
+// Top-layer popover covering the viewport (catches outside clicks): UA popover box reset.
+.picker-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+// Sized by its content: the activities column sets the height (fixed once measured), every
+// column its own width; the variants and backgrounds columns scroll within that height.
+.picker-panel {
+  position: fixed;
+  display: flex;
+  align-items: flex-start;
+  max-width: calc(100vw - 2 * var(--unit-2));
+  background: var(--v-color-surface);
+  border-radius: var(--unit-2);
+  box-shadow: 0 6px 20px var(--v-shadow-color-dark-strong);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--animation-duration-fast) ease;
+}
+
+.picker-panel.visible {
+  opacity: 1;
+}
+
+.picker-column {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  max-height: 100%;
+  gap: 2px;
+  overflow-y: auto;
+  padding: var(--unit-1);
+}
+
+// Hidden copies of the variants and backgrounds columns holding every item, rendered only on
+// open: their widths tell whether the widest the panel can get fits to the right of the click.
+.picker-sizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+// Never scrolls, so no scrollbar ever adds to the measured width.
+.picker-sizer .picker-column {
+  max-height: none;
+  overflow: visible;
+}
+
+// Opening to the left: the same columns, mirrored, so the activities column stays at the click.
+.picker-panel.opens-left {
+  flex-direction: row-reverse;
+}
+
+// The columns after the first fill the panel's height, scrolling what doesn't fit.
+.picker-column + .picker-column {
+  align-self: stretch;
+  border-left: 1px solid var(--v-color-border-subtle);
+}
+
+.picker-panel.opens-left .picker-column + .picker-column {
+  border-right: 1px solid var(--v-color-border-subtle);
+  border-left: none;
+}
+
+.picker-column-title {
+  padding: var(--unit-1) var(--unit-2);
+  font-size: 11px;
+  color: var(--v-color-text-muted);
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--unit-2);
+  width: 100%;
+  padding: 5px var(--unit-2);
+  border: none;
+  border-radius: var(--unit-1);
+  background: transparent;
+  color: var(--v-color-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picker-item:hover,
+.picker-item.open {
+  background: var(--v-color-surface-accent);
+}
+
+// The edited entry's current choice.
+.picker-item.current {
+  font-weight: 700;
+  color: var(--v-color-primary);
+}
+
+.picker-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.picker-name {
+  white-space: nowrap;
+}
+
+.picker-empty {
+  padding: var(--unit-2);
+  font-size: 13px;
+  opacity: 0.7;
+}

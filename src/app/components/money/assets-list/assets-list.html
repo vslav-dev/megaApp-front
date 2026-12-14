@@ -7,7 +7,7 @@
         <div class="mb-4 text-lg font-semibold">{{ group.accountTitle }}</div>
 
         @for (position of group.positions; track `${position.accountId}-${position.assetId}`) {
-          <div class="last:border-b-0 py-3 border-b border-[color:var(--v-outline-color)]">
+          <div class="last:border-b-0 py-3 border-b border-[color:var(--v-color-border-subtle)]">
             <div class="flex items-baseline min-w-0 gap-2 mb-1">
               <span class="font-semibold truncate">{{ position.assetTitle }}</span>
               @if (position.assetTicker) {
@@ -47,7 +47,7 @@
                 [value]="typeToggleValue()"
                 (valueChange)="onTypeToggleChange($event)"></v-toggle>
 
-      <div class="border border-[color:var(--v-outline-color)] rounded-md p-3">
+      <div class="border border-[color:var(--v-color-border-subtle)] rounded-md p-3">
         <div class="opacity-80 mb-2 text-sm">{{ t$$().money.assets.brokerageAccounts }}</div>
 
         @for (account of brokerageAccounts$$(); track account.id) {
@@ -73,7 +73,7 @@
       </div>
 
       @if (isEditing()) {
-        <div class="border border-[color:var(--v-outline-color)] rounded-md p-3 flex flex-col gap-3">
+        <div class="border border-[color:var(--v-color-border-subtle)] rounded-md p-3 flex flex-col gap-3">
           <v-checkbox [value]="isSuspended$$()"
                       (valueChange)="onSuspendedCheckboxChange($event)">
             {{ t$$().money.assets.suspended }}
@@ -127,7 +127,7 @@
       <div class="opacity-60 mt-2 mb-2 text-xs tracking-wide uppercase">{{ group.title }}</div>
 
       @for (asset of group.assets; track asset.id) {
-        <div class="last:border-b-0 py-4 border-b border-[color:var(--v-outline-color)]">
+        <div class="last:border-b-0 py-4 border-b border-[color:var(--v-color-border-subtle)]">
           <div class="flex items-start justify-between gap-4">
             <div class="flex-1 min-w-0">
               <div class="flex items-baseline min-w-0 gap-2 mb-2">

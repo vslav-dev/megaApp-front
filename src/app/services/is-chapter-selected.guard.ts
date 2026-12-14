@@ -18,5 +18,9 @@ export const isChapterSelected: CanActivateFn = async (_route, state) => {
     return router.createUrlTree(['/settings']);
   }
 
+  if (state.url.startsWith('/time') && !settings.selectedChapterTime) {
+    return router.createUrlTree(['/settings']);
+  }
+
   return true;
 };

@@ -15,10 +15,10 @@
                  [value]="yMaxInput$$()"
                  (valueChange)="onYMaxChange($event)">
           <span v-prefix
-                class="ml-2 mr-1 text-sm text-gray-400 cursor-pointer"
+                class="ml-2 mr-1 text-sm text-[color:var(--v-color-text-muted)] cursor-pointer"
                 (click)="focusYMaxInput()">{{ t$$().money.max }}</span>
           <span v-postfix
-                class="ml-1 mr-2 text-sm text-gray-400 cursor-pointer"
+                class="ml-1 mr-2 text-sm text-[color:var(--v-color-text-muted)] cursor-pointer"
                 (click)="focusYMaxInput()">{{ currencySymbolInput() }}</span>
         </v-input>
       }

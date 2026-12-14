@@ -51,7 +51,7 @@
     </v-checkbox>
 
     <div class="flex flex-col gap-3">
-      <span class="text-sm text-gray-400">{{ t$$().money.categories.chartColor }}</span>
+      <span class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().money.categories.chartColor }}</span>
 
       <div class="flex h-8 overflow-hidden rounded-sm">
         @for (segment of previewSegments$$(); track segment.id) {
@@ -115,7 +115,7 @@
       </div>
 
       <div class="flex items-center justify-between">
-        <span class="text-sm text-gray-400">{{ t$$().money.categories.paletteDefault(isDarkTheme$$()) }}</span>
+        <span class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().money.categories.paletteDefault(isDarkTheme$$()) }}</span>
         <v-button surface="flat"
                   [isDisabled]="isPaletteDefaultUntouched$$()"
                   [padding]="1"

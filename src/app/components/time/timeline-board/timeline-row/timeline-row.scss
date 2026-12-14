@@ -1,0 +1,303 @@
+// No `contain` here: layout containment makes the row a stacking context, and the board's grid
+// overlay (above lanes, under segments) could no longer sit between them.
+:host {
+  display: grid;
+  grid-template-columns: var(--date-col-w) minmax(0, 1fr);
+  column-gap: var(--unit-3);
+  height: var(--row-h, 28px);
+  min-width: 0;
+  flex: 0 0 auto;
+  // Inside the height (border-box everywhere): the board's virtualization math takes every row
+  // to be exactly --row-h tall.
+  border-bottom: 1px solid var(--v-color-border-subtle);
+}
+
+// The order of day and month follows the date format: "Mon Dec 14" or "Mon 14 Dec".
+// The side padding leaves room for today's tint around the text.
+.day-label {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  padding: 0 6px;
+  grid-template-columns: 31px 27px 17px;
+  grid-template-areas: 'weekday month day';
+  column-gap: var(--unit-1);
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--v-color-text-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.day-label.day-first {
+  grid-template-columns: 31px 17px 27px;
+  grid-template-areas: 'weekday day month';
+}
+
+:host(.with-year) .day-label {
+  grid-template-columns: 31px 27px 17px 34px;
+  grid-template-areas: 'weekday month day year';
+}
+
+:host(.with-year) .day-label.day-first {
+  grid-template-columns: 31px 17px 27px 34px;
+  grid-template-areas: 'weekday day month year';
+}
+
+.day-label span {
+  min-width: 0;
+}
+
+.day-weekday {
+  grid-area: weekday;
+}
+
+.day-month {
+  grid-area: month;
+}
+
+.day-day {
+  grid-area: day;
+}
+
+.day-year {
+  grid-area: year;
+}
+
+.day-label.weekend {
+  color: var(--v-color-primary);
+  font-weight: 700;
+}
+
+// Today: a soft tint of the theme's primary color behind the date, inside the date column. The
+// text keeps its color. The tint is a pseudo-element under the text, inset from the row's edges.
+:host(.today) .day-label::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--v-color-primary) 22%, transparent);
+  pointer-events: none;
+}
+
+// The dark primary is deep: on a dark surface the same share barely shows.
+:host-context(.dark).today .day-label::before {
+  background: color-mix(in srgb, var(--v-color-primary) 55%, transparent);
+}
+
+.lane {
+  position: relative;
+  min-width: 0;
+  height: var(--row-h, 28px);
+  border-radius: var(--unit-2);
+  background: var(--v-color-surface-accent);
+  overflow: visible;
+  cursor: pointer;
+}
+
+// One block per entry. Its box sizes (padding, band, font, line height) must match the
+// constants in timeline-segments.ts: label layout is computed from them, never measured.
+//
+// Hour grid on the block, drawn by its own background — no elements. Each layer is a single
+// gradient across the block, never a repeated tile: repeated small gradient tiles cost thousands
+// of draws per frame and made fast scrolling drop frames.
+// - Vertical lines every hour (minor) and every three hours (major), shifted by the block's
+//   start so they sit on the lane's hours.
+// - The top layer repaints every other 4px band in the block's color: the lines become dashes.
+// - The 1px transparent side borders clip the grid layers (padding-box), so a line on the
+//   block's very edge is not drawn — only hours strictly inside. The color is the bottom layer,
+//   painted under the borders too.
+.seg {
+  --seg-background-h: 11px;
+  // Horizontal padding of the name and of the background band alike.
+  --seg-pad-x: calc(var(--unit-2) - 1px);
+  --seg-grid-offset: calc(var(--seg-start) * var(--lane-w) / 1440);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border: solid transparent;
+  border-width: 0 1px;
+  border-radius: var(--unit-1);
+  color: white;
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--seg-pad-x);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-shadow: 0 1px 2px var(--v-shadow-color-dark-strong);
+  z-index: 2;
+  background-image:
+    repeating-linear-gradient(to bottom, #0000 0 4px, var(--seg-color) 4px 8px),
+    repeating-linear-gradient(to right, white 0 1px, #0000 1px calc(var(--lane-w) / 8)),
+    repeating-linear-gradient(to right, rgb(255 255 255 / 40%) 0 1px, #0000 1px calc(var(--lane-w) / 24)),
+    linear-gradient(var(--seg-color), var(--seg-color));
+  background-size:
+    auto,
+    calc(100% + var(--seg-grid-offset)) 100%,
+    calc(100% + var(--seg-grid-offset)) 100%,
+    auto;
+  background-position:
+    0 0,
+    calc(-1 * var(--seg-grid-offset)) 0,
+    calc(-1 * var(--seg-grid-offset)) 0,
+    0 0;
+  background-origin: border-box;
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  background-repeat: no-repeat;
+}
+
+.seg:active {
+  cursor: grabbing;
+}
+
+.seg.dragging {
+  z-index: 5;
+  box-shadow: 0 5px 14px var(--v-shadow-color-dark-strong);
+}
+
+.seg.seg-short {
+  --seg-pad-x: 1px;
+}
+
+// Resize handles: the block's own pseudo-elements, no elements of their own. The board tells a
+// press on them by its position (HANDLE_WIDTH_PX in timeline-board.ts). A day-boundary edge
+// (◂ / ▸) is not the entry's start or end: no handle there.
+.seg.has-start-handle::before,
+.seg.has-end-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 7;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.seg.has-start-handle::before {
+  left: -1px;
+}
+
+.seg.has-end-handle::after {
+  right: -1px;
+}
+
+.seg:hover::before,
+.seg:hover::after {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+// A background activity running alongside (Youtube while gaming): a band along the bottom, as
+// narrow as its tiny text allows, in the background's own activity color. The label above
+// keeps the rest of the height.
+.seg.has-background {
+  padding-bottom: var(--seg-background-h);
+}
+
+.seg-background {
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  left: -1px;
+  height: var(--seg-background-h);
+  box-sizing: border-box;
+  // The band reaches over the block's 1px side borders: one more pixel lines its text up with the name.
+  padding: 0 calc(var(--seg-pad-x) + 1px);
+  border-radius: 0 0 var(--unit-1) var(--unit-1);
+  font-size: 9px;
+  line-height: var(--seg-background-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+// line-height must match LINE_HEIGHT_PX in timeline-segments.ts.
+.seg-lines {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 13px;
+}
+
+.seg-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seg-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.seg-duration {
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: var(--unit-1);
+}
+
+// Rendered only on the segment under the pointer.
+.seg-delete {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  z-index: 7;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.38);
+  color: white;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  padding: 0;
+  cursor: pointer;
+  animation: seg-delete-in 0.12s;
+}
+
+@keyframes seg-delete-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.seg-preview {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border: 1.5px dashed color-mix(in oklab, var(--v-color-contrast) 35%, transparent);
+  border-radius: var(--unit-1);
+  background: color-mix(in oklab, var(--v-color-contrast) 3%, transparent);
+  pointer-events: none;
+  // Above everything of the blocks, the background band and the handles included.
+  z-index: 8;
+}
+
+// The keyboard cursor on an entry: a bolder line, inside the block's visible edges.
+.seg-preview.on-entry {
+  border: none;
+  background: none;
+  outline: 1.5px dashed color-mix(in oklab, var(--v-color-contrast) 80%, transparent);
+  outline-offset: -3.5px;
+}
+
+// Keyboard mode hides the mouse pointer until the mouse moves. The board hides it elsewhere.
+:host-context(.keyboard-mode) {
+  .lane,
+  .seg,
+  .seg::before,
+  .seg::after {
+    cursor: none;
+  }
+}

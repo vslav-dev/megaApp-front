@@ -38,6 +38,8 @@ export const ApiErrorCode = {
   ProductNameTaken: 'product_name_taken',
   ProductInUse: 'product_in_use',
   ProductNotFound: 'product_not_found',
+  VariantInUse: 'variant_in_use',
+  VariantLastOfActivity: 'variant_last_of_activity',
 } as const;
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
@@ -72,6 +74,7 @@ function isRetryable(normalized: SyncOperationError): boolean {
 export const SyncOperationType = {
   CREATE: 'create', // POST
   UPDATE: 'update', // PUT
+  PATCH: 'patch', // PATCH
   DELETE: 'delete', // DELETE
 } as const;
 
@@ -324,6 +327,8 @@ export class SyncEngineService {
         return this.http.post(operation.endpoint, body);
       case SyncOperationType.UPDATE:
         return this.http.put(operation.endpoint, body);
+      case SyncOperationType.PATCH:
+        return this.http.patch(operation.endpoint, body);
       case SyncOperationType.DELETE:
         return this.http.delete(operation.endpoint, { body });
     }

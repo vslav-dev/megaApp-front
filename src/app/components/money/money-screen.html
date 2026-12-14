@@ -89,7 +89,7 @@
             <!-- Currency choice: with every account in one currency there is nothing to choose. -->
             @if (!isSingleCurrency$$()) {
               <div class="flex items-center justify-between">
-                <span class="text-sm text-gray-400">{{ t$$().money.displayCurrency }}</span>
+                <span class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().money.displayCurrency }}</span>
                 <div class="flex items-center gap-2">
                   <div class="flex gap-1">
                     @for (item of currencyToggleItems; track item.id) {
@@ -120,7 +120,7 @@
                  chart model, so rendering it there would build them for nothing. -->
             @if (!isCompact$$()) {
               <div class="flex items-center justify-between">
-                <span class="text-sm text-gray-400">{{ t$$().money.linkTransactionsToCharts }}</span>
+                <span class="text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().money.linkTransactionsToCharts }}</span>
                 <v-button surface="flat"
                           [class.v-primary]="linkTransactionsToCharts$$()"
                           [isLabelHidden]="true"
@@ -139,7 +139,7 @@
                 </div>
               } @else if (allChartMonths$$().length > 1) {
                 <div class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)]">
-                  <div class="flex justify-between mb-2 text-xs text-gray-400">
+                  <div class="flex justify-between mb-2 text-xs text-[color:var(--v-color-text-muted)]">
                     <span>{{ sliderStartLabel$$() }}</span>
                     <span>{{ t$$().money.selected(sliderRangeLabel$$()) }}</span>
                     <span>{{ sliderEndLabel$$() }}</span>

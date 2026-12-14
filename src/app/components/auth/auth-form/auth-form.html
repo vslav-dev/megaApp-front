@@ -2,7 +2,7 @@
   <v-card [padding]="4">
 
     @if (authService.bootstrapError$$()) {
-      <div class="flex items-center justify-between gap-2 mb-4 text-red-700">
+      <div class="flex items-center justify-between gap-2 mb-4 text-[color:var(--v-color-text-danger)]">
         <span>{{ t$$().auth.serverUnreachable }}</span>
         <v-button class="v-primary"
                   (click)="retryBootstrap()">

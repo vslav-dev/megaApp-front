@@ -22,13 +22,13 @@
 
     @for (categoryType of getCategoryTypes(); track categoryType) {
       <div class="mb-3">
-        <div class="pb-1 mb-1 text-lg font-semibold border-b border-[color:var(--v-outline-color)]">
+        <div class="pb-1 mb-1 text-lg font-semibold border-b border-[color:var(--v-color-border-subtle)]">
           {{ getCategoryTypeDisplayName(categoryType) }}
         </div>
 
         @for (parentCategory of getRootCategories(categoryType); track parentCategory.id) {
           <div>
-            <div class="last:border-b-0 py-1 border-b border-[color:var(--v-outline-color)]">
+            <div class="last:border-b-0 py-1 border-b border-[color:var(--v-color-border-subtle)]">
               <div class="flex items-center justify-between gap-4">
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
@@ -69,7 +69,7 @@
             @if (getChildCategories(parentCategory.id!).length > 0) {
               <div class="ml-6">
                 @for (childCategory of getChildCategories(parentCategory.id!); track childCategory.id) {
-                  <div class="last:border-b-0 py-1 border-b border-[color:var(--v-outline-color)]">
+                  <div class="last:border-b-0 py-1 border-b border-[color:var(--v-color-border-subtle)]">
                     <div class="flex items-center justify-between gap-4">
                       <div class="flex flex-1 items-center gap-2">
                         @if (!isCompact$$()) {

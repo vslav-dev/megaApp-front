@@ -128,6 +128,24 @@ describe('SyncEngineService — retryability', () => {
   });
 });
 
+describe('SyncEngineService — request methods', () => {
+  it('sends a PATCH operation as an HTTP PATCH with the operationId in the body', async () => {
+    const { service, httpMock } = setup();
+    const successCallback = vi.fn();
+
+    service.addOperation(
+      optimisticOperation({ type: SyncOperationType.PATCH, endpoint: '/api/things/1', successCallback }),
+    );
+
+    const req = httpMock.expectOne('/api/things/1');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ name: 'x', operationId: expect.any(String) });
+    req.flush({ ok: true });
+    await vi.waitFor(() => expect(successCallback).toHaveBeenCalledWith({ ok: true }));
+    httpMock.verify();
+  });
+});
+
 describe('SyncEngineService — pending-operation persistence', () => {
   it('persists the operation before the request settles, and clears it once the request succeeds', async () => {
     const { service, httpMock, localStorageFake } = setup();

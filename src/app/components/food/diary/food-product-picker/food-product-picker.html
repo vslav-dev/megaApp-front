@@ -79,7 +79,7 @@
 
 @if (isLegacySearch$$()) {
   <div [class.mb-4]="!hasSearchResults$$()"
-       class="shadow-orange-500/30 flex-nowrap flex items-center gap-2 px-2 py-1 mx-4 mt-4 font-medium text-white origin-top bg-orange-500 rounded-lg shadow-lg">
+       class="flex-nowrap flex items-center gap-2 px-2 py-1 mx-4 mt-4 font-medium text-[color:var(--v-color-text-on-warning)] origin-top bg-[var(--v-color-warning)] rounded-lg shadow-lg shadow-[color:color-mix(in_oklab,var(--v-color-warning)_30%,transparent)]">
     <v-icon [name]="Icon.Warning"
             [size]="5" />
     <span class="text-nowrap text-ellipsis">{{ t$$().food.picker.legacySearch }}</span>

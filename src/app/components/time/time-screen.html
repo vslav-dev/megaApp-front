@@ -1,0 +1,130 @@
+@let activeView = activeView$$();
+
+<div class="time-screen-shell flex items-stretch justify-center w-full min-w-0 gap-2 p-2">
+
+  @if (timeDisplayPrefsService.settingsCollapsed$$()) {
+    <div class="time-settings-collapsed flex flex-col flex-shrink-0 gap-2">
+      <v-card [padding]="2"
+              [borderRadius]="2">
+        <div class="flex flex-col gap-1">
+          <v-button surface="flat"
+                    [isLabelHidden]="true"
+                    [padding]="2"
+                    (clickOutput)="toggleSettingsCollapsed()">
+            <v-icon v-prefix
+                    [name]="IconName.KeyboardDoubleArrowRight"
+                    [size]="7" />
+          </v-button>
+
+          <v-button [isLabelHidden]="true"
+                    [padding]="2"
+                    [class.v-primary]="activeView === TimeScreenView.Entry"
+                    [surface]="activeView === TimeScreenView.Entry ? 'default' : 'flat'"
+                    (clickOutput)="setView(TimeScreenView.Entry)">
+            <v-icon v-prefix
+                    [name]="IconName.Edit"
+                    [size]="7" />
+          </v-button>
+
+          <v-button [isLabelHidden]="true"
+                    [padding]="2"
+                    [class.v-primary]="activeView === TimeScreenView.Stats"
+                    [surface]="activeView === TimeScreenView.Stats ? 'default' : 'flat'"
+                    (clickOutput)="setView(TimeScreenView.Stats)">
+            <v-icon v-prefix
+                    [name]="IconName.Analytics"
+                    [size]="7" />
+          </v-button>
+        </div>
+      </v-card>
+    </div>
+  } @else {
+    <div class="time-settings-column w-96 flex flex-col flex-shrink-0 gap-2">
+      <v-card [padding]="2"
+              [borderRadius]="2">
+        <div class="flex items-center gap-1">
+          <v-button surface="flat"
+                    class="flex-shrink-0"
+                    [isLabelHidden]="true"
+                    [padding]="2"
+                    (clickOutput)="toggleSettingsCollapsed()">
+            <v-icon v-prefix
+                    [name]="IconName.KeyboardDoubleArrowLeft"
+                    [size]="7" />
+          </v-button>
+
+          <v-button width="100%"
+                    class="flex-1"
+                    [class.v-primary]="activeView === TimeScreenView.Entry"
+                    [surface]="activeView === TimeScreenView.Entry ? 'default' : 'flat'"
+                    (clickOutput)="setView(TimeScreenView.Entry)">
+            {{ t$$().time.screen.input }}
+          </v-button>
+
+          <v-button width="100%"
+                    class="flex-1"
+                    [class.v-primary]="activeView === TimeScreenView.Stats"
+                    [surface]="activeView === TimeScreenView.Stats ? 'default' : 'flat'"
+                    (clickOutput)="setView(TimeScreenView.Stats)">
+            {{ t$$().time.screen.statistics }}
+          </v-button>
+        </div>
+      </v-card>
+
+      <v-card [padding]="2"
+              [borderRadius]="2">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm">{{ t$$().time.screen.snap }}</span>
+            <v-toggle [items]="snapToggleItems"
+                      [value]="snapToggleValue$$()"
+                      (valueChange)="onSnapChange($event)"></v-toggle>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-sm">
+              <span>{{ t$$().time.screen.rowHeight }}</span>
+              <span>{{ timeDisplayPrefsService.rowHeightPx$$() }}px</span>
+            </div>
+            <v-slider [min]="minLaneHeightPx"
+                      [max]="maxLaneHeightPx"
+                      [value]="timeDisplayPrefsService.rowHeightPx$$()"
+                      (valueChange)="timeDisplayPrefsService.setRowHeightPx($event)" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-sm">
+              <span>{{ t$$().time.screen.spaceBelow }}</span>
+              <span>{{ bottomGapLabel$$() }}</span>
+            </div>
+            <v-slider [min]="0"
+                      [max]="maxBottomGapRows"
+                      [value]="timeDisplayPrefsService.bottomGapRows$$()"
+                      (valueChange)="timeDisplayPrefsService.setBottomGapRows($event)" />
+          </div>
+        </div>
+      </v-card>
+
+      <activities-list />
+    </div>
+  }
+
+  <div class="time-content-column flex flex-col flex-1 max-w-full min-w-0 gap-2">
+    <v-card class="time-entry-card w-full max-w-full min-w-0"
+            [padding]="3"
+            [borderRadius]="2">
+      @if (activeView === TimeScreenView.Entry) {
+        <timeline-board [snapMinutesInput]="timeDisplayPrefsService.snapMinutes$$()" />
+        <!-- With the panel folded away, its activities list gives way to a legend. -->
+        @if (timeDisplayPrefsService.settingsCollapsed$$()) {
+          <activity-legend class="flex-shrink-0" />
+        }
+      } @else {
+        <div class="time-stats-placeholder opacity-70 flex items-center justify-center text-center">
+          {{ t$$().time.screen.statisticsSoon }}
+        </div>
+      }
+    </v-card>
+  </div>
+
+</div>

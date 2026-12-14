@@ -421,6 +421,7 @@ export interface PaletteTuning {
 export interface UserSettings {
   selectedChapterFood: boolean;
   selectedChapterMoney: boolean;
+  selectedChapterTime: boolean;
   // null = the built-in default tuning.
   chartPaletteLight: PaletteTuning | null;
   chartPaletteDark: PaletteTuning | null;
@@ -434,6 +435,7 @@ export interface UserSettings {
 export const KeyOfUserSettings = {
   selectedChapterFood: 'selectedChapterFood',
   selectedChapterMoney: 'selectedChapterMoney',
+  selectedChapterTime: 'selectedChapterTime',
   chartPaletteLight: 'chartPaletteLight',
   chartPaletteDark: 'chartPaletteDark',
   language: 'language',
@@ -445,7 +447,7 @@ export const KeyOfUserSettings = {
 
 export type KeyOfUserSettings = (typeof KeyOfUserSettings)[keyof typeof KeyOfUserSettings];
 
-export type SettingsChapterNames = 'selectedChapterFood' | 'selectedChapterMoney' | '';
+export type SettingsChapterNames = 'selectedChapterFood' | 'selectedChapterMoney' | 'selectedChapterTime' | '';
 
 export type LocalStorageSettings = UserSettings | null;
 

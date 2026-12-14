@@ -2,7 +2,14 @@ import { computed, effect, inject, Service } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { SettingsService } from '@app/services/settings.service';
 import { persistedSignal } from '@app/services/settings/persisted-signal';
-import { dateLocaleOf, DateTimeFormats, formatNumericDate, formatTime } from '@app/shared/i18n/date-time';
+import {
+  dateLocaleOf,
+  DateTimeFormats,
+  formatHour,
+  formatNumericDate,
+  formatTime,
+  isDayBeforeMonth,
+} from '@app/shared/i18n/date-time';
 import { DICTIONARIES } from '@app/shared/i18n/dictionaries';
 import { formatDate, formatNumber, PluralForms, selectPlural } from '@app/shared/i18n/format';
 import { LanguageSetting, localeOf, resolveLanguage } from '@app/shared/i18n/language';
@@ -34,6 +41,7 @@ export class I18nService {
     (): DateTimeFormats => ({ date: this.dateFormat$$(), time: this.timeFormat$$() }),
     { equal: (a, b) => a.date === b.date && a.time === b.time },
   );
+  public readonly isDayBeforeMonth$$ = computed(() => isDayBeforeMonth(this.language$$(), this.dateFormat$$()));
   private readonly dateLocale$$ = computed(() => dateLocaleOf(this.language$$(), this.dateFormat$$()));
 
   private readonly deviceSettingEffect$$ = effect(() => {
@@ -73,6 +81,11 @@ export class I18nService {
   // 14:05 or 2:05 PM, by the time format.
   public formatTime(date: Date): string {
     return formatTime(date, this.timeFormat$$());
+  }
+
+  // A whole hour on an hour scale: 0…24, or 12 AM … 12 AM, by the time format.
+  public formatHour(hour: number): string {
+    return formatHour(hour, this.timeFormat$$());
   }
 
   // The form of a word for the count, by the current language's plural rules.

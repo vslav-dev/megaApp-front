@@ -1,0 +1,147 @@
+:host {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 400px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--v-color-primary);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.timeline-board {
+  // The day label's columns, gaps and side padding (timeline-row.scss) add up to it.
+  --date-col-w: 95px;
+  --scrollbar-w: 8px;
+  // The hour ruler's height: the digits sit just above the first row.
+  --header-h: 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.08s ease;
+}
+
+.timeline-board.initial-scroll-ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.timeline-board.with-year {
+  --date-col-w: 133px;
+}
+
+// No mouse pointer while the keyboard leads; the rows hide it over their own parts.
+.timeline-board.keyboard-mode {
+  cursor: none;
+}
+
+.timeline-header {
+  display: grid;
+  grid-template-columns: var(--date-col-w) minmax(0, 1fr);
+  column-gap: var(--unit-3);
+  flex: 0 0 auto;
+  height: var(--header-h);
+  padding-right: var(--scrollbar-w);
+}
+
+.time-ruler {
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--v-color-border-subtle);
+}
+
+.time-tick {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--v-color-text-muted);
+}
+
+.time-tick:first-child {
+  transform: none;
+}
+
+.time-tick:last-child {
+  transform: translateX(-100%);
+}
+
+.timeline-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.row-spacer {
+  flex: 0 0 auto;
+}
+
+// Same columns as a row (timeline-row.scss): its lane cell is as wide as every lane.
+.row-measure {
+  display: grid;
+  grid-template-columns: var(--date-col-w) minmax(0, 1fr);
+  column-gap: var(--unit-3);
+}
+
+// Same font size as a segment (.seg in timeline-row.scss): labels are measured in this font.
+.lane-measure {
+  min-width: 0;
+  font-size: 11.5px;
+}
+
+.timeline-grid {
+  position: absolute;
+  top: var(--header-h);
+  right: var(--scrollbar-w);
+  bottom: 0;
+  left: calc(var(--date-col-w) + var(--unit-3));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.timeline-grid-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(to bottom,
+      color-mix(in oklab, var(--v-color-text-muted) 20%, transparent) 0 4px,
+      transparent 4px 8px);
+}
+
+.timeline-grid-line.major {
+  background-image: repeating-linear-gradient(to bottom,
+      color-mix(in oklab, var(--v-color-text-muted) 58%, transparent) 0 4px,
+      transparent 4px 8px);
+}

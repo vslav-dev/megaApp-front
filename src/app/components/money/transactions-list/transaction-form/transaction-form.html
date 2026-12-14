@@ -118,7 +118,7 @@
           <div class="account-chips-list flex gap-1 pb-1 overflow-x-auto">
             @for (account of topAccounts$$(); track account.value) {
               <button type="button"
-                      class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-neutral-500 hover:bg-neutral-100 transition-colors duration-150 cursor-pointer"
+                      class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
                       (click)="onAccountChange(account.value)">{{ account.label }}</button>
             }
           </div>
@@ -163,7 +163,7 @@
             <div class="flex flex-wrap gap-1 overflow-hidden max-h-[48px]">
               @for (item of topCategoryItems$$(); track item.value) {
                 <button type="button"
-                        class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-neutral-500 hover:bg-neutral-100 transition-colors duration-150 cursor-pointer"
+                        class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
                         (click)="categoryId$$.set(item.value)">{{ item.label }}</button>
               }
             </div>
@@ -360,7 +360,7 @@
     <div class="flex flex-wrap gap-1 overflow-hidden max-h-[75px]">
       @for (note of topNoteItems$$(); track note) {
         <button type="button"
-                class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-neutral-500 hover:bg-neutral-100 transition-colors duration-150 cursor-pointer"
+                class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[var(--v-color-border-subtle)] px-2 py-0.5 text-xs text-[color:var(--v-color-text-muted)] hover:bg-[var(--v-color-surface-accent)] transition-colors duration-150 cursor-pointer"
                 (click)="notes$$.set(note)">{{ note }}</button>
       }
     </div>

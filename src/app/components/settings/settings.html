@@ -19,6 +19,13 @@
                     (valueChange)="onChapterChange(KeyOfSettings.selectedChapterMoney, isMoneyChapterSelected$$, $event)">
           {{ t$$().nav.money }}
         </v-checkbox>
+
+        <v-checkbox [size]="7"
+                    [checkIconSize]="7"
+                    [value]="isTimeChapterSelected$$()"
+                    (valueChange)="onChapterChange(KeyOfSettings.selectedChapterTime, isTimeChapterSelected$$, $event)">
+          {{ t$$().nav.time }}
+        </v-checkbox>
       </div>
 
       <v-checkbox mode="switch"

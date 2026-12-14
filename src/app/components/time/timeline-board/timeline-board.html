@@ -1,0 +1,66 @@
+@if (!isLoaded$$()) {
+  <div class="loading">
+    <div class="spinner"></div>
+  </div>
+} @else {
+  <div class="timeline-board"
+       [class.with-year]="shouldShowYearColumn$$()"
+       [class.initial-scroll-ready]="isInitialScrollReady$$()"
+       [class.keyboard-mode]="isKeyboardMode$$()"
+       [style.--row-h]="`${timeDisplayPrefsService.rowHeightPx$$()}px`"
+       [style.--lane-w.px]="laneWidthPx$$()">
+    <div class="timeline-header">
+      <div></div>
+      <div class="time-ruler">
+        @for (tick of hourTicks$$(); track tick.hour) {
+          <span class="time-tick"
+                [style.left.%]="hourLeftPct(tick.hour)">{{ tick.label }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="timeline-grid">
+      @for (hour of gridLineHours; track hour) {
+        <span class="timeline-grid-line"
+              [class.major]="isMajorGridHour(hour)"
+              [style.left.%]="hourLeftPct(hour)"></span>
+      }
+    </div>
+
+    <!-- Pointer events of the rows are handled natively on this container, see pointerEventsEffect$$. -->
+    <div #timelineScrollElem
+         class="timeline-scroll">
+      <!-- The top spacer has the rows' columns: its empty lane cell gives the lane width and font for every row. -->
+      <div class="row-spacer row-measure"
+           [style.height.px]="paddingTopPx$$()">
+        <div></div>
+        <div #laneMeasureElem
+             class="lane-measure"></div>
+      </div>
+      @for (dayIso of visibleDays$$(); track dayIso) {
+        <timeline-row [dayIsoInput]="dayIso"
+                      [isTodayInput]="dayIso === todayIso$$()"
+                      [showYearInput]="shouldShowYearColumn$$()"
+                      [snapMinutesInput]="snapMinutesInput()"
+                      [laneWidthPxInput]="laneWidthPx$$()"
+                      [rowHeightPxInput]="timeDisplayPrefsService.rowHeightPx$$()"
+                      [measureInput]="measure$$()"
+                      [adjustmentInput]="adjustmentFor(dayIso)"
+                      [previewInput]="previewFor(dayIso)"
+                      [hoveredEntryIdInput]="hoveredEntryIdFor(dayIso)" />
+      }
+      <div class="row-spacer"
+           [style.height.px]="paddingBottomPx$$()"></div>
+      <div class="row-spacer"
+           [style.height.px]="bottomGapPx$$()"></div>
+    </div>
+  </div>
+}
+
+@if (pickerState$$(); as picker) {
+  <activity-picker [anchorInput]="picker.anchor"
+                   [hourInput]="pickerHour$$()"
+                   [initialSelectionInput]="pickerInitialSelection$$()"
+                   (confirmOutput)="onPickerConfirm($event)"
+                   (closeOutput)="closePicker()" />
+}
