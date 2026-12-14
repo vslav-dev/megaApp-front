@@ -1,39 +1,45 @@
 import {
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
+  DestroyRef,
   afterNextRender,
   computed,
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
 import { isConfirmedEntry, TimeEntriesService } from '@app/services/time/time-entries.service';
-import { TimeActivity, TimeEntry, TimeEntrySelection, TimeVariant } from '@app/shared/time-types';
-import { parseIsoParts } from '@app/shared/utils';
-import { computeTooltipPosition } from '@ui-kit/components/v-tooltip/tooltip-position';
-import { VTopLayerDirective } from '@ui-kit/directives/top-layer.directive';
+import { TimeEntry, TimeEntrySelection } from '@app/shared/time-types';
 import { ActivityPicker } from '@app/components/time/activity-picker/activity-picker';
-import { SegmentLabel } from './segment-label/segment-label';
+import {
+  Adjustment,
+  cachedMeasure,
+  dayIsoToDayNumber,
+  dayNumberToDayIso,
+  MeasureText,
+  MINUTES_PER_DAY,
+  toAbsoluteMinutes,
+} from './timeline-segments';
+import { PreviewSlot, TimelineRow } from './timeline-row/timeline-row';
+import { rowWindow, sameRowRange } from './row-window';
 
-const MINUTES_PER_DAY = 1440;
 const MIN_DURATION_MINUTES = 10;
 const DEFAULT_DURATION_MINUTES = 60;
 const INITIAL_VISIBLE_DAYS = 45;
-const OLDER_DAYS_BATCH = 30;
-const LOAD_OLDER_SCROLL_TOP_PX = 240;
-// Must match .day-row's border-bottom (1px): rows sit edge to edge, with no gap between them.
+// Must match the row's border-bottom (1px): rows sit edge to edge, with no gap between them.
 const ROW_BORDER_PX = 1;
-const VIRTUALIZATION_BUFFER_PX = 800;
+// A pause this long ends a scroll gesture: its speed no longer stretches the rows ahead.
+const SCROLL_IDLE_MS = 150;
+// Must match the width of the handle pseudo-elements in timeline-row.scss.
+const HANDLE_WIDTH_PX = 8;
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
 const GRID_LINE_HOURS = Array.from({ length: 23 }, (_, i) => i + 1);
-const SHORT_SEGMENT_MINUTES = 120;
-const FALLBACK_SEGMENT_COLOR = '#868E96';
 
 const PickerMode = {
   Create: 'create',
@@ -47,43 +53,6 @@ const HandleSide = {
 
 type HandleSide = (typeof HandleSide)[keyof typeof HandleSide];
 
-interface SegmentGridLine {
-  hour: number;
-  leftPct: number;
-  major: boolean;
-}
-
-interface Segment {
-  entry: TimeEntry;
-  startMinute: number;
-  endMinute: number;
-  isTrueStart: boolean;
-  isTrueEnd: boolean;
-  startClock: string;
-  endClock: string;
-  durationLabel: string;
-  label: string;
-  // Background variant name, or null: the segment then has no background band.
-  backgroundLabel: string | null;
-  // The band's color: the background variant's activity color.
-  backgroundColor: string;
-  color: string;
-  gridLines: SegmentGridLine[];
-}
-
-interface ActiveAdjustment {
-  entryId: number;
-  entry: TimeEntry;
-  startAbs: number;
-  endAbs: number;
-}
-
-interface PreviewSlot {
-  dayIso: string;
-  leftPct: number;
-  widthPct: number;
-}
-
 type PickerState =
   | {
       mode: typeof PickerMode.Create;
@@ -95,31 +64,35 @@ type PickerState =
     }
   | { mode: typeof PickerMode.Edit; entryId: number; x: number; y: number };
 
-interface DayLabel {
-  weekday: string;
-  month: string;
-  day: string;
-  year: string;
+// The dragged entry plus the days it touches, before the drag and now: only their rows get it.
+interface ActiveDrag {
+  adjustment: Adjustment;
+  firstDayNumber: number;
+  lastDayNumber: number;
 }
 
 interface HoveredSegment {
-  text: string;
-  triggerRect: DOMRect;
+  dayIso: string;
+  entryId: number;
+}
+
+interface Range {
+  start: number;
+  end: number;
 }
 
 @Component({
   selector: 'timeline-board',
   templateUrl: './timeline-board.html',
   styleUrl: './timeline-board.scss',
-  imports: [ActivityPicker, SegmentLabel, VTopLayerDirective],
+  imports: [ActivityPicker, TimelineRow],
 })
 export class TimelineBoard {
   public readonly snapMinutesInput = input<number>(15);
 
   private readonly timelineScrollElem = viewChild<ElementRef<HTMLDivElement>>('timelineScrollElem');
-  private readonly tooltipPanelElem = viewChild<ElementRef<HTMLDivElement>>('tooltipPanelElem');
+  private readonly laneMeasureElem = viewChild<ElementRef<HTMLDivElement>>('laneMeasureElem');
 
-  protected readonly HandleSide = HandleSide;
   protected readonly hourTicks = HOUR_TICKS;
   protected readonly gridLineHours = GRID_LINE_HOURS;
 
@@ -129,36 +102,61 @@ export class TimelineBoard {
   private readonly timeCatalogueService = inject(TimeCatalogueService);
   protected readonly timeDisplayPrefsService = inject(TimeDisplayPrefsService);
 
-  // Single shared tooltip for the whole board instead of one v-tooltip component
-  // per segment — hundreds of segments used to mean hundreds of components, each
-  // with its own document:click listener and top-layer popover.
-  protected readonly hoveredSegment$$ = signal<HoveredSegment | null>(null);
-  protected readonly isTooltipBelow$$ = signal(false);
-  protected readonly isTooltipPositioned$$ = signal(false);
-  protected readonly tooltipTopPx$$ = signal(0);
-  protected readonly tooltipLeftPx$$ = signal(0);
-
   protected readonly isLoaded$$ = computed(() => this.timeEntriesService.isLoaded$$());
-  private readonly todayDayNumber = this.dayIsoToDayNumber(this.todayIso());
+  private readonly todayDayNumber = dayIsoToDayNumber(this.todayIso());
   // Renders one day beyond today so a late-evening entry (e.g. started 23:00) can be
   // dragged/resized past midnight into a visible "tomorrow" lane.
   private readonly lastVisibleDayNumber = this.todayDayNumber + 1;
   private readonly currentYear = new Date().getFullYear();
-  protected readonly visibleStartDayNumber$$ = signal(this.lastVisibleDayNumber - INITIAL_VISIBLE_DAYS + 1);
+
+  // The whole history is in memory, so the board spans it from the first day with an entry: the
+  // virtualization keeps the DOM to the visible rows, and scrolling never hits an edge to load
+  // more. The first day only ever moves earlier — deleting the oldest entry must not shift every
+  // row under the reader.
+  private readonly firstDayNumber$$ = linkedSignal<number, number>({
+    source: () => this.earliestEntryDayNumber(),
+    computation: (earliest, previous) => (previous ? Math.min(previous.value, earliest) : earliest),
+  });
 
   protected readonly days$$ = computed<string[]>(() => {
     const days: string[] = [];
-    for (let dayNumber = this.visibleStartDayNumber$$(); dayNumber <= this.lastVisibleDayNumber; dayNumber++) {
-      days.push(this.dayNumberToDayIso(dayNumber));
+    for (let dayNumber = this.firstDayNumber$$(); dayNumber <= this.lastVisibleDayNumber; dayNumber++) {
+      days.push(dayNumberToDayIso(dayNumber));
     }
     return days;
   });
 
-  // Windowed rendering: only day-rows within the viewport (+ buffer) actually mount —
-  // days$$() can grow into the hundreds as older days load, but the DOM must not.
-  protected readonly scrollTop$$ = signal(0);
+  // Every lane has the same width and every segment the same font: one observer for the whole
+  // board, on the top spacer's lane cell. Rows lay out their labels from these, measuring nothing.
+  protected readonly laneWidthPx$$ = signal(0);
+  protected readonly measure$$ = signal<MeasureText | null>(null);
+  private readonly laneMeasureEffect$$ = effect((onCleanup) => {
+    const measureEl = this.laneMeasureElem()?.nativeElement;
+    if (!measureEl) return;
+    let font = '';
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      this.laneWidthPx$$.set(entry.contentRect.width);
+      const nextFont = getComputedStyle(measureEl).font;
+      if (nextFont !== font) {
+        font = nextFont;
+        this.measure$$.set(cachedMeasure(font));
+      }
+    });
+    observer.observe(measureEl);
+    onCleanup(() => observer.disconnect());
+  });
+
+  // Windowed rendering: only day-rows within the viewport (+ buffers, see row-window.ts) mount —
+  // days$$() spans years of history, the DOM must not.
+  private readonly scrollTop$$ = signal(0);
+  // The scroll's speed, in px per ms: its peak within the gesture, so the rows ahead only grow while
+  // it lasts (a jittery speed would mount and unmount rows at their far edge every frame).
+  // Back to 0 once the scroll pauses; a turn around starts over.
+  private readonly scrollVelocity$$ = signal(0);
   private readonly scrollContainerHeightPx$$ = signal(600);
-  // The scroll container exists only once entries are loaded, so both listeners attach when the
+  // The scroll container exists only once entries are loaded, so its listeners attach when the
   // element appears (and detach if it goes away), not once after the first render.
   private readonly containerResizeEffect$$ = effect((onCleanup) => {
     const scrollEl = this.timelineScrollElem()?.nativeElement;
@@ -183,12 +181,23 @@ export class TimelineBoard {
 
     let pendingScrollTop: number | null = null;
     let rafScheduled = false;
+    let lastFlushAt = 0;
+    let idleTimer = 0;
     const flushScroll = () => {
       rafScheduled = false;
       if (pendingScrollTop === null) return;
-      const scrollTop = pendingScrollTop;
+      const now = performance.now();
+      const elapsed = now - lastFlushAt;
+      if (elapsed > 0 && elapsed < SCROLL_IDLE_MS) {
+        const velocity = (pendingScrollTop - this.scrollTop$$()) / elapsed;
+        const peak = this.scrollVelocity$$();
+        if (Math.sign(velocity) !== Math.sign(peak) || Math.abs(velocity) > Math.abs(peak)) {
+          this.scrollVelocity$$.set(velocity);
+        }
+      }
+      lastFlushAt = now;
+      this.scrollTop$$.set(pendingScrollTop);
       pendingScrollTop = null;
-      this.handleScrollTop(scrollEl, scrollTop);
     };
 
     const onScroll = () => {
@@ -197,23 +206,46 @@ export class TimelineBoard {
         rafScheduled = true;
         requestAnimationFrame(flushScroll);
       }
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => this.scrollVelocity$$.set(0), SCROLL_IDLE_MS);
     };
 
     scrollEl.addEventListener('scroll', onScroll, { passive: true });
-    onCleanup(() => scrollEl.removeEventListener('scroll', onScroll));
+    onCleanup(() => {
+      scrollEl.removeEventListener('scroll', onScroll);
+      clearTimeout(idleTimer);
+    });
+  });
+
+  // The rows' pointer events, delegated to the container as native listeners: a template binding
+  // would mark the board dirty on every mouse move; here only a real change of state (the hovered
+  // segment, the preview slot) reaches a signal.
+  private readonly pointerEventsEffect$$ = effect((onCleanup) => {
+    const scrollEl = this.timelineScrollElem()?.nativeElement;
+    if (!scrollEl) return;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    scrollEl.addEventListener('pointerdown', (event) => this.onPointerDown(event), options);
+    scrollEl.addEventListener('click', (event) => this.onClick(event), options);
+    scrollEl.addEventListener('mousemove', (event) => this.onMouseMove(event), options);
+    scrollEl.addEventListener('mouseover', (event) => this.onMouseOver(event), options);
+    scrollEl.addEventListener('mouseleave', () => this.onMouseLeave(), options);
+    onCleanup(() => listeners.abort());
   });
 
   private readonly rowHeightPx$$ = computed(() => this.timeDisplayPrefsService.rowHeightPx$$() + ROW_BORDER_PX);
 
-  private readonly visibleRowRange$$ = computed(() => {
-    const rowHeight = this.rowHeightPx$$();
-    const total = this.days$$().length;
-    const scrollTop = this.scrollTop$$();
-    const viewport = this.scrollContainerHeightPx$$();
-    const startIndex = Math.max(0, Math.floor((scrollTop - VIRTUALIZATION_BUFFER_PX) / rowHeight));
-    const endIndex = Math.min(total, Math.ceil((scrollTop + viewport + VIRTUALIZATION_BUFFER_PX) / rowHeight));
-    return { startIndex, endIndex };
-  });
+  private readonly visibleRowRange$$ = computed(
+    () =>
+      rowWindow({
+        scrollTopPx: this.scrollTop$$(),
+        viewportPx: this.scrollContainerHeightPx$$(),
+        velocityPxPerMs: this.scrollVelocity$$(),
+        rowHeightPx: this.rowHeightPx$$(),
+        totalRows: this.days$$().length,
+      }),
+    { equal: sameRowRange },
+  );
 
   protected readonly visibleDays$$ = computed(() => {
     const { startIndex, endIndex } = this.visibleRowRange$$();
@@ -227,13 +259,25 @@ export class TimelineBoard {
     return (this.days$$().length - endIndex) * this.rowHeightPx$$();
   });
 
-  protected readonly shouldShowYearColumn$$ = computed(() => {
-    const startYear = new Date(this.visibleStartDayNumber$$() * 86_400_000).getFullYear();
-    return startYear !== this.currentYear;
+  // Rows of empty space under the last day: the board opens at the bottom, and this lifts the
+  // newest days above the screen's edge. Only the scroll height grows, the row indices stay.
+  protected readonly bottomGapPx$$ = computed(
+    () => this.timeDisplayPrefsService.bottomGapRows$$() * this.rowHeightPx$$(),
+  );
+
+  // The year column appears once rows of an earlier year come into view, and stays: toggling it
+  // back and forth would change every lane's width while scrolling around New Year.
+  protected readonly shouldShowYearColumn$$ = linkedSignal<boolean, boolean>({
+    source: () => {
+      const firstVisibleDay = this.visibleDays$$()[0];
+      return firstVisibleDay !== undefined && firstVisibleDay.slice(0, 4) !== String(this.currentYear);
+    },
+    computation: (isOlderYearVisible, previous) => isOlderYearVisible || (previous?.value ?? false),
   });
 
-  protected readonly activeAdjustment$$ = signal<ActiveAdjustment | null>(null);
-  protected readonly previewSlot$$ = signal<PreviewSlot | null>(null);
+  private readonly activeDrag$$ = signal<ActiveDrag | null>(null);
+  private readonly previewSlot$$ = signal<PreviewSlot | null>(null);
+  private readonly hoveredSegment$$ = signal<HoveredSegment | null>(null);
   protected readonly pickerState$$ = signal<PickerState | null>(null);
   // The hour of day the picked slot starts at: the picker ranks its choices for it.
   protected readonly pickerHour$$ = computed(() => {
@@ -256,28 +300,10 @@ export class TimelineBoard {
   // While a new block is being stretched — and then while the picker for it is open — the
   // preview shows that block, and hovering the lanes leaves it alone.
   private isCreatingRange = false;
-  private isPrependingDays = false;
   private readonly initialBottomScrollEffect$$ = effect(() => {
     if (!this.isLoaded$$() || this.hasScrolledToInitialBottom) return;
     this.scrollToBottomAfterRender();
   });
-
-  protected isWeekend(dayIso: string): boolean {
-    const [year, month, day] = parseIsoParts(dayIso);
-    const weekday = new Date(year, month - 1, day).getDay();
-    return weekday === 0 || weekday === 6;
-  }
-
-  protected dayLabel(dayIso: string): DayLabel {
-    const [year, month, day] = parseIsoParts(dayIso);
-    const date = new Date(year, month - 1, day);
-    return {
-      weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
-      month: date.toLocaleDateString('en-US', { month: 'short' }),
-      day: String(day),
-      year: String(year),
-    };
-  }
 
   protected hourLeftPct(hour: number): number {
     return (hour / 24) * 100;
@@ -287,311 +313,184 @@ export class TimelineBoard {
     return hour % 3 === 0;
   }
 
-  // Base segments (label/color/gridLines precomputed) keyed by dayIso —
-  // depends only on entries + catalogue, NOT on activeAdjustment$$/pickerState$$/
-  // hoveredSegment$$. Those change often (every drag pointermove, every picker
-  // open/close) and used to force a full label/color/gridline recompute across
-  // every visible segment on each such change — this decouples the two.
-  private readonly segmentsBaseByDay$$ = computed<Map<string, Segment[]>>(() => {
-    const index = this.timeEntriesService.entriesByDay$$();
-    const activityById = this.timeCatalogueService.activityById$$();
-    const variantById = this.timeCatalogueService.variantById$$();
-    const snapMinutes = this.snapMinutesInput();
+  //                                                            ~~~ PER-ROW STATE ~~~
+  // Each row gets its own slice: null for rows the state doesn't concern, so their inputs stay
+  // unchanged and they are not re-rendered.
 
-    // A day contributes segments to itself and, for entries crossing midnight,
-    // to the following day too — so the map must cover both for every loaded day.
-    const relevantDays = new Set<string>();
-    for (const dayIso of index.keys()) {
-      relevantDays.add(dayIso);
-      relevantDays.add(this.dayNumberToDayIso(this.dayIsoToDayNumber(dayIso) + 1));
-    }
-
-    const map = new Map<string, Segment[]>();
-    for (const dayIso of relevantDays) {
-      map.set(dayIso, this.buildDaySegmentsBase(dayIso, index, activityById, variantById, snapMinutes));
-    }
-    return map;
-  });
-
-  private buildDaySegmentsBase(
-    dayIso: string,
-    index: Map<string, TimeEntry[]>,
-    activityById: Map<number, TimeActivity>,
-    variantById: Map<number, TimeVariant>,
-    snapMinutes: number,
-  ): Segment[] {
-    const segments: Segment[] = [];
-    const ownEntries = index.get(dayIso) ?? [];
-    const firstOwnStartMinute = Math.min(
-      MINUTES_PER_DAY,
-      ...ownEntries.map((entry) => this.minutesOfDay(entry.startAt)),
-    );
-
-    for (const entry of ownEntries) {
-      const crossesMidnight = entry.endAt.slice(0, 10) !== dayIso;
-      const startMinute = this.minutesOfDay(entry.startAt);
-      const endMinute = crossesMidnight ? MINUTES_PER_DAY : this.minutesOfDay(entry.endAt);
-      segments.push({
-        entry,
-        startMinute,
-        endMinute,
-        isTrueStart: true,
-        isTrueEnd: !crossesMidnight,
-        startClock: this.formatClock(entry.startAt),
-        endClock: this.formatClock(entry.endAt),
-        durationLabel: this.durationLabel(this.toAbsoluteMinutes(entry.startAt), this.toAbsoluteMinutes(entry.endAt)),
-        ...this.describeEntry(entry, activityById, variantById),
-        gridLines: this.buildGridLines(startMinute, endMinute),
-      });
-    }
-
-    const previousDayIso = this.dayNumberToDayIso(this.dayIsoToDayNumber(dayIso) - 1);
-    for (const entry of index.get(previousDayIso) ?? []) {
-      if (entry.endAt.slice(0, 10) !== dayIso) continue;
-      const endMinute = this.minutesOfDay(entry.endAt);
-      // An entry ending exactly at midnight leaves a zero-length stub here, only there to be
-      // dragged into this day — shown while the day's start has at least one snap step free.
-      if (endMinute === 0 && firstOwnStartMinute < Math.max(snapMinutes, 1)) continue;
-      segments.push({
-        entry,
-        startMinute: 0,
-        endMinute,
-        isTrueStart: false,
-        isTrueEnd: true,
-        startClock: this.formatClock(entry.startAt),
-        endClock: this.formatClock(entry.endAt),
-        durationLabel: this.durationLabel(this.toAbsoluteMinutes(entry.startAt), this.toAbsoluteMinutes(entry.endAt)),
-        ...this.describeEntry(entry, activityById, variantById),
-        gridLines: this.buildGridLines(0, endMinute),
-      });
-    }
-
-    return segments.sort((a, b) => a.startMinute - b.startMinute);
+  protected adjustmentFor(dayIso: string): Adjustment | null {
+    const drag = this.activeDrag$$();
+    if (!drag) return null;
+    const dayNumber = dayIsoToDayNumber(dayIso);
+    return dayNumber >= drag.firstDayNumber && dayNumber <= drag.lastDayNumber ? drag.adjustment : null;
   }
 
-  // Hour grid lines that fall strictly inside a segment's own span, in
-  // percentages local to the segment's box — lets the grid line render in
-  // white on top of the segment while the shared full-lane lines underneath
-  // stay their usual muted gray on the empty canvas.
-  private buildGridLines(startMinute: number, endMinute: number): SegmentGridLine[] {
-    const duration = endMinute - startMinute;
-    return this.gridLineHours
-      .filter((hour) => hour * 60 > startMinute && hour * 60 < endMinute)
-      .map((hour) => ({
-        hour,
-        leftPct: ((hour * 60 - startMinute) / duration) * 100,
-        major: this.isMajorGridHour(hour),
-      }));
+  protected previewFor(dayIso: string): PreviewSlot | null {
+    const preview = this.previewSlot$$();
+    return preview?.dayIso === dayIso ? preview : null;
   }
 
-  // Thin per-render assembly: base segments come straight out of the memoized
-  // map above (O(1) lookup); only the one actively-dragged segment (if any) is
-  // rebuilt fresh here, since its start/end genuinely change every pointermove.
-  protected segmentsFor(dayIso: string): Segment[] {
-    const base = this.segmentsBaseByDay$$().get(dayIso) ?? [];
-    const adjustment = this.activeAdjustment$$();
-    if (!adjustment) return base;
-
-    const withoutDragged = base.filter((segment) => segment.entry.id !== adjustment.entryId);
-    const dayAbsBase = this.dayIsoToDayNumber(dayIso) * MINUTES_PER_DAY;
-    const segStart = Math.max(adjustment.startAbs, dayAbsBase);
-    const segEnd = Math.min(adjustment.endAbs, dayAbsBase + MINUTES_PER_DAY);
-    if (segStart >= segEnd) return withoutDragged;
-
-    const overlay = this.buildAdjustmentSegment(adjustment, dayAbsBase, segStart, segEnd);
-    return [...withoutDragged, overlay].sort((a, b) => a.startMinute - b.startMinute);
-  }
-
-  private buildAdjustmentSegment(
-    adjustment: ActiveAdjustment,
-    dayAbsBase: number,
-    segStart: number,
-    segEnd: number,
-  ): Segment {
-    const entry = adjustment.entry;
-    const startMinute = segStart - dayAbsBase;
-    const endMinute = segEnd - dayAbsBase;
-    return {
-      entry,
-      startMinute,
-      endMinute,
-      isTrueStart: segStart === adjustment.startAbs,
-      isTrueEnd: segEnd === adjustment.endAbs,
-      startClock: this.clockFromAbsMinutes(adjustment.startAbs),
-      endClock: this.clockFromAbsMinutes(adjustment.endAbs),
-      durationLabel: this.durationLabel(adjustment.startAbs, adjustment.endAbs),
-      ...this.describeEntry(
-        entry,
-        this.timeCatalogueService.activityById$$(),
-        this.timeCatalogueService.variantById$$(),
-      ),
-      gridLines: this.buildGridLines(startMinute, endMinute),
-    };
-  }
-
-  protected segmentStyle(segment: Segment): Record<string, string> {
-    return {
-      left: `${(segment.startMinute / MINUTES_PER_DAY) * 100}%`,
-      width: `${((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * 100}%`,
-    };
-  }
-
-  protected isShortSegment(segment: Segment): boolean {
-    return segment.endMinute - segment.startMinute < SHORT_SEGMENT_MINUTES;
-  }
-
-  // Label: the variant's name alone. Color: its activity's — the activity only groups and colors.
-  // The background is a narrow band along the bottom, named and colored by its own activity.
-  private describeEntry(
-    entry: TimeEntry,
-    activityById: Map<number, TimeActivity>,
-    variantById: Map<number, TimeVariant>,
-  ): Pick<Segment, 'label' | 'backgroundLabel' | 'backgroundColor' | 'color'> {
-    const variant = variantById.get(entry.variantId);
-    const activity = variant && activityById.get(variant.activityId);
-    const background = entry.backgroundVariantId === null ? null : variantById.get(entry.backgroundVariantId);
-    const backgroundActivity = background && activityById.get(background.activityId);
-    return {
-      label: variant?.name ?? '…',
-      backgroundLabel: entry.backgroundVariantId === null ? null : (background?.name ?? '…'),
-      backgroundColor: backgroundActivity?.color ?? FALLBACK_SEGMENT_COLOR,
-      color: activity?.color ?? FALLBACK_SEGMENT_COLOR,
-    };
-  }
-
-  // Tooltip text: everything about the entry — variant, background, duration, start–end —
-  // however little of it the segment box itself shows.
-  protected segmentTooltipText(segment: Segment): string {
-    const arrowL = segment.isTrueStart ? '' : '◂ ';
-    const arrowR = segment.isTrueEnd ? '' : ' ▸';
-    const background = segment.backgroundLabel ? ` + ${segment.backgroundLabel}` : '';
-    return `${arrowL}${segment.label}${background} · ${segment.durationLabel} · ${segment.startClock}–${segment.endClock}${arrowR}`;
-  }
-
-  // An entry whose create the server hasn't confirmed yet has no real id to address — it can't be
-  // moved, resized, edited or deleted until it has one.
-  protected onSegmentPointerDown(event: PointerEvent, entry: TimeEntry): void {
-    this.closeTooltip();
-    const target = event.target as HTMLElement;
-    if (target.closest('.handle') || target.closest('.seg-delete')) return;
-    if (!isConfirmedEntry(entry)) return;
-    this.startMove(event, entry);
-  }
-
-  protected onHandlePointerDown(event: PointerEvent, entry: TimeEntry, side: HandleSide): void {
-    event.stopPropagation();
-    this.closeTooltip();
-    if (!isConfirmedEntry(entry)) return;
-    this.startResize(event, entry, side);
-  }
-
-  protected deleteEntry(entry: TimeEntry): void {
-    this.closeTooltip();
-    this.timeEntriesService.deleteEntry(entry.id);
-  }
-
-  protected onSegmentMouseEnter(event: MouseEvent, segment: Segment): void {
-    this.hoveredSegment$$.set({
-      text: this.segmentTooltipText(segment),
-      triggerRect: (event.currentTarget as HTMLElement).getBoundingClientRect(),
-    });
-    this.isTooltipPositioned$$.set(false);
-    setTimeout(() => this.updateTooltipPosition(), 0);
-  }
-
-  protected closeTooltip(): void {
-    this.hoveredSegment$$.set(null);
-    this.isTooltipPositioned$$.set(false);
-  }
-
-  private updateTooltipPosition(): void {
+  protected hoveredEntryIdFor(dayIso: string): number | null {
     const hovered = this.hoveredSegment$$();
-    const panel = this.tooltipPanelElem()?.nativeElement;
-    if (!hovered || !panel) return;
-
-    const position = computeTooltipPosition(hovered.triggerRect, panel.getBoundingClientRect());
-    this.isTooltipBelow$$.set(position.placement === 'bottom');
-    this.tooltipTopPx$$.set(position.top);
-    this.tooltipLeftPx$$.set(position.left);
-    this.isTooltipPositioned$$.set(true);
+    return hovered?.dayIso === dayIso && !this.activeDrag$$() ? hovered.entryId : null;
   }
 
-  private handleScrollTop(scrollEl: HTMLDivElement, scrollTop: number): void {
-    this.scrollTop$$.set(scrollTop);
-    if (scrollTop > LOAD_OLDER_SCROLL_TOP_PX || this.isPrependingDays) return;
-    this.prependOlderDays(scrollEl);
+  //                                                            ~~~ POINTER EVENTS ~~~
+
+  private onPointerDown(event: PointerEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('.seg-delete')) return;
+    const laneEl = target.closest<HTMLElement>('.lane');
+    const dayIso = laneEl?.dataset['dayIso'];
+    if (!laneEl || !dayIso) return;
+
+    const segEl = target.closest<HTMLElement>('.seg');
+    if (!segEl) {
+      this.onLanePointerDown(event, laneEl, dayIso);
+      return;
+    }
+
+    // An entry whose create the server hasn't confirmed yet has no real id to address — it can't
+    // be moved, resized, edited or deleted until it has one.
+    const entry = this.findEntry(dayIso, Number(segEl.dataset['entryId']));
+    if (!entry || !isConfirmedEntry(entry)) return;
+    const side = this.handleSideAt(segEl, event.clientX);
+    if (side) {
+      this.startResize(event, laneEl, entry, side);
+    } else {
+      this.startMove(event, laneEl, entry);
+    }
   }
 
-  private startMove(event: PointerEvent, entry: TimeEntry): void {
-    event.preventDefault();
-    const laneEl = (event.currentTarget as HTMLElement).closest('.lane') as HTMLElement;
+  // The handles are the segment's pseudo-elements: a press within their width of an edge that has
+  // one. Where both overlap (a very narrow segment), the end handle wins, as it is drawn on top.
+  private handleSideAt(segEl: HTMLElement, clientX: number): HandleSide | null {
+    const rect = segEl.getBoundingClientRect();
+    if (segEl.classList.contains('has-end-handle') && rect.right - clientX <= HANDLE_WIDTH_PX) return HandleSide.Right;
+    if (segEl.classList.contains('has-start-handle') && clientX - rect.left <= HANDLE_WIDTH_PX) return HandleSide.Left;
+    return null;
+  }
+
+  private onClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.seg-delete')) return;
+    const dayIso = target.closest<HTMLElement>('.lane')?.dataset['dayIso'];
+    const entryId = Number(target.closest<HTMLElement>('.seg')?.dataset['entryId']);
+    const entry = dayIso ? this.findEntry(dayIso, entryId) : undefined;
+    if (entry) this.timeEntriesService.deleteEntry(entry.id);
+  }
+
+  private onMouseOver(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const segEl = target.closest<HTMLElement>('.seg');
+    const dayIso = target.closest<HTMLElement>('.lane')?.dataset['dayIso'];
+    const next = segEl && dayIso ? { dayIso, entryId: Number(segEl.dataset['entryId']) } : null;
+    const current = this.hoveredSegment$$();
+    if (current?.dayIso === next?.dayIso && current?.entryId === next?.entryId) return;
+    this.hoveredSegment$$.set(next);
+  }
+
+  private onMouseMove(event: MouseEvent): void {
+    if (this.isCreatingRange || this.pickerState$$()) return;
+    const laneEl = (event.target as HTMLElement).closest<HTMLElement>('.lane');
+    const dayIso = laneEl?.dataset['dayIso'];
+    if (!laneEl || !dayIso || this.activeDrag$$()) {
+      this.setPreviewSlot(null);
+      return;
+    }
     const laneRect = laneEl.getBoundingClientRect();
-    const startClientX = event.clientX;
-    const originDayNumber = this.dayIsoToDayNumber(entry.startAt.slice(0, 10));
-    const originStartAbs = this.toAbsoluteMinutes(entry.startAt);
-    const originEndAbs = this.toAbsoluteMinutes(entry.endAt);
-    const duration = originEndAbs - originStartAbs;
-    let moved = false;
+    const rawMinute = ((event.clientX - laneRect.left) / laneRect.width) * MINUTES_PER_DAY;
+    const slot = this.findGapSlot(dayIso, rawMinute);
+    this.setPreviewSlot(slot && this.toPreviewSlot(dayIso, slot));
+  }
 
-    this.activeAdjustment$$.set({
-      entryId: entry.id,
-      entry,
-      startAbs: originStartAbs,
-      endAbs: originEndAbs,
+  private onMouseLeave(): void {
+    this.hoveredSegment$$.set(null);
+    if (this.isCreatingRange || this.pickerState$$()) return;
+    this.setPreviewSlot(null);
+  }
+
+  // An entry shown in a day's row started that day or the day before (crossing midnight).
+  private findEntry(dayIso: string, entryId: number): TimeEntry | undefined {
+    const index = this.timeEntriesService.entriesByDay$$();
+    const previousDayIso = dayNumberToDayIso(dayIsoToDayNumber(dayIso) - 1);
+    return [...(index.get(dayIso) ?? []), ...(index.get(previousDayIso) ?? [])].find((entry) => entry.id === entryId);
+  }
+
+  // Every mousemove tick recomputes a brand-new object even when nothing about
+  // the preview actually changed — skip the signal write in that case so a
+  // still cursor doesn't keep re-rendering the row.
+  private setPreviewSlot(next: PreviewSlot | null): void {
+    const current = this.previewSlot$$();
+    if (current === next) return;
+    if (
+      current &&
+      next &&
+      current.dayIso === next.dayIso &&
+      current.leftPct === next.leftPct &&
+      current.widthPct === next.widthPct
+    ) {
+      return;
+    }
+    this.previewSlot$$.set(next);
+  }
+
+  //                                                            ~~~ MOVE / RESIZE ~~~
+
+  // The other entries as absolute ranges, computed once per gesture: every pointermove of a drag
+  // checks its neighbours against these instead of re-parsing every entry ever loaded.
+  private otherRanges(excludeId: number): Range[] {
+    return this.timeEntriesService
+      .entries$$()
+      .filter((entry) => entry.id !== excludeId)
+      .map((entry) => ({ start: toAbsoluteMinutes(entry.startAt), end: toAbsoluteMinutes(entry.endAt) }));
+  }
+
+  private setAdjustment(adjustment: Adjustment): void {
+    const originStartDay = dayIsoToDayNumber(adjustment.entry.startAt.slice(0, 10));
+    const originEndDay = dayIsoToDayNumber(adjustment.entry.endAt.slice(0, 10));
+    const startDay = Math.floor(adjustment.startAbs / MINUTES_PER_DAY);
+    const endDay = Math.floor(adjustment.endAbs / MINUTES_PER_DAY);
+    this.activeDrag$$.set({
+      adjustment,
+      firstDayNumber: Math.min(originStartDay, startDay),
+      lastDayNumber: Math.max(originEndDay, endDay),
     });
+  }
 
-    // pointermove fires far more often than a frame renders — coalescing to
-    // rAF means a drag writes the signal (and re-renders) at most once per frame.
-    let pendingAdjustment: ActiveAdjustment | null = null;
+  // A drag writes the adjustment at most once per frame: pointermove fires far more often than a
+  // frame renders. A press released without moving opens the picker (edit) or does nothing.
+  private trackAdjustment(
+    entry: TimeEntry,
+    nextAdjustment: (moveEvent: PointerEvent) => Adjustment,
+    onClick: (upEvent: PointerEvent) => void,
+  ): void {
+    let moved = false;
+    let pending: Adjustment | null = null;
     let rafScheduled = false;
-    const flushAdjustment = () => {
+    const flush = () => {
       rafScheduled = false;
-      if (!pendingAdjustment) return;
-      const next = pendingAdjustment;
-      pendingAdjustment = null;
-      this.activeAdjustment$$.set(next);
+      if (!pending) return;
+      this.setAdjustment(pending);
+      pending = null;
     };
+
+    this.setAdjustment({ entry, startAbs: toAbsoluteMinutes(entry.startAt), endAbs: toAbsoluteMinutes(entry.endAt) });
 
     const onMove = (moveEvent: PointerEvent) => {
       moved = true;
-      const dxMinutes = ((moveEvent.clientX - startClientX) / laneRect.width) * MINUTES_PER_DAY;
-
-      let rowDeltaMinutes = 0;
-      const hoverLaneEl = (
-        document.elementFromPoint(moveEvent.clientX, moveEvent.clientY) as HTMLElement | null
-      )?.closest('.lane') as HTMLElement | null;
-      if (hoverLaneEl?.dataset['dayIso']) {
-        const hoverDayNumber = this.dayIsoToDayNumber(hoverLaneEl.dataset['dayIso']);
-        rowDeltaMinutes = (hoverDayNumber - originDayNumber) * MINUTES_PER_DAY;
-      }
-
-      const candidateStart = this.snapValue(originStartAbs + rowDeltaMinutes + dxMinutes);
-      const constrainedStart = this.constrainMoveStart(candidateStart, duration, entry.id);
-      pendingAdjustment = {
-        entryId: entry.id,
-        entry,
-        startAbs: constrainedStart,
-        endAbs: constrainedStart + duration,
-      };
+      pending = nextAdjustment(moveEvent);
       if (!rafScheduled) {
         rafScheduled = true;
-        requestAnimationFrame(flushAdjustment);
+        requestAnimationFrame(flush);
       }
     };
 
     const onUp = (upEvent: PointerEvent) => {
-      if (pendingAdjustment) {
-        this.activeAdjustment$$.set(pendingAdjustment);
-        pendingAdjustment = null;
-      }
-      const adjustment = this.activeAdjustment$$();
-      this.activeAdjustment$$.set(null);
+      if (pending) flush();
+      const adjustment = this.activeDrag$$()?.adjustment;
+      this.activeDrag$$.set(null);
       if (!moved) {
-        // A plain click (no drag) on the segment body opens the picker in
-        // edit mode — matches the plan's "on edit selection open the same
-        // picker" without introducing a separate click handler that would
-        // race with the drag's pointerdown.
-        this.pickerState$$.set({ mode: PickerMode.Edit, entryId: entry.id, x: upEvent.clientX, y: upEvent.clientY });
+        onClick(upEvent);
         return;
       }
       if (!adjustment) return;
@@ -604,85 +503,66 @@ export class TimelineBoard {
     this.listenToDrag(onMove, onUp);
   }
 
-  private startResize(event: PointerEvent, entry: TimeEntry, side: HandleSide): void {
+  private startMove(event: PointerEvent, laneEl: HTMLElement, entry: TimeEntry): void {
     event.preventDefault();
-    const laneEl = (event.currentTarget as HTMLElement).closest('.lane') as HTMLElement;
     const laneRect = laneEl.getBoundingClientRect();
     const startClientX = event.clientX;
-    const originStartAbs = this.toAbsoluteMinutes(entry.startAt);
-    const originEndAbs = this.toAbsoluteMinutes(entry.endAt);
-    let moved = false;
+    const originDayNumber = dayIsoToDayNumber(entry.startAt.slice(0, 10));
+    const originStartAbs = toAbsoluteMinutes(entry.startAt);
+    const duration = toAbsoluteMinutes(entry.endAt) - originStartAbs;
+    const others = this.otherRanges(entry.id);
+
+    this.trackAdjustment(
+      entry,
+      (moveEvent) => {
+        const dxMinutes = ((moveEvent.clientX - startClientX) / laneRect.width) * MINUTES_PER_DAY;
+        let rowDeltaMinutes = 0;
+        const hoverLaneEl = document
+          .elementFromPoint(moveEvent.clientX, moveEvent.clientY)
+          ?.closest<HTMLElement>('.lane');
+        const hoverDayIso = hoverLaneEl?.dataset['dayIso'];
+        if (hoverDayIso) {
+          rowDeltaMinutes = (dayIsoToDayNumber(hoverDayIso) - originDayNumber) * MINUTES_PER_DAY;
+        }
+        const candidateStart = this.snapValue(originStartAbs + rowDeltaMinutes + dxMinutes);
+        const start = this.constrainMoveStart(candidateStart, duration, others);
+        return { entry, startAbs: start, endAbs: start + duration };
+      },
+      // A plain click (no drag) on the segment body opens the picker in edit mode.
+      (upEvent) =>
+        this.pickerState$$.set({ mode: PickerMode.Edit, entryId: entry.id, x: upEvent.clientX, y: upEvent.clientY }),
+    );
+  }
+
+  private startResize(event: PointerEvent, laneEl: HTMLElement, entry: TimeEntry, side: HandleSide): void {
+    event.preventDefault();
+    const laneRect = laneEl.getBoundingClientRect();
+    const startClientX = event.clientX;
+    const originStartAbs = toAbsoluteMinutes(entry.startAt);
+    const originEndAbs = toAbsoluteMinutes(entry.endAt);
 
     let lower = -Infinity;
     let upper = Infinity;
-    for (const other of this.timeEntriesService.entries$$()) {
-      if (other.id === entry.id) continue;
-      const otherStart = this.toAbsoluteMinutes(other.startAt);
-      const otherEnd = this.toAbsoluteMinutes(other.endAt);
-      if (otherEnd <= originStartAbs) lower = Math.max(lower, otherEnd);
-      if (otherStart >= originEndAbs) upper = Math.min(upper, otherStart);
+    for (const other of this.otherRanges(entry.id)) {
+      if (other.end <= originStartAbs) lower = Math.max(lower, other.end);
+      if (other.start >= originEndAbs) upper = Math.min(upper, other.start);
     }
 
-    this.activeAdjustment$$.set({
-      entryId: entry.id,
+    this.trackAdjustment(
       entry,
-      startAbs: originStartAbs,
-      endAbs: originEndAbs,
-    });
-
-    let pendingAdjustment: ActiveAdjustment | null = null;
-    let rafScheduled = false;
-    const flushAdjustment = () => {
-      rafScheduled = false;
-      if (!pendingAdjustment) return;
-      const next = pendingAdjustment;
-      pendingAdjustment = null;
-      this.activeAdjustment$$.set(next);
-    };
-
-    const onMove = (moveEvent: PointerEvent) => {
-      moved = true;
-      const dxMinutes = ((moveEvent.clientX - startClientX) / laneRect.width) * MINUTES_PER_DAY;
-      if (side === HandleSide.Left) {
-        const candidateStart = this.snapValue(originStartAbs + dxMinutes);
-        const newStart = Math.max(lower, Math.min(candidateStart, originEndAbs - MIN_DURATION_MINUTES));
-        pendingAdjustment = {
-          entryId: entry.id,
-          entry,
-          startAbs: newStart,
-          endAbs: originEndAbs,
-        };
-      } else {
+      (moveEvent) => {
+        const dxMinutes = ((moveEvent.clientX - startClientX) / laneRect.width) * MINUTES_PER_DAY;
+        if (side === HandleSide.Left) {
+          const candidateStart = this.snapValue(originStartAbs + dxMinutes);
+          const startAbs = Math.max(lower, Math.min(candidateStart, originEndAbs - MIN_DURATION_MINUTES));
+          return { entry, startAbs, endAbs: originEndAbs };
+        }
         const candidateEnd = this.snapValue(originEndAbs + dxMinutes);
-        const newEnd = Math.min(upper, Math.max(candidateEnd, originStartAbs + MIN_DURATION_MINUTES));
-        pendingAdjustment = {
-          entryId: entry.id,
-          entry,
-          startAbs: originStartAbs,
-          endAbs: newEnd,
-        };
-      }
-      if (!rafScheduled) {
-        rafScheduled = true;
-        requestAnimationFrame(flushAdjustment);
-      }
-    };
-
-    const onUp = () => {
-      if (pendingAdjustment) {
-        this.activeAdjustment$$.set(pendingAdjustment);
-        pendingAdjustment = null;
-      }
-      const adjustment = this.activeAdjustment$$();
-      this.activeAdjustment$$.set(null);
-      if (!moved || !adjustment) return;
-      this.timeEntriesService.updateEntryTime(entry.id, {
-        startAt: this.fromAbsoluteMinutes(adjustment.startAbs),
-        endAt: this.fromAbsoluteMinutes(adjustment.endAbs),
-      });
-    };
-
-    this.listenToDrag(onMove, onUp);
+        const endAbs = Math.min(upper, Math.max(candidateEnd, originStartAbs + MIN_DURATION_MINUTES));
+        return { entry, startAbs: originStartAbs, endAbs };
+      },
+      () => undefined,
+    );
   }
 
   // One drag gesture's pointer listeners live on document: removed on pointerup, or when the
@@ -699,48 +579,33 @@ export class TimelineBoard {
     document.addEventListener('pointerup', finish, { signal: drag.signal });
   }
 
-  protected onLaneMouseMove(event: MouseEvent, dayIso: string): void {
-    if (this.isCreatingRange || this.pickerState$$()) return;
-    if (this.activeAdjustment$$()) {
-      this.setPreviewSlot(null);
-      return;
+  private constrainMoveStart(candidateStart: number, duration: number, others: Range[]): number {
+    let lower = -Infinity;
+    let upper = Infinity;
+    const center = candidateStart + duration / 2;
+
+    for (const other of others) {
+      const mid = (other.start + other.end) / 2;
+      if (center < mid) {
+        upper = Math.min(upper, other.start - duration);
+      } else {
+        lower = Math.max(lower, other.end);
+      }
     }
-    const laneRect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const rawMinute = ((event.clientX - laneRect.left) / laneRect.width) * MINUTES_PER_DAY;
-    const slot = this.findGapSlot(dayIso, rawMinute);
-    this.setPreviewSlot(slot && this.toPreviewSlot(dayIso, slot));
+
+    if (lower > upper) return candidateStart;
+    return Math.max(lower, Math.min(candidateStart, upper));
   }
 
-  protected onLaneMouseLeave(): void {
-    if (this.isCreatingRange || this.pickerState$$()) return;
-    this.setPreviewSlot(null);
-  }
-
-  // Every mousemove tick recomputes a brand-new object even when nothing about
-  // the preview actually changed — skip the signal write in that case so a
-  // still cursor doesn't keep re-marking the component dirty.
-  private setPreviewSlot(next: PreviewSlot | null): void {
-    const current = this.previewSlot$$();
-    if (current === next) return;
-    if (
-      current &&
-      next &&
-      current.dayIso === next.dayIso &&
-      current.leftPct === next.leftPct &&
-      current.widthPct === next.widthPct
-    ) {
-      return;
-    }
-    this.previewSlot$$.set(next);
-  }
+  //                                                            ~~~ CREATE ~~~
 
   // Press on a free spot: the hovered slot (up to an hour) is the base block and stays as it is.
   // Dragging past either of its edges stretches that edge to the cursor in snap steps, up to the
   // neighbouring entries; the block never gets smaller than the base. Release opens the picker,
   // and the block stays shown until the picker saves it as an entry or is closed.
-  protected onLanePointerDown(event: PointerEvent, dayIso: string): void {
-    if (event.button !== 0 || (event.target as HTMLElement).closest('.seg')) return;
-    const laneRect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  private onLanePointerDown(event: PointerEvent, laneEl: HTMLElement, dayIso: string): void {
+    if (event.button !== 0) return;
+    const laneRect = laneEl.getBoundingClientRect();
     const minuteAt = (clientX: number) => ((clientX - laneRect.left) / laneRect.width) * MINUTES_PER_DAY;
     const pressedMinute = minuteAt(event.clientX);
     const gap = this.findGap(dayIso, pressedMinute);
@@ -773,7 +638,7 @@ export class TimelineBoard {
     this.listenToDrag(onMove, onUp);
   }
 
-  private toPreviewSlot(dayIso: string, range: { start: number; end: number }): PreviewSlot {
+  private toPreviewSlot(dayIso: string, range: Range): PreviewSlot {
     return {
       dayIso,
       leftPct: (range.start / MINUTES_PER_DAY) * 100,
@@ -793,7 +658,7 @@ export class TimelineBoard {
       return;
     }
 
-    const dayAbsBase = this.dayIsoToDayNumber(picker.dayIso) * MINUTES_PER_DAY;
+    const dayAbsBase = dayIsoToDayNumber(picker.dayIso) * MINUTES_PER_DAY;
     this.timeEntriesService.createEntry({
       ...selection,
       startAt: this.fromAbsoluteMinutes(dayAbsBase + picker.startMinute),
@@ -812,13 +677,13 @@ export class TimelineBoard {
   // can never reach back into today) — O(couple of entries) instead of every
   // entry ever loaded.
   // The free stretch of the day around rawMinute, in minutes of the day; null on an occupied spot.
-  private findGap(dayIso: string, rawMinute: number): { start: number; end: number } | null {
-    const dayAbsBase = this.dayIsoToDayNumber(dayIso) * MINUTES_PER_DAY;
+  private findGap(dayIso: string, rawMinute: number): Range | null {
+    const dayAbsBase = dayIsoToDayNumber(dayIso) * MINUTES_PER_DAY;
     const index = this.timeEntriesService.entriesByDay$$();
-    const previousDayIso = this.dayNumberToDayIso(this.dayIsoToDayNumber(dayIso) - 1);
+    const previousDayIso = dayNumberToDayIso(dayIsoToDayNumber(dayIso) - 1);
     const ranges = [...(index.get(dayIso) ?? []), ...(index.get(previousDayIso) ?? [])].map((entry) => ({
-      start: this.toAbsoluteMinutes(entry.startAt),
-      end: this.toAbsoluteMinutes(entry.endAt),
+      start: toAbsoluteMinutes(entry.startAt),
+      end: toAbsoluteMinutes(entry.endAt),
     }));
 
     const rawAbs = dayAbsBase + rawMinute;
@@ -834,7 +699,7 @@ export class TimelineBoard {
   }
 
   // The default slot for a click: up to an hour, centered on the snapped click point, inside the gap.
-  private findGapSlot(dayIso: string, rawMinute: number): { start: number; end: number } | null {
+  private findGapSlot(dayIso: string, rawMinute: number): Range | null {
     const gap = this.findGap(dayIso, rawMinute);
     if (!gap) return null;
 
@@ -846,52 +711,16 @@ export class TimelineBoard {
     return { start, end: start + duration };
   }
 
-  private constrainMoveStart(candidateStart: number, duration: number, excludeId: number): number {
-    let lower = -Infinity;
-    let upper = Infinity;
-    const center = candidateStart + duration / 2;
+  //                                                            ~~~ SCROLL ~~~
 
-    for (const entry of this.timeEntriesService.entries$$()) {
-      if (entry.id === excludeId) continue;
-      const start = this.toAbsoluteMinutes(entry.startAt);
-      const end = this.toAbsoluteMinutes(entry.endAt);
-      const mid = (start + end) / 2;
-      if (center < mid) {
-        upper = Math.min(upper, start - duration);
-      } else {
-        lower = Math.max(lower, end);
-      }
+  // The first day with an entry; without entries, the last INITIAL_VISIBLE_DAYS days.
+  private earliestEntryDayNumber(): number {
+    let earliest: string | null = null;
+    for (const dayIso of this.timeEntriesService.entriesByDay$$().keys()) {
+      if (earliest === null || dayIso < earliest) earliest = dayIso;
     }
-
-    if (lower > upper) return candidateStart;
-    return Math.max(lower, Math.min(candidateStart, upper));
-  }
-
-  // Rows have a fixed, known height (rowHeightPx$$) — so the scroll compensation
-  // for 30 newly-prepended days is computed analytically, not by measuring
-  // scrollHeight after a render. That lets scrollTop$$ (which drives the
-  // virtualization window) update in the SAME synchronous tick as
-  // visibleStartDayNumber$$, so the very first re-render already has a
-  // consistent (new day count, new scrollTop) pair — no intermediate frame
-  // where the window is computed against a stale scrollTop, which used to
-  // show a flash of the wrong/blank rows and a visible jump until the native
-  // scroll event eventually caught the signal up.
-  private prependOlderDays(scrollEl: HTMLDivElement): void {
-    this.isPrependingDays = true;
-    const anchoredScrollTop = this.scrollTop$$() + OLDER_DAYS_BATCH * this.rowHeightPx$$();
-
-    this.visibleStartDayNumber$$.update((dayNumber) => dayNumber - OLDER_DAYS_BATCH);
-    this.scrollTop$$.set(anchoredScrollTop);
-
-    afterNextRender(
-      {
-        write: () => {
-          scrollEl.scrollTop = anchoredScrollTop;
-          this.isPrependingDays = false;
-        },
-      },
-      { injector: this.injector },
-    );
+    const fallback = this.lastVisibleDayNumber - INITIAL_VISIBLE_DAYS + 1;
+    return earliest === null ? fallback : Math.min(fallback, dayIsoToDayNumber(earliest));
   }
 
   private scrollToBottomAfterRender(): void {
@@ -912,18 +741,12 @@ export class TimelineBoard {
     );
   }
 
+  //                                                            ~~~ TIME MATH ~~~
+
   private snapValue(absMinutes: number): number {
     const snap = this.snapMinutesInput();
     if (!snap) return Math.round(absMinutes);
     return Math.round(absMinutes / snap) * snap;
-  }
-
-  private minutesOfDay(iso: string): number {
-    return Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
-  }
-
-  private toAbsoluteMinutes(iso: string): number {
-    return this.dayIsoToDayNumber(iso.slice(0, 10)) * MINUTES_PER_DAY + this.minutesOfDay(iso);
   }
 
   private fromAbsoluteMinutes(absMinutes: number): string {
@@ -931,37 +754,7 @@ export class TimelineBoard {
     const minutesOfDay = Math.round(absMinutes - dayNumber * MINUTES_PER_DAY);
     const hours = Math.floor(minutesOfDay / 60);
     const minutes = minutesOfDay % 60;
-    return `${this.dayNumberToDayIso(dayNumber)}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
-  }
-
-  private formatClock(iso: string): string {
-    return iso.slice(11, 16);
-  }
-
-  private clockFromAbsMinutes(absMinutes: number): string {
-    const minutesOfDay = ((Math.round(absMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-    const hours = Math.floor(minutesOfDay / 60);
-    const minutes = minutesOfDay % 60;
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-  }
-
-  private durationLabel(startAbs: number, endAbs: number): string {
-    const totalMinutes = Math.round(endAbs - startAbs);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    if (hours === 0) return `${minutes}m`;
-    if (minutes === 0) return `${hours}h`;
-    return `${hours}h ${minutes}m`;
-  }
-
-  private dayIsoToDayNumber(dayIso: string): number {
-    const [year, month, day] = parseIsoParts(dayIso);
-    return Math.round(new Date(year, month - 1, day).getTime() / 86_400_000);
-  }
-
-  private dayNumberToDayIso(dayNumber: number): string {
-    const date = new Date(dayNumber * 86_400_000);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return `${dayNumberToDayIso(dayNumber)}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
   }
 
   private todayIso(): string {

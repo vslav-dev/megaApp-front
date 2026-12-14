@@ -1,0 +1,285 @@
+import { measureTextWidthPx } from '@app/shared/text-measure';
+import { parseIsoParts } from '@app/shared/utils';
+import { TimeActivity, TimeEntry, TimeVariant } from '@app/shared/time-types';
+
+// Pure building blocks of the timeline: day numbers, a day's segments, and how a segment's label
+// fits its box. Nothing here touches the DOM: a segment's size follows from its share of the day
+// and the lane width, so no block is ever measured.
+
+export const MINUTES_PER_DAY = 1440;
+const FALLBACK_SEGMENT_COLOR = '#868E96';
+const SHORT_SEGMENT_MINUTES = 120;
+
+// Must match the .seg box in timeline-row.scss: horizontal padding (normal / short), the
+// background band's height and the line height of a wrapped name.
+const SEGMENT_PADDING_PX = 8;
+const SHORT_SEGMENT_PADDING_PX = 2;
+const BACKGROUND_BAND_PX = 11;
+const LINE_HEIGHT_PX = 13;
+const MIN_GAP_PX = 4;
+const NBSP = ' ';
+
+export interface Segment {
+  entryId: number;
+  startMinute: number;
+  endMinute: number;
+  isTrueStart: boolean;
+  isTrueEnd: boolean;
+  durationLabel: string;
+  label: string;
+  // Background variant name, or null: the segment then has no background band.
+  backgroundLabel: string | null;
+  // The band's color: the background variant's activity color.
+  backgroundColor: string;
+  color: string;
+}
+
+// A segment being dragged or resized: its live absolute range, in minutes since the epoch day 0.
+export interface Adjustment {
+  entry: TimeEntry;
+  startAbs: number;
+  endAbs: number;
+}
+
+export interface SegmentLabelLayout {
+  name: string;
+  duration: string;
+  isDurationShown: boolean;
+  // The name wrapped by words onto two or more lines, or null: the single-line layout.
+  lines: string[] | null;
+}
+
+export interface DayLabel {
+  weekday: string;
+  month: string;
+  day: string;
+  year: string;
+}
+
+//                                                            ~~~ DAYS ~~~
+
+export function dayIsoToDayNumber(dayIso: string): number {
+  const [year, month, day] = parseIsoParts(dayIso);
+  return Math.round(new Date(year, month - 1, day).getTime() / 86_400_000);
+}
+
+// A day number counts calendar days, so it maps back through UTC: local getters would land on the
+// previous day west of Greenwich.
+export function dayNumberToDayIso(dayNumber: number): string {
+  const date = new Date(dayNumber * 86_400_000);
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function minutesOfDay(iso: string): number {
+  return Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+}
+
+export function toAbsoluteMinutes(iso: string): number {
+  return dayIsoToDayNumber(iso.slice(0, 10)) * MINUTES_PER_DAY + minutesOfDay(iso);
+}
+
+// Formatters are costly to create: one each for the whole app, not one per call.
+const weekdayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short' });
+
+export function dayLabel(dayIso: string): DayLabel {
+  const [year, month, day] = parseIsoParts(dayIso);
+  const date = new Date(year, month - 1, day);
+  return {
+    weekday: weekdayFormat.format(date),
+    month: monthFormat.format(date),
+    day: String(day),
+    year: String(year),
+  };
+}
+
+export function isWeekend(dayIso: string): boolean {
+  const [year, month, day] = parseIsoParts(dayIso);
+  const weekday = new Date(year, month - 1, day).getDay();
+  return weekday === 0 || weekday === 6;
+}
+
+//                                                            ~~~ SEGMENTS ~~~
+
+// A day shows its own entries and the tail of the previous day's entry that crosses midnight.
+export function buildDaySegments(
+  dayIso: string,
+  index: Map<string, TimeEntry[]>,
+  activityById: Map<number, TimeActivity>,
+  variantById: Map<number, TimeVariant>,
+  snapMinutes: number,
+): Segment[] {
+  const segments: Segment[] = [];
+  const ownEntries = index.get(dayIso) ?? [];
+  const firstOwnStartMinute = Math.min(MINUTES_PER_DAY, ...ownEntries.map((entry) => minutesOfDay(entry.startAt)));
+
+  for (const entry of ownEntries) {
+    const crossesMidnight = entry.endAt.slice(0, 10) !== dayIso;
+    segments.push({
+      entryId: entry.id,
+      startMinute: minutesOfDay(entry.startAt),
+      endMinute: crossesMidnight ? MINUTES_PER_DAY : minutesOfDay(entry.endAt),
+      isTrueStart: true,
+      isTrueEnd: !crossesMidnight,
+      durationLabel: durationLabel(toAbsoluteMinutes(entry.startAt), toAbsoluteMinutes(entry.endAt)),
+      ...describeEntry(entry, activityById, variantById),
+    });
+  }
+
+  const previousDayIso = dayNumberToDayIso(dayIsoToDayNumber(dayIso) - 1);
+  for (const entry of index.get(previousDayIso) ?? []) {
+    if (entry.endAt.slice(0, 10) !== dayIso) continue;
+    const endMinute = minutesOfDay(entry.endAt);
+    // An entry ending exactly at midnight leaves a zero-length stub here, only there to be
+    // dragged into this day — shown while the day's start has at least one snap step free.
+    if (endMinute === 0 && firstOwnStartMinute < Math.max(snapMinutes, 1)) continue;
+    segments.push({
+      entryId: entry.id,
+      startMinute: 0,
+      endMinute,
+      isTrueStart: false,
+      isTrueEnd: true,
+      durationLabel: durationLabel(toAbsoluteMinutes(entry.startAt), toAbsoluteMinutes(entry.endAt)),
+      ...describeEntry(entry, activityById, variantById),
+    });
+  }
+
+  return segments.sort((a, b) => a.startMinute - b.startMinute);
+}
+
+// The day's segments with the dragged entry in its live position: removed from where it was,
+// drawn where it is now (if that range touches this day).
+export function applyAdjustment(
+  segments: Segment[],
+  dayIso: string,
+  adjustment: Adjustment,
+  activityById: Map<number, TimeActivity>,
+  variantById: Map<number, TimeVariant>,
+): Segment[] {
+  const withoutDragged = segments.filter((segment) => segment.entryId !== adjustment.entry.id);
+  const dayAbsBase = dayIsoToDayNumber(dayIso) * MINUTES_PER_DAY;
+  const segStart = Math.max(adjustment.startAbs, dayAbsBase);
+  const segEnd = Math.min(adjustment.endAbs, dayAbsBase + MINUTES_PER_DAY);
+  if (segStart >= segEnd) return withoutDragged;
+
+  const overlay: Segment = {
+    entryId: adjustment.entry.id,
+    startMinute: segStart - dayAbsBase,
+    endMinute: segEnd - dayAbsBase,
+    isTrueStart: segStart === adjustment.startAbs,
+    isTrueEnd: segEnd === adjustment.endAbs,
+    durationLabel: durationLabel(adjustment.startAbs, adjustment.endAbs),
+    ...describeEntry(adjustment.entry, activityById, variantById),
+  };
+  return [...withoutDragged, overlay].sort((a, b) => a.startMinute - b.startMinute);
+}
+
+// Segment lists compare by value: an edit elsewhere rebuilds this day's list, but an equal list
+// leaves the row's DOM alone.
+export function sameSegments(a: Segment[], b: Segment[]): boolean {
+  return a.length === b.length && a.every((segment, i) => sameSegment(segment, b[i]));
+}
+
+function sameSegment(a: Segment, b: Segment | undefined): boolean {
+  return (
+    b !== undefined &&
+    a.entryId === b.entryId &&
+    a.startMinute === b.startMinute &&
+    a.endMinute === b.endMinute &&
+    a.isTrueStart === b.isTrueStart &&
+    a.isTrueEnd === b.isTrueEnd &&
+    a.durationLabel === b.durationLabel &&
+    a.label === b.label &&
+    a.backgroundLabel === b.backgroundLabel &&
+    a.backgroundColor === b.backgroundColor &&
+    a.color === b.color
+  );
+}
+
+export function isShortSegment(segment: Segment): boolean {
+  return segment.endMinute - segment.startMinute < SHORT_SEGMENT_MINUTES;
+}
+
+// Label: the variant's name alone. Color: its activity's — the activity only groups and colors.
+// The background is a narrow band along the bottom, named and colored by its own activity.
+function describeEntry(
+  entry: TimeEntry,
+  activityById: Map<number, TimeActivity>,
+  variantById: Map<number, TimeVariant>,
+): Pick<Segment, 'label' | 'backgroundLabel' | 'backgroundColor' | 'color'> {
+  const variant = variantById.get(entry.variantId);
+  const activity = variant && activityById.get(variant.activityId);
+  const background = entry.backgroundVariantId === null ? null : variantById.get(entry.backgroundVariantId);
+  const backgroundActivity = background && activityById.get(background.activityId);
+  return {
+    label: variant?.name ?? '…',
+    backgroundLabel: entry.backgroundVariantId === null ? null : (background?.name ?? '…'),
+    backgroundColor: backgroundActivity?.color ?? FALLBACK_SEGMENT_COLOR,
+    color: activity?.color ?? FALLBACK_SEGMENT_COLOR,
+  };
+}
+
+export function durationLabel(startAbs: number, endAbs: number): string {
+  const totalMinutes = Math.round(endAbs - startAbs);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m`;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+
+//                                                            ~~~ LABEL LAYOUT ~~~
+
+export type MeasureText = (text: string) => number;
+
+// The name on the left; the duration on the right when there is room for both. Start and end
+// times are not shown: the hour grid already tells them.
+// A name too wide for one line wraps by words onto as many lines as the height holds (two or
+// more), never breaking a word: a word too wide for a line is cut with an ellipsis by CSS, and
+// the last line takes all the words left, cut the same way.
+export function layoutSegmentLabel(
+  segment: Segment,
+  laneWidthPx: number,
+  rowHeightPx: number,
+  measure: MeasureText | null,
+): SegmentLabelLayout {
+  // NBSP after the arrow keeps it glued to the first word when the name wraps.
+  const name = (segment.isTrueStart ? '' : `◂${NBSP}`) + segment.label;
+  const duration = segment.durationLabel + (segment.isTrueEnd ? '' : ' ▸');
+  const single: SegmentLabelLayout = { name, duration, isDurationShown: false, lines: null };
+  if (!measure || laneWidthPx <= 0) return single;
+
+  const padding = isShortSegment(segment) ? SHORT_SEGMENT_PADDING_PX : SEGMENT_PADDING_PX;
+  const width = ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * laneWidthPx - 2 * padding;
+  const height = rowHeightPx - (segment.backgroundLabel === null ? 0 : BACKGROUND_BAND_PX);
+  const nameWidth = measure(name);
+  const isDurationShown = nameWidth + MIN_GAP_PX + measure(duration) <= width;
+
+  const maxLines = Math.floor(height / LINE_HEIGHT_PX);
+  if (maxLines < 2 || nameWidth <= width) return { ...single, isDurationShown };
+
+  const lines: string[] = [];
+  for (const word of name.split(' ')) {
+    const last = lines.at(-1);
+    if (last !== undefined && measure(`${last} ${word}`) <= width) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  }
+  if (lines.length < 2) return { ...single, isDurationShown };
+  return { ...single, isDurationShown, lines: [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')] };
+}
+
+// Text measurement cached per font: the same names and durations repeat on every day.
+export function cachedMeasure(font: string): MeasureText {
+  const widths = new Map<string, number>();
+  return (text) => {
+    let width = widths.get(text);
+    if (width === undefined) {
+      width = measureTextWidthPx(text, font);
+      widths.set(text, width);
+    }
+    return width;
+  };
+}

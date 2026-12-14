@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import {
+  MAX_BOTTOM_GAP_ROWS,
   MAX_LANE_HEIGHT_PX,
   MIN_LANE_HEIGHT_PX,
   TimeDisplayPrefsService,
@@ -44,6 +45,7 @@ export class TimeScreen implements OnInit {
 
   protected readonly minLaneHeightPx = MIN_LANE_HEIGHT_PX;
   protected readonly maxLaneHeightPx = MAX_LANE_HEIGHT_PX;
+  protected readonly maxBottomGapRows = MAX_BOTTOM_GAP_ROWS;
 
   protected readonly activeView$$ = signal<TimeScreenView>(TimeScreenView.Entry);
 

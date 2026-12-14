@@ -6,7 +6,8 @@
   <div class="timeline-board"
        [class.with-year]="shouldShowYearColumn$$()"
        [class.initial-scroll-ready]="isInitialScrollReady$$()"
-       [style.--row-h]="`${timeDisplayPrefsService.rowHeightPx$$()}px`">
+       [style.--row-h]="`${timeDisplayPrefsService.rowHeightPx$$()}px`"
+       [style.--lane-w.px]="laneWidthPx$$()">
     <div class="timeline-header">
       <div></div>
       <div class="time-ruler">
@@ -25,90 +26,33 @@
       }
     </div>
 
+    <!-- Pointer events of the rows are handled natively on this container, see pointerEventsEffect$$. -->
     <div #timelineScrollElem
          class="timeline-scroll">
-      <div class="row-spacer"
-           [style.height.px]="paddingTopPx$$()"></div>
+      <!-- The top spacer has the rows' columns: its empty lane cell gives the lane width and font for every row. -->
+      <div class="row-spacer row-measure"
+           [style.height.px]="paddingTopPx$$()">
+        <div></div>
+        <div #laneMeasureElem
+             class="lane-measure"></div>
+      </div>
       @for (dayIso of visibleDays$$(); track dayIso) {
-        <div class="day-row">
-          @let label = dayLabel(dayIso);
-          <div class="day-label"
-               [class.weekend]="isWeekend(dayIso)">
-            <span>{{ label.weekday }}</span>
-            <span>{{ label.month }}</span>
-            <span>{{ label.day }}</span>
-            @if (shouldShowYearColumn$$()) {
-              <span>{{ label.year }}</span>
-            }
-          </div>
-
-          <div class="lane"
-               [attr.data-day-iso]="dayIso"
-               (mousemove)="onLaneMouseMove($event, dayIso)"
-               (mouseleave)="onLaneMouseLeave()"
-               (pointerdown)="onLanePointerDown($event, dayIso)">
-            @for (segment of segmentsFor(dayIso); track segment.entry.id) {
-              <div class="seg"
-                   [class.seg-short]="isShortSegment(segment)"
-                   [class.has-background]="segment.backgroundLabel !== null"
-                   [style]="segmentStyle(segment)"
-                   [style.background]="segment.color"
-                   [class.dragging]="activeAdjustment$$()?.entryId === segment.entry.id"
-                   (pointerdown)="onSegmentPointerDown($event, segment.entry)"
-                   (mouseenter)="onSegmentMouseEnter($event, segment)"
-                   (mouseleave)="closeTooltip()">
-                @for (line of segment.gridLines; track line.hour) {
-                  <span class="seg-grid-line"
-                        [class.major]="line.major"
-                        [style.left.%]="line.leftPct"></span>
-                }
-                <segment-label [nameInput]="segment.label"
-                               [durationLabelInput]="segment.durationLabel"
-                               [isTrueStartInput]="segment.isTrueStart"
-                               [isTrueEndInput]="segment.isTrueEnd" />
-                @if (segment.backgroundLabel !== null) {
-                  <span class="seg-background"
-                        [style.background]="segment.backgroundColor">{{ segment.backgroundLabel }}</span>
-                }
-                <button type="button"
-                        class="seg-delete"
-                        (pointerdown)="$event.stopPropagation()"
-                        (click)="deleteEntry(segment.entry)">×</button>
-                <!-- A day-boundary edge (◂ / ▸) is not the entry's start or end: no handle there. -->
-                @if (segment.isTrueStart) {
-                  <span class="handle handle-l"
-                        (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Left)"></span>
-                }
-                @if (segment.isTrueEnd) {
-                  <span class="handle handle-r"
-                        (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Right)"></span>
-                }
-              </div>
-            }
-            @if (previewSlot$$(); as preview) {
-              @if (preview.dayIso === dayIso) {
-                <div class="seg-preview"
-                     [style.left.%]="preview.leftPct"
-                     [style.width.%]="preview.widthPct"></div>
-              }
-            }
-          </div>
-        </div>
+        <timeline-row [dayIsoInput]="dayIso"
+                      [showYearInput]="shouldShowYearColumn$$()"
+                      [snapMinutesInput]="snapMinutesInput()"
+                      [laneWidthPxInput]="laneWidthPx$$()"
+                      [rowHeightPxInput]="timeDisplayPrefsService.rowHeightPx$$()"
+                      [measureInput]="measure$$()"
+                      [adjustmentInput]="adjustmentFor(dayIso)"
+                      [previewInput]="previewFor(dayIso)"
+                      [hoveredEntryIdInput]="hoveredEntryIdFor(dayIso)" />
       }
       <div class="row-spacer"
            [style.height.px]="paddingBottomPx$$()"></div>
+      <div class="row-spacer"
+           [style.height.px]="bottomGapPx$$()"></div>
     </div>
   </div>
-}
-
-@if (hoveredSegment$$(); as hovered) {
-  <div vTopLayer
-       #tooltipPanelElem
-       class="seg-tooltip-panel"
-       [class.below]="isTooltipBelow$$()"
-       [class.visible]="isTooltipPositioned$$()"
-       [style.top.px]="tooltipTopPx$$()"
-       [style.left.px]="tooltipLeftPx$$()">{{ hovered.text }}</div>
 }
 
 @if (pickerState$$(); as picker) {

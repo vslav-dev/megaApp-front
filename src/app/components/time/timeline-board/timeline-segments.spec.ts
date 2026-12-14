@@ -1,0 +1,187 @@
+import { TimeActivity, TimeEntry, TimeVariant } from '@app/shared/time-types';
+import {
+  applyAdjustment,
+  buildDaySegments,
+  dayIsoToDayNumber,
+  dayLabel,
+  dayNumberToDayIso,
+  isWeekend,
+  layoutSegmentLabel,
+  MeasureText,
+  sameSegments,
+  Segment,
+  toAbsoluteMinutes,
+} from './timeline-segments';
+
+const media: TimeActivity = { id: 1, name: 'Media', color: '#aa00aa', isArchived: false, createdAt: '', updatedAt: '' };
+const sleepActivity: TimeActivity = { id: 2, name: 'Sleep', color: '#0000ff', isArchived: false, createdAt: '', updatedAt: '' };
+
+function variant(id: number, activityId: number, name: string): TimeVariant {
+  return { id, activityId, name, isBackground: false, isArchived: false, createdAt: '', updatedAt: '' };
+}
+
+const youtube = variant(10, media.id, 'Youtube');
+const sleep = variant(20, sleepActivity.id, 'Sleep');
+const activityById = new Map([media, sleepActivity].map((item) => [item.id, item]));
+const variantById = new Map([youtube, sleep].map((item) => [item.id, item]));
+
+function entry(id: number, variantId: number, startAt: string, endAt: string, backgroundVariantId: number | null = null): TimeEntry {
+  return { id, variantId, backgroundVariantId, startAt, endAt, createdAt: '', updatedAt: '' };
+}
+
+function index(entries: TimeEntry[]): Map<string, TimeEntry[]> {
+  const map = new Map<string, TimeEntry[]>();
+  for (const item of entries) {
+    const day = item.startAt.slice(0, 10);
+    map.set(day, [...(map.get(day) ?? []), item]);
+  }
+  return map;
+}
+
+function segment(overrides: Partial<Segment>): Segment {
+  return {
+    entryId: 1,
+    startMinute: 0,
+    endMinute: 720,
+    isTrueStart: true,
+    isTrueEnd: true,
+    durationLabel: '12h',
+    label: 'Youtube',
+    backgroundLabel: null,
+    backgroundColor: '#868E96',
+    color: '#aa00aa',
+    ...overrides,
+  };
+}
+
+// 6px per character: easy to reason about widths.
+const measure: MeasureText = (text) => text.length * 6;
+
+describe('timeline-segments', () => {
+  describe('buildDaySegments', () => {
+    it('builds own entries sorted, with labels and colors from the catalogue', () => {
+      const entries = [
+        entry(2, youtube.id, '2026-12-10T20:00:00', '2026-12-10T21:30:00', sleep.id),
+        entry(1, sleep.id, '2026-12-10T01:00:00', '2026-12-10T08:00:00'),
+      ];
+      const segments = buildDaySegments('2026-12-10', index(entries), activityById, variantById, 15);
+
+      expect(segments.map((item) => item.entryId)).toEqual([1, 2]);
+      expect(segments[0]).toEqual(
+        segment({ entryId: 1, startMinute: 60, endMinute: 480, durationLabel: '7h', label: 'Sleep', color: '#0000ff' }),
+      );
+      expect(segments[1]).toEqual(
+        segment({
+          entryId: 2,
+          startMinute: 1200,
+          endMinute: 1290,
+          durationLabel: '1h 30m',
+          backgroundLabel: 'Sleep',
+          backgroundColor: '#0000ff',
+        }),
+      );
+    });
+
+    it('splits an entry crossing midnight between its day and the next', () => {
+      const entries = [entry(1, sleep.id, '2026-12-10T23:00:00', '2026-12-11T07:00:00')];
+      const first = buildDaySegments('2026-12-10', index(entries), activityById, variantById, 15);
+      const second = buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15);
+
+      expect(first).toEqual([
+        segment({ startMinute: 1380, endMinute: 1440, isTrueEnd: false, durationLabel: '8h', label: 'Sleep', color: '#0000ff' }),
+      ]);
+      expect(second).toEqual([
+        segment({ startMinute: 0, endMinute: 420, isTrueStart: false, durationLabel: '8h', label: 'Sleep', color: '#0000ff' }),
+      ]);
+    });
+
+    it('drops the midnight stub when the next day starts within one snap step', () => {
+      const entries = [
+        entry(1, sleep.id, '2026-12-10T22:00:00', '2026-12-11T00:00:00'),
+        entry(2, youtube.id, '2026-12-11T00:10:00', '2026-12-11T01:00:00'),
+      ];
+      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15).map((item) => item.entryId)).toEqual([2]);
+      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 5).map((item) => item.entryId)).toEqual([1, 2]);
+    });
+  });
+
+  describe('applyAdjustment', () => {
+    it('moves the dragged entry to its live range and drops it where it no longer reaches', () => {
+      const dragged = entry(1, youtube.id, '2026-12-10T10:00:00', '2026-12-10T11:00:00');
+      const base = buildDaySegments('2026-12-10', index([dragged]), activityById, variantById, 15);
+      const startAbs = toAbsoluteMinutes('2026-12-11T09:00:00');
+      const adjustment = { entry: dragged, startAbs, endAbs: startAbs + 60 };
+
+      expect(applyAdjustment(base, '2026-12-10', adjustment, activityById, variantById)).toEqual([]);
+      expect(applyAdjustment([], '2026-12-11', adjustment, activityById, variantById)).toEqual([
+        segment({ startMinute: 540, endMinute: 600, durationLabel: '1h' }),
+      ]);
+    });
+  });
+
+  describe('sameSegments', () => {
+    it('compares by value', () => {
+      expect(sameSegments([segment({})], [segment({})])).toBe(true);
+      expect(sameSegments([segment({})], [segment({ color: '#000' })])).toBe(false);
+      expect(sameSegments([segment({})], [])).toBe(false);
+    });
+  });
+
+  describe('layoutSegmentLabel', () => {
+    // A lane of 1440px: a minute is a pixel.
+    const lane = 1440;
+
+    it('shows the duration only when name and duration both fit', () => {
+      // 300px wide minus 2 × 8px padding = 284px.
+      const wide = layoutSegmentLabel(segment({ endMinute: 300 }), lane, 28, measure);
+      expect(wide).toEqual({ name: 'Youtube', duration: '12h', isDurationShown: true, lines: null });
+
+      // A short block (< 2h) has 2px padding: 66 - 4 = 62px < 'Youtube' (42) + gap (4) + '12h' (18).
+      expect(layoutSegmentLabel(segment({ endMinute: 66 }), lane, 28, measure).isDurationShown).toBe(false);
+      expect(layoutSegmentLabel(segment({ endMinute: 68 }), lane, 28, measure).isDurationShown).toBe(true);
+    });
+
+    it('marks day-boundary edges with arrows', () => {
+      const layout = layoutSegmentLabel(segment({ isTrueStart: false, isTrueEnd: false }), lane, 28, measure);
+      expect(layout.name).toBe('◂ Youtube');
+      expect(layout.duration).toBe('12h ▸');
+    });
+
+    it('wraps a long name by words onto as many lines as the height holds', () => {
+      // A short block: 104 - 2 × 2px padding = 100px of text. 'Personal', 'projects', 'practice'
+      // are 48px each; two words with a space (102) never fit on one line.
+      const long = segment({ label: 'Personal projects practice', endMinute: 104 });
+      expect(layoutSegmentLabel(long, lane, 28, measure).lines).toEqual(['Personal', 'projects practice']);
+      expect(layoutSegmentLabel(long, lane, 40, measure).lines).toEqual(['Personal', 'projects', 'practice']);
+      // A background band takes 11px: 28 - 11 leaves one line, so no wrapping.
+      expect(layoutSegmentLabel({ ...long, backgroundLabel: 'Sleep' }, lane, 28, measure).lines).toBeNull();
+    });
+
+    it('stays single-line until the lane width is known', () => {
+      expect(layoutSegmentLabel(segment({}), 0, 28, measure)).toEqual({
+        name: 'Youtube',
+        duration: '12h',
+        isDurationShown: false,
+        lines: null,
+      });
+    });
+  });
+
+  describe('days', () => {
+    it('formats the day label and tells weekends', () => {
+      expect(dayLabel('2026-12-12')).toEqual({ weekday: 'Sat', month: 'Dec', day: '12', year: '2026' });
+      expect(isWeekend('2026-12-12')).toBe(true);
+      expect(isWeekend('2026-12-14')).toBe(false);
+    });
+  });
+});
+
+describe('day numbers', () => {
+  it('map every day of a year back to itself, DST switches included', () => {
+    const first = dayIsoToDayNumber('2026-01-01');
+    for (let dayNumber = first; dayNumber < first + 365; dayNumber++) {
+      expect(dayIsoToDayNumber(dayNumberToDayIso(dayNumber))).toBe(dayNumber);
+    }
+    expect(dayNumberToDayIso(first + 364)).toBe('2026-12-31');
+  });
+});

@@ -101,6 +101,31 @@ describe('TimeEntriesService.loadData', () => {
     expect(service.entries$$()).toEqual([old, { ...recentCached, variantId: 7 }]);
     httpMock.verify();
   });
+
+  it('keeps the cached entries untouched when the server tail matches them', async () => {
+    const old = entry(1, '2020-01-01T10:00:00');
+    const recent = entry(2, '2099-01-01T10:00:00');
+    const { service, httpMock, storage } = setup([old, recent]);
+
+    await service.loadData();
+    const shown = service.entries$$();
+    storage.delete('time_entries');
+
+    await flushEntries(httpMock, [{ ...recent }]);
+
+    expect(service.entries$$()).toBe(shown);
+    expect(storage.has('time_entries')).toBe(false);
+    httpMock.verify();
+  });
+
+  it('is loaded once the server answers with no entries and nothing is cached', async () => {
+    const { service, httpMock } = setup();
+
+    await service.loadData();
+    await flushEntries(httpMock, []);
+
+    expect(service.isLoaded$$()).toBe(true);
+  });
 });
 
 describe('TimeEntriesService optimistic writes', () => {

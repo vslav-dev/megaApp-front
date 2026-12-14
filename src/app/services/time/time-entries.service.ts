@@ -74,8 +74,15 @@ export class TimeEntriesService {
     try {
       const response = await firstValueFrom(this.http.get<DataResponse<TimeEntry[]>>(`/api/time/entries${query}`));
       const olderEntries = tailCutoff === null ? [] : this.entries$$().filter((entry) => entry.startAt < tailCutoff);
-      this.applyEntries(this.mergeWithPending([...olderEntries, ...response.data]));
-      this.writeCache();
+      const merged = this.mergeWithPending([...olderEntries, ...response.data]);
+      // The usual case on entering the screen: the cache already holds what the server has. Then
+      // nothing is replaced — no re-render of the board, no rewrite of years of entries in the cache.
+      if (sameEntries(merged, this.entries$$())) {
+        this.isLoaded$$.set(true);
+      } else {
+        this.applyEntries(merged);
+        this.writeCache();
+      }
       void this.telemetry.recordAfterPaint('time.entries_apply', startedAt, {
         source: tailCutoff === null ? 'server' : 'server_tail',
         entries: response.data.length,
@@ -277,4 +284,23 @@ export class TimeEntriesService {
 // entry has no server address yet, so it can't be patched or deleted.
 export function isConfirmedEntry(entry: TimeEntry): boolean {
   return entry.id > 0;
+}
+
+// Same entries in the same order, field by field.
+function sameEntries(a: TimeEntry[], b: TimeEntry[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((entry, i) => {
+      const other = b[i];
+      return (
+        other !== undefined &&
+        entry.id === other.id &&
+        entry.variantId === other.variantId &&
+        entry.backgroundVariantId === other.backgroundVariantId &&
+        entry.startAt === other.startAt &&
+        entry.endAt === other.endAt &&
+        entry.updatedAt === other.updatedAt
+      );
+    })
+  );
 }

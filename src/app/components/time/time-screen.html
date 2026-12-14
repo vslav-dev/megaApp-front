@@ -91,6 +91,17 @@
                       [value]="timeDisplayPrefsService.rowHeightPx$$()"
                       (valueChange)="timeDisplayPrefsService.setRowHeightPx($event)" />
           </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between text-sm">
+              <span>Space below</span>
+              <span>{{ timeDisplayPrefsService.bottomGapRows$$() }} rows</span>
+            </div>
+            <v-slider [min]="0"
+                      [max]="maxBottomGapRows"
+                      [value]="timeDisplayPrefsService.bottomGapRows$$()"
+                      (valueChange)="timeDisplayPrefsService.setBottomGapRows($event)" />
+          </div>
         </div>
       </v-card>
 
