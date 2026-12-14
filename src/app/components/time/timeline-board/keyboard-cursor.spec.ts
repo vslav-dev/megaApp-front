@@ -1,4 +1,4 @@
-import { cursorAt, gapAround, moveRange, resizeEnd, stepCursor, stepOnGrid } from './keyboard-cursor';
+import { cursorAt, gapAround, moveRange, pasteRange, resizeEnd, stepCursor, stepOnGrid } from './keyboard-cursor';
 
 // 09:00–10:00 and 12:00–12:05 + 12:05–13:00 (two entries back to back), 23:00–24:00.
 const RANGES = [
@@ -121,5 +121,21 @@ describe('moveRange', () => {
   it('refuses to land on another range, even in part', () => {
     expect(moveRange(RANGES, { start: 600, end: 660 }, 90)).toBeNull();
     expect(moveRange(RANGES, { start: 600, end: 660 }, -15)).toBeNull();
+  });
+});
+
+describe('pasteRange', () => {
+  it('keeps the copied length on free time', () => {
+    expect(pasteRange(RANGES, 600, 90)).toEqual({ start: 600, end: 690 });
+  });
+
+  it('is cut short by the next range or the limit', () => {
+    expect(pasteRange(RANGES, 660, 120)).toEqual({ start: 660, end: 720 });
+    expect(pasteRange([], 1400, 120, 1440)).toEqual({ start: 1400, end: 1440 });
+  });
+
+  it('refuses taken time and too little room', () => {
+    expect(pasteRange(RANGES, 550, 30)).toBeNull();
+    expect(pasteRange(RANGES, 715, 60)).toBeNull();
   });
 });

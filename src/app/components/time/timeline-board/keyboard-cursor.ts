@@ -118,6 +118,15 @@ export function moveRange(others: Range[], range: Range, deltaMinutes: number): 
   return overlapsAny(others, moved) ? null : moved;
 }
 
+// A pasted copy: its length from the start, cut short by the next range or the limit. None on
+// taken time or with no room for the minimum.
+export function pasteRange(others: Range[], start: number, duration: number, maxEnd = Infinity): Range | null {
+  if (others.some((other) => start >= other.start && start < other.end)) return null;
+  const limit = others.reduce((min, other) => (other.start >= start ? Math.min(min, other.start) : min), maxEnd);
+  const end = Math.min(start + duration, limit);
+  return end - start >= MIN_DURATION_MINUTES ? { start, end } : null;
+}
+
 function nearestRange(ranges: Range[], minute: number): Range {
   const distance = (range: Range) => Math.max(range.start - minute, minute - range.end, 0);
   return ranges.reduce((nearest, range) => (distance(range) < distance(nearest) ? range : nearest));

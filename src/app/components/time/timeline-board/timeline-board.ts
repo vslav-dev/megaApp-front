@@ -42,6 +42,7 @@ import {
   MIN_DURATION_MINUTES,
   moveRange,
   overlapsAny,
+  pasteRange,
   Range,
   resizeEnd,
   stepCursor,
@@ -79,6 +80,8 @@ const KeyCode = {
   // The Mac's delete key.
   Backspace: 'Backspace',
   KeyZ: 'KeyZ',
+  KeyC: 'KeyC',
+  KeyV: 'KeyV',
 } as const;
 
 const ARROWS = [KeyCode.ArrowUp, KeyCode.ArrowDown, KeyCode.ArrowLeft, KeyCode.ArrowRight];
@@ -117,6 +120,11 @@ interface KeyboardCursor {
   dayIso: string;
   range: Range;
   anchorMinute: number;
+}
+
+// What Cmd/Ctrl+C took from an entry, for Cmd/Ctrl+V onto a free slot.
+interface CopiedEntry extends TimeEntrySelection {
+  durationMinutes: number;
 }
 
 @Component({
@@ -357,10 +365,12 @@ export class TimelineBoard {
 
   // The last deleted entry, for one undo.
   private lastDeleted: TimeEntryCreateInput | null = null;
+  private copiedEntry: CopiedEntry | null = null;
 
   private readonly keyboardService = inject(KeyboardService);
   // Arrows move the cursor; Shift+←/→ resize the slot or entry under it by its end; Cmd+Shift (or
-  // Ctrl+Shift) + arrows move the entry. The picker, while open, handles the keys itself.
+  // Ctrl+Shift) + arrows move the entry; Cmd/Ctrl+C copies the entry, Cmd/Ctrl+V pastes it onto a
+  // free slot. The picker, while open, handles the keys itself.
   private readonly keyboardSubscription = merge(
     ...ARROWS.flatMap((code) => [
       this.keyboardService.shortcut$({ code, allowRepeat: true, when: () => this.isKeyboardFree() }),
@@ -373,13 +383,23 @@ export class TimelineBoard {
     ...[KeyCode.Enter, KeyCode.Escape, KeyCode.Delete, KeyCode.Backspace].map((code) =>
       this.keyboardService.shortcut$({ code, when: () => this.hasCursor() }),
     ),
-    ...[{ metaKey: true }, { ctrlKey: true }].map((modifier) =>
+    ...[{ metaKey: true }, { ctrlKey: true }].flatMap((modifier) => [
       this.keyboardService.shortcut$({
         code: KeyCode.KeyZ,
         ...modifier,
         when: () => this.isKeyboardFree() && this.lastDeleted !== null,
       }),
-    ),
+      this.keyboardService.shortcut$({
+        code: KeyCode.KeyC,
+        ...modifier,
+        when: () => this.hasCursor() && this.keyboardEntry$$() !== null,
+      }),
+      this.keyboardService.shortcut$({
+        code: KeyCode.KeyV,
+        ...modifier,
+        when: () => this.hasCursor() && this.keyboardEntry$$() === null && this.copiedEntry !== null,
+      }),
+    ]),
   )
     .pipe(takeUntilDestroyed())
     .subscribe((event) => this.onKey(event));
@@ -879,6 +899,14 @@ export class TimelineBoard {
     if (!isMove && !event.shiftKey) this.commitKeyboardGesture();
 
     const cursor = this.keyboardCursor$$();
+    if (cursor && code === KeyCode.KeyC) {
+      this.copyAtCursor(cursor);
+      return;
+    }
+    if (cursor && code === KeyCode.KeyV) {
+      this.pasteAtCursor(cursor);
+      return;
+    }
     if (!cursor) {
       if (!this.placeCursorUnderPointer()) this.placeCursorOnLastHour();
       return;
@@ -1009,6 +1037,34 @@ export class TimelineBoard {
     const range = { start: toAbsoluteMinutes(deleted.startAt), end: toAbsoluteMinutes(deleted.endAt) };
     if (overlapsAny(this.rangesAround(null, range), range)) return;
     this.timeEntriesService.createEntry(deleted);
+  }
+
+  private copyAtCursor(cursor: KeyboardCursor): void {
+    const entryRange = this.keyboardEntry$$();
+    const entry = entryRange ? this.findEntry(cursor.dayIso, entryRange.entryId) : undefined;
+    if (!entry) return;
+    const { variantId, backgroundVariantId, startAt, endAt } = entry;
+    this.copiedEntry = { variantId, backgroundVariantId, durationMinutes: toAbsoluteMinutes(endAt) - toAbsoluteMinutes(startAt) };
+  }
+
+  // The copy starts where the slot starts, as long as the copied entry, cut short by the next
+  // entry; the cursor then stands on it.
+  private pasteAtCursor(cursor: KeyboardCursor): void {
+    const copied = this.copiedEntry;
+    if (!copied) return;
+    const start = dayIsoToDayNumber(cursor.dayIso) * MINUTES_PER_DAY + cursor.range.start;
+    const wanted = { start, end: start + copied.durationMinutes };
+    const maxEnd = (this.lastVisibleDayNumber$$() + 1) * MINUTES_PER_DAY;
+    const range = pasteRange(this.rangesAround(null, wanted), start, copied.durationMinutes, maxEnd);
+    if (!range) return;
+    this.timeEntriesService.createEntry({
+      variantId: copied.variantId,
+      backgroundVariantId: copied.backgroundVariantId,
+      startAt: this.fromAbsoluteMinutes(range.start),
+      endAt: this.fromAbsoluteMinutes(range.end),
+    });
+    const dayRange = this.clipToDay(range, cursor.dayIso) ?? cursor.range;
+    this.setCursor({ dayIso: cursor.dayIso, range: dayRange, anchorMinute: midpoint(dayRange) });
   }
 
   // Entries near a range, in absolute minutes: those starting from the day before it to the day
