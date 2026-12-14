@@ -1,6 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { ICON_BUTTON } from '@app/components/time/time.const';
 import { I18nService } from '@app/services/i18n.service';
+import { TimeActivityHighlightService } from '@app/services/time/time-activity-highlight.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
@@ -23,7 +24,14 @@ export class ActivitiesList {
   protected readonly iconButton = ICON_BUTTON;
 
   private readonly timeCatalogueService = inject(TimeCatalogueService);
+  // Hovering an activity mutes every other one here and on the board.
+  protected readonly timeActivityHighlightService = inject(TimeActivityHighlightService);
   protected readonly t$$ = inject(I18nService).t$$;
+
+  public constructor() {
+    // Folding the panel away under the pointer must not leave the board muted.
+    inject(DestroyRef).onDestroy(() => this.timeActivityHighlightService.setHovered(null));
+  }
 
   protected readonly activities$$ = computed(() =>
     [...this.timeCatalogueService.activities$$()].sort((a, b) => a.name.localeCompare(b.name)),
@@ -36,6 +44,11 @@ export class ActivitiesList {
 
   protected isExpanded(activityId: number): boolean {
     return this.expandedActivityId$$() === activityId;
+  }
+
+  protected activityOpacity(activityId: number): number | null {
+    const highlight = this.timeActivityHighlightService;
+    return highlight.isDimmed(activityId) ? highlight.dimOpacity : null;
   }
 
   // Active variants first, archived ones after them; alphabetical inside each part.

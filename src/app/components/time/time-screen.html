@@ -115,6 +115,10 @@
             [borderRadius]="2">
       @if (activeView === TimeScreenView.Entry) {
         <timeline-board [snapMinutesInput]="timeDisplayPrefsService.snapMinutes$$()" />
+        <!-- With the panel folded away, its activities list gives way to a legend. -->
+        @if (timeDisplayPrefsService.settingsCollapsed$$()) {
+          <activity-legend class="flex-shrink-0" />
+        }
       } @else {
         <div class="time-stats-placeholder opacity-70 flex items-center justify-center text-center">
           {{ t$$().time.screen.statisticsSoon }}

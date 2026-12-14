@@ -7,8 +7,8 @@
   height: var(--row-h, 28px);
   min-width: 0;
   flex: 0 0 auto;
-  // The border must match the ROW_BORDER_PX constant in timeline-board.ts — the
-  // virtualization math assumes every row occupies the same height.
+  // Inside the height (border-box everywhere): the board's virtualization math takes every row
+  // to be exactly --row-h tall.
   border-bottom: 1px solid var(--v-color-border-subtle);
 }
 
@@ -280,5 +280,24 @@
   border-radius: var(--unit-1);
   background: color-mix(in oklab, var(--v-color-contrast) 3%, transparent);
   pointer-events: none;
-  z-index: 2;
+  // Above everything of the blocks, the background band and the handles included.
+  z-index: 8;
+}
+
+// The keyboard cursor on an entry: a bolder line, inside the block's visible edges.
+.seg-preview.on-entry {
+  border: none;
+  background: none;
+  outline: 1.5px dashed color-mix(in oklab, var(--v-color-contrast) 80%, transparent);
+  outline-offset: -3.5px;
+}
+
+// Keyboard mode hides the mouse pointer until the mouse moves. The board hides it elsewhere.
+:host-context(.keyboard-mode) {
+  .lane,
+  .seg,
+  .seg::before,
+  .seg::after {
+    cursor: none;
+  }
 }

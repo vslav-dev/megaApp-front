@@ -48,8 +48,7 @@ function setup(initialSelection: TimeEntrySelection | null = null) {
   });
 
   const fixture = TestBed.createComponent(ActivityPicker);
-  fixture.componentRef.setInput('xInput', 10);
-  fixture.componentRef.setInput('yInput', 10);
+  fixture.componentRef.setInput('anchorInput', { left: 10, right: 60, top: 10, bottom: 30 });
   fixture.componentRef.setInput('hourInput', 12);
   fixture.componentRef.setInput('initialSelectionInput', initialSelection);
   const confirmed: TimeEntrySelection[] = [];
@@ -187,5 +186,114 @@ describe('ActivityPicker editing an entry', () => {
     click(fixture, item(fixture, 2, 'Youtube'));
 
     expect(confirmed).toEqual([{ variantId: terraria.id, backgroundVariantId: youtube.id }]);
+  });
+});
+
+function press(fixture: ComponentFixture<ActivityPicker>, code: string): void {
+  document.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  fixture.detectChanges();
+}
+
+describe('ActivityPicker with the keyboard', () => {
+  // jsdom lays nothing out and has no scrollIntoView.
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
+  it('picks the first activity on down, opening its variants', () => {
+    const { fixture } = setup();
+    press(fixture, 'ArrowDown');
+    expect(item(fixture, 0, 'Game').classList.contains('open')).toBe(true);
+    expect(column(fixture, 1).textContent).toContain('ATS');
+  });
+
+  it('picks the last activity on up', () => {
+    const { fixture } = setup();
+    press(fixture, 'ArrowUp');
+    // With no history to rank by, the activities go by name: Game, Meal, Media.
+    expect(item(fixture, 0, 'Media').classList.contains('open')).toBe(true);
+  });
+
+  it('goes into the next columns and saves the picked background on Enter', () => {
+    const { fixture, confirmed } = setup();
+
+    press(fixture, 'ArrowDown');
+    press(fixture, 'ArrowRight');
+    expect(item(fixture, 1, 'ATS').classList.contains('open')).toBe(true);
+    expect(isBackgroundColumnShown(fixture)).toBe(true);
+
+    press(fixture, 'ArrowRight');
+    expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(true);
+
+    press(fixture, 'Enter');
+    expect(confirmed).toEqual([{ variantId: ats.id, backgroundVariantId: youtube.id }]);
+  });
+
+  it('saves the first variant on Enter on an activity, as a click would', () => {
+    const { fixture, confirmed } = setup();
+    press(fixture, 'ArrowDown');
+    press(fixture, 'Enter');
+    expect(confirmed).toEqual([{ variantId: ats.id, backgroundVariantId: null }]);
+  });
+
+  it('saves the picked variant without a background on Enter', () => {
+    const { fixture, confirmed } = setup();
+    press(fixture, 'ArrowDown');
+    press(fixture, 'ArrowRight');
+    press(fixture, 'ArrowDown');
+    press(fixture, 'Enter');
+    expect(confirmed).toEqual([{ variantId: terraria.id, backgroundVariantId: null }]);
+  });
+
+  it('goes back a column and moves there', () => {
+    const { fixture } = setup();
+
+    press(fixture, 'ArrowDown');
+    press(fixture, 'ArrowRight');
+    press(fixture, 'ArrowLeft');
+    press(fixture, 'ArrowDown');
+
+    expect(item(fixture, 0, 'Meal').classList.contains('open')).toBe(true);
+    expect(column(fixture, 1).textContent).not.toContain('ATS');
+  });
+
+  it('does nothing on Enter before an arrow key', () => {
+    const { fixture, confirmed } = setup();
+    press(fixture, 'Enter');
+    expect(confirmed).toEqual([]);
+  });
+});
+
+describe('ActivityPicker with the keyboard, editing an entry', () => {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
+  it('starts on the background and keeps it on Enter', () => {
+    const { fixture, confirmed } = setup({ variantId: ats.id, backgroundVariantId: youtube.id });
+    expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(true);
+
+    press(fixture, 'Enter');
+    expect(confirmed).toEqual([{ variantId: ats.id, backgroundVariantId: youtube.id }]);
+  });
+
+  it('drops the background on going back to the variant and Enter', () => {
+    const { fixture, confirmed } = setup({ variantId: ats.id, backgroundVariantId: youtube.id });
+
+    press(fixture, 'ArrowLeft');
+    expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(false);
+    press(fixture, 'Enter');
+
+    expect(confirmed).toEqual([{ variantId: ats.id, backgroundVariantId: null }]);
+  });
+
+  it('starts on the variant without a background and moves through the variants', () => {
+    const { fixture, confirmed } = setup({ variantId: ats.id, backgroundVariantId: null });
+
+    press(fixture, 'ArrowDown');
+    expect(item(fixture, 1, 'Terraria').classList.contains('open')).toBe(true);
+    press(fixture, 'Enter');
+
+    expect(confirmed).toEqual([{ variantId: terraria.id, backgroundVariantId: null }]);
   });
 });

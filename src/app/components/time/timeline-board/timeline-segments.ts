@@ -32,9 +32,13 @@ export interface Segment {
   isTrueEnd: boolean;
   // The whole entry's length, not only this day's part.
   durationMinutes: number;
+  // The variant's activity, null if the catalogue doesn't know the variant.
+  activityId: number | null;
   label: string;
   // Background variant name, or null: the segment then has no background band.
   backgroundLabel: string | null;
+  // The background variant's activity, null without a known background.
+  backgroundActivityId: number | null;
   // The band's color: the background variant's activity color.
   backgroundColor: string;
   color: string;
@@ -190,8 +194,10 @@ function sameSegment(a: Segment, b: Segment | undefined): boolean {
     a.isTrueStart === b.isTrueStart &&
     a.isTrueEnd === b.isTrueEnd &&
     a.durationMinutes === b.durationMinutes &&
+    a.activityId === b.activityId &&
     a.label === b.label &&
     a.backgroundLabel === b.backgroundLabel &&
+    a.backgroundActivityId === b.backgroundActivityId &&
     a.backgroundColor === b.backgroundColor &&
     a.color === b.color
   );
@@ -207,17 +213,40 @@ function describeEntry(
   entry: TimeEntry,
   activityById: Map<number, TimeActivity>,
   variantById: Map<number, TimeVariant>,
-): Pick<Segment, 'label' | 'backgroundLabel' | 'backgroundColor' | 'color'> {
+): Pick<Segment, 'activityId' | 'label' | 'backgroundLabel' | 'backgroundActivityId' | 'backgroundColor' | 'color'> {
   const variant = variantById.get(entry.variantId);
   const activity = variant && activityById.get(variant.activityId);
   const background = entry.backgroundVariantId === null ? null : variantById.get(entry.backgroundVariantId);
   const backgroundActivity = background && activityById.get(background.activityId);
   return {
+    activityId: variant?.activityId ?? null,
     label: variant?.name ?? '…',
     backgroundLabel: entry.backgroundVariantId === null ? null : (background?.name ?? '…'),
+    backgroundActivityId: background?.activityId ?? null,
     backgroundColor: backgroundActivity?.color ?? FALLBACK_SEGMENT_COLOR,
     color: activity?.color ?? FALLBACK_SEGMENT_COLOR,
   };
+}
+
+// Back-to-back segments of one activity (Series, then Youtube — both Media) read as one stretch.
+// A sorted day's segments grouped by stretch, in order; a lone segment is a stretch of one.
+export function stretchesOf(segments: Segment[]): Segment[][] {
+  const stretches: Segment[][] = [];
+  for (const segment of segments) {
+    const current = stretches.at(-1);
+    const previous = current?.at(-1);
+    const goesOn =
+      previous !== undefined &&
+      segment.activityId !== null &&
+      previous.activityId === segment.activityId &&
+      previous.endMinute === segment.startMinute;
+    if (current && goesOn) {
+      current.push(segment);
+    } else {
+      stretches.push([segment]);
+    }
+  }
+  return stretches;
 }
 
 export function durationLabel(durationMinutes: number, units: DurationUnits): string {
@@ -233,8 +262,36 @@ export function durationLabel(durationMinutes: number, units: DurationUnits): st
 
 export type MeasureText = (text: string) => number;
 
-// The name on the left; the duration on the right when there is room for both. Start and end
-// times are not shown: the hour grid already tells them.
+// A day's labels. A stretch tells its total duration once: in its last segment with room for it,
+// looking back from the end (a short wake-up after a long sleep leaves it to the sleep).
+export function layoutDayLabels(
+  segments: Segment[],
+  units: DurationUnits,
+  laneWidthPx: number,
+  rowHeightPx: number,
+  measure: MeasureText | null,
+): { segment: Segment; layout: SegmentLabelLayout }[] {
+  const layout = (segment: Segment, shownMinutes: number | null) => ({
+    segment,
+    layout: layoutSegmentLabel(segment, units, laneWidthPx, rowHeightPx, measure, shownMinutes),
+  });
+  return stretchesOf(segments).flatMap((stretch) => {
+    const total = stretch.reduce((sum, segment) => sum + segment.durationMinutes, 0);
+    let isTotalPlaced = false;
+    const fromTheEnd = [...stretch].reverse().map((segment) => {
+      const withTotal = isTotalPlaced ? null : layout(segment, total);
+      if (withTotal?.layout.isDurationShown) {
+        isTotalPlaced = true;
+        return withTotal;
+      }
+      return layout(segment, null);
+    });
+    return fromTheEnd.reverse();
+  });
+}
+
+// The name on the left; the duration on the right when there is room for both — the given one
+// (a stretch's total), or none. Start and end times are not shown: the hour grid tells them.
 // A name too wide for one line wraps by words onto as many lines as the height holds (two or
 // more), never breaking a word: a word too wide for a line is cut with an ellipsis by CSS, and
 // the last line takes all the words left, cut the same way.
@@ -244,10 +301,11 @@ export function layoutSegmentLabel(
   laneWidthPx: number,
   rowHeightPx: number,
   measure: MeasureText | null,
+  shownMinutes: number | null = segment.durationMinutes,
 ): SegmentLabelLayout {
   // NBSP after the arrow keeps it glued to the first word when the name wraps.
   const name = (segment.isTrueStart ? '' : `◂${NBSP}`) + segment.label;
-  const duration = durationLabel(segment.durationMinutes, units) + (segment.isTrueEnd ? '' : ' ▸');
+  const duration = shownMinutes === null ? '' : durationLabel(shownMinutes, units) + (segment.isTrueEnd ? '' : ' ▸');
   const single: SegmentLabelLayout = { name, duration, isDurationShown: false, lines: null };
   if (!measure || laneWidthPx <= 0) return single;
 
@@ -255,7 +313,7 @@ export function layoutSegmentLabel(
   const width = ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * laneWidthPx - 2 * padding;
   const height = rowHeightPx - (segment.backgroundLabel === null ? 0 : BACKGROUND_BAND_PX);
   const nameWidth = measure(name);
-  const isDurationShown = nameWidth + MIN_GAP_PX + measure(duration) <= width;
+  const isDurationShown = duration !== '' && nameWidth + MIN_GAP_PX + measure(duration) <= width;
 
   const maxLines = Math.floor(height / LINE_HEIGHT_PX);
   if (maxLines < 2 || nameWidth <= width) return { ...single, isDurationShown };

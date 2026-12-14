@@ -13,7 +13,10 @@
   </div>
 
   @for (activity of activities$$(); track activity.id) {
-    <div class="last:border-b-0 py-2 border-b border-[color:var(--v-color-border-subtle)]">
+    <div class="last:border-b-0 py-2 border-b border-[color:var(--v-color-border-subtle)]"
+         [style.opacity]="activityOpacity(activity.id)"
+         (mouseenter)="timeActivityHighlightService.setHovered(activity.id)"
+         (mouseleave)="timeActivityHighlightService.setHovered(null)">
       <div class="group relative flex items-center">
         <button type="button"
                 class="flex items-center flex-1 gap-2 min-w-0 text-left cursor-pointer"

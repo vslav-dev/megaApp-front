@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { I18nService } from '@app/services/i18n.service';
+import { TimeActivityHighlightService } from '@app/services/time/time-activity-highlight.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeEntriesService } from '@app/services/time/time-entries.service';
 import {
@@ -9,18 +10,20 @@ import {
   dayLabel,
   isShortSegment,
   isWeekend,
-  layoutSegmentLabel,
   MeasureText,
   MINUTES_PER_DAY,
   sameSegments,
   Segment,
   SegmentLabelLayout,
+  layoutDayLabels,
 } from '@app/components/time/timeline-board/timeline-segments';
 
+// The dashed frame: the mouse's slot for a new entry, or the keyboard cursor (on a slot or on an entry).
 export interface PreviewSlot {
   dayIso: string;
   leftPct: number;
   widthPct: number;
+  isOnEntry: boolean;
 }
 
 interface SegmentView {
@@ -61,6 +64,7 @@ export class TimelineRow {
   private readonly timeCatalogueService = inject(TimeCatalogueService);
 
   private readonly i18nService = inject(I18nService);
+  private readonly timeActivityHighlightService = inject(TimeActivityHighlightService);
 
   protected readonly dayLabel$$ = computed(() => dayLabel(this.dayIsoInput(), this.i18nService.t$$().time.board));
   protected readonly isDayBeforeMonth$$ = this.i18nService.isDayBeforeMonth$$;
@@ -97,12 +101,18 @@ export class TimelineRow {
     const rowHeightPx = this.rowHeightPxInput();
     const measure = this.measureInput();
     const units = this.i18nService.t$$().metrics.units;
-    return this.segments$$().map((segment) => ({
+    return layoutDayLabels(this.segments$$(), units, laneWidthPx, rowHeightPx, measure).map(({ segment, layout }) => ({
       segment,
-      layout: layoutSegmentLabel(segment, units, laneWidthPx, rowHeightPx, measure),
+      layout,
       isShort: isShortSegment(segment),
       leftPct: (segment.startMinute / MINUTES_PER_DAY) * 100,
       widthPct: ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * 100,
     }));
   });
+
+  // A block stays lit while its activity is hovered, or the activity running in its background.
+  protected segmentOpacity(segment: Segment): number | null {
+    const highlight = this.timeActivityHighlightService;
+    return highlight.isDimmed(segment.activityId, segment.backgroundActivityId) ? highlight.dimOpacity : null;
+  }
 }

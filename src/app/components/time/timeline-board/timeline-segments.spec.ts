@@ -13,6 +13,8 @@ import {
   MeasureText,
   sameSegments,
   Segment,
+  layoutDayLabels,
+  stretchesOf,
   toAbsoluteMinutes,
 } from './timeline-segments';
 
@@ -49,13 +51,17 @@ function segment(overrides: Partial<Segment>): Segment {
     isTrueStart: true,
     isTrueEnd: true,
     durationMinutes: 720,
+    activityId: media.id,
     label: 'Youtube',
     backgroundLabel: null,
+    backgroundActivityId: null,
     backgroundColor: '#868E96',
     color: '#aa00aa',
     ...overrides,
   };
 }
+
+const sleepLook = { activityId: sleepActivity.id, label: 'Sleep', color: '#0000ff' };
 
 // 6px per character: easy to reason about widths.
 const measure: MeasureText = (text) => text.length * 6;
@@ -71,7 +77,7 @@ describe('timeline-segments', () => {
 
       expect(segments.map((item) => item.entryId)).toEqual([1, 2]);
       expect(segments[0]).toEqual(
-        segment({ entryId: 1, startMinute: 60, endMinute: 480, durationMinutes: 420, label: 'Sleep', color: '#0000ff' }),
+        segment({ entryId: 1, startMinute: 60, endMinute: 480, durationMinutes: 420, ...sleepLook }),
       );
       expect(segments[1]).toEqual(
         segment({
@@ -80,6 +86,7 @@ describe('timeline-segments', () => {
           endMinute: 1290,
           durationMinutes: 90,
           backgroundLabel: 'Sleep',
+          backgroundActivityId: sleepActivity.id,
           backgroundColor: '#0000ff',
         }),
       );
@@ -91,10 +98,10 @@ describe('timeline-segments', () => {
       const second = buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15);
 
       expect(first).toEqual([
-        segment({ startMinute: 1380, endMinute: 1440, isTrueEnd: false, durationMinutes: 480, label: 'Sleep', color: '#0000ff' }),
+        segment({ startMinute: 1380, endMinute: 1440, isTrueEnd: false, durationMinutes: 480, ...sleepLook }),
       ]);
       expect(second).toEqual([
-        segment({ startMinute: 0, endMinute: 420, isTrueStart: false, durationMinutes: 480, label: 'Sleep', color: '#0000ff' }),
+        segment({ startMinute: 0, endMinute: 420, isTrueStart: false, durationMinutes: 480, ...sleepLook }),
       ]);
     });
 
@@ -127,6 +134,45 @@ describe('timeline-segments', () => {
       expect(sameSegments([segment({})], [segment({})])).toBe(true);
       expect(sameSegments([segment({})], [segment({ color: '#000' })])).toBe(false);
       expect(sameSegments([segment({})], [])).toBe(false);
+    });
+  });
+
+  describe('stretches', () => {
+    // A 1440px lane: one pixel per minute.
+    const shown = (segments: Segment[]) =>
+      layoutDayLabels(segments, en.metrics.units, 1440, 28, measure).map(({ layout }) =>
+        layout.isDurationShown ? layout.duration : null,
+      );
+
+    it('groups back-to-back segments of one activity', () => {
+      const segments = [
+        segment({ entryId: 1, startMinute: 600, endMinute: 720 }),
+        segment({ entryId: 2, startMinute: 720, endMinute: 840, label: 'Series' }),
+        segment({ entryId: 3, startMinute: 840, endMinute: 900, ...sleepLook }),
+        segment({ entryId: 4, startMinute: 910, endMinute: 960, ...sleepLook }),
+      ];
+      expect(stretchesOf(segments).map((stretch) => stretch.map((item) => item.entryId))).toEqual([[1, 2], [3], [4]]);
+    });
+
+    it('keeps a segment of an unknown variant on its own', () => {
+      const unknown = segment({ startMinute: 600, endMinute: 720, activityId: null });
+      expect(stretchesOf([unknown, { ...unknown, startMinute: 720, endMinute: 840 }])).toHaveLength(2);
+    });
+
+    it('shows the total once, in the last segment of the stretch', () => {
+      const segments = [
+        segment({ entryId: 1, startMinute: 600, endMinute: 720, durationMinutes: 120 }),
+        segment({ entryId: 2, startMinute: 720, endMinute: 840, durationMinutes: 120, label: 'Series' }),
+      ];
+      expect(shown(segments)).toEqual([null, '4h']);
+    });
+
+    it('moves the total back to the last segment with room for it', () => {
+      const segments = [
+        segment({ entryId: 1, startMinute: 0, endMinute: 480, durationMinutes: 480, ...sleepLook }),
+        segment({ entryId: 2, startMinute: 480, endMinute: 540, durationMinutes: 60, ...sleepLook, label: 'Wake up' }),
+      ];
+      expect(shown(segments)).toEqual(['9h', null]);
     });
   });
 

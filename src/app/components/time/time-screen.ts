@@ -17,12 +17,13 @@ import { VSlider } from '@ui-kit/components/v-slider/v-slider';
 import { VToggle, VToggleItem } from '@ui-kit/components/v-toggle/v-toggle';
 import { ActivitiesList } from './activities-list/activities-list';
 import { TimelineBoard } from './timeline-board/timeline-board';
+import { ActivityLegend } from './activity-legend/activity-legend';
 
 @Component({
   selector: 'time-screen',
   templateUrl: './time-screen.html',
   styleUrl: './time-screen.scss',
-  imports: [ActivitiesList, TimelineBoard, VButton, VCard, VIcon, VSlider, VToggle],
+  imports: [ActivitiesList, ActivityLegend, TimelineBoard, VButton, VCard, VIcon, VSlider, VToggle],
 })
 export class TimeScreen implements OnInit {
   protected readonly TimeScreenView = TimeScreenView;

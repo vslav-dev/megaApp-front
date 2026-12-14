@@ -56,6 +56,11 @@
   --date-col-w: 133px;
 }
 
+// No mouse pointer while the keyboard leads; the rows hide it over their own parts.
+.timeline-board.keyboard-mode {
+  cursor: none;
+}
+
 .timeline-header {
   display: grid;
   grid-template-columns: var(--date-col-w) minmax(0, 1fr);

@@ -18,11 +18,11 @@
          [class.has-background]="view.segment.backgroundLabel !== null"
          [class.has-start-handle]="view.segment.isTrueStart"
          [class.has-end-handle]="view.segment.isTrueEnd"
-         [class.dragging]="view.segment.entryId === draggedEntryId$$()"
-         [attr.data-entry-id]="view.segment.entryId"
+         [class.dragging]="view.segment.entryId === draggedEntryId$$()"         [attr.data-entry-id]="view.segment.entryId"
          [style.left.%]="view.leftPct"
          [style.width.%]="view.widthPct"
          [style.--seg-color]="view.segment.color"
+         [style.opacity]="segmentOpacity(view.segment)"
          [style.--seg-start]="view.segment.startMinute">
       @if (view.layout.lines; as lines) {
         <span class="seg-lines">
@@ -48,6 +48,7 @@
   }
   @if (previewInput(); as preview) {
     <div class="seg-preview"
+         [class.on-entry]="preview.isOnEntry"
          [style.left.%]="preview.leftPct"
          [style.width.%]="preview.widthPct"></div>
   }

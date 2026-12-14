@@ -1,7 +1,8 @@
 <div vTopLayer
      class="picker-overlay"
      (click)="close()">
-  <div class="picker-panel"
+  <div #panelElem
+       class="picker-panel"
        [class.visible]="isPositioned$$()"
        [class.opens-left]="opensLeft$$()"
        [style.left.px]="fixedLeft$$()"
@@ -48,6 +49,7 @@
         @for (background of backgrounds$$(); track background.id) {
           <button type="button"
                   class="picker-item"
+                  [class.open]="background.id === keyboardBackgroundId$$()"
                   [class.current]="isInitialBackground(background.id)"
                   (click)="onBackgroundClick(background)">
             <span class="picker-name">+ {{ background.name }}</span>
