@@ -30,7 +30,6 @@
 
 .timeline-board {
   --date-col-w: 72px;
-  --row-gap: var(--unit-2);
   --scrollbar-w: 8px;
   position: relative;
   display: flex;
@@ -99,10 +98,6 @@
   flex: 0 0 auto;
 }
 
-.timeline-board.compact {
-  --row-gap: 0;
-}
-
 .timeline-grid {
   position: absolute;
   top: 34px;
@@ -134,12 +129,11 @@
   display: grid;
   grid-template-columns: var(--date-col-w) minmax(0, 1fr);
   column-gap: var(--unit-3);
-  height: calc(var(--primary-h, 42px) + var(--secondary-h, 22px));
+  height: var(--row-h, 28px);
   min-width: 0;
   flex: 0 0 auto;
-  // Border + margin must total exactly the ROW_BORDER_PX + ROW_GAP_PX constants in
-  // timeline-board.ts — the virtualization math assumes every row occupies the same height.
-  margin-bottom: var(--row-gap);
+  // The border must match the ROW_BORDER_PX constant in timeline-board.ts — the
+  // virtualization math assumes every row occupies the same height.
   border-bottom: 1px solid var(--v-color-border-subtle);
 }
 
@@ -168,37 +162,21 @@
   font-weight: 700;
 }
 
-.day-lanes {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
 .lane {
   position: relative;
+  min-width: 0;
+  height: var(--row-h, 28px);
   border-radius: var(--unit-2);
   background: var(--v-color-surface-accent);
   overflow: visible;
   cursor: pointer;
 }
 
-.lane-primary {
-  height: var(--primary-h, 42px);
-  border-radius: var(--unit-2) var(--unit-2) 0 0;
-}
-
-.lane-secondary {
-  height: var(--secondary-h, 22px);
-  border-radius: 0 0 var(--unit-2) var(--unit-2);
-  background: color-mix(in oklab, var(--v-color-surface-accent) 70%, transparent);
-}
-
 .seg {
+  --seg-background-h: 11px;
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 0;
+  bottom: 0;
   box-sizing: border-box;
   border-radius: var(--unit-1);
   color: white;
@@ -248,25 +226,39 @@
   box-shadow: 0 5px 14px var(--v-shadow-color-dark-strong);
 }
 
-.timeline-board.compact .seg {
-  top: 0;
-  bottom: 0;
-}
-
-.seg-secondary {
-  top: 1px;
-  bottom: 1px;
-  font-size: 10px;
-  padding: 0 var(--unit-1);
-}
-
 .seg.seg-short {
   padding: 0 2px;
 }
 
-.timeline-board.compact .seg-secondary {
-  top: 0;
+// A background activity running alongside (Youtube while gaming): a band along the bottom, as
+// narrow as its tiny text allows, in the background's own activity color. The label above
+// keeps the rest of the height.
+.seg.has-background {
+  padding-bottom: var(--seg-background-h);
+}
+
+.seg-background {
+  position: absolute;
+  right: 0;
   bottom: 0;
+  left: 0;
+  height: var(--seg-background-h);
+  box-sizing: border-box;
+  padding: 0 var(--unit-1);
+  border-radius: 0 0 var(--unit-1) var(--unit-1);
+  font-size: 9px;
+  line-height: var(--seg-background-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+
+// Too narrow for any text: the band keeps the segment's width, color only.
+.seg.seg-short .seg-background {
+  padding: 0;
+  color: transparent;
 }
 
 .seg-delete {
@@ -291,15 +283,6 @@
 
 .seg:hover .seg-delete {
   opacity: 1;
-}
-
-.seg-secondary .seg-delete {
-  width: 16px;
-  height: 16px;
-  font-size: 8px;
-  line-height: 10px;
-  top: 0;
-  right: 9px;
 }
 
 .handle {
@@ -359,8 +342,8 @@
 
 .seg-preview {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
+  top: 0;
+  bottom: 0;
   box-sizing: border-box;
   border: 1.5px dashed color-mix(in oklab, var(--v-color-contrast) 35%, transparent);
   border-radius: var(--unit-1);
@@ -369,12 +352,3 @@
   z-index: 2;
 }
 
-.lane-secondary .seg-preview {
-  top: 1px;
-  bottom: 1px;
-}
-
-.timeline-board.compact .seg-preview {
-  top: 0;
-  bottom: 0;
-}

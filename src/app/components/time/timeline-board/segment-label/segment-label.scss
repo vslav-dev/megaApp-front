@@ -1,15 +1,24 @@
+// Stretched to the segment's full content height, so its size tells how many lines fit.
 :host {
   display: flex;
   align-items: center;
+  align-self: stretch;
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.seg-left {
+// line-height must match LINE_HEIGHT_PX in segment-label.ts.
+.seg-lines {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   min-width: 0;
+  line-height: 13px;
+}
+
+.seg-line {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .seg-name {
@@ -19,13 +28,7 @@
   min-width: 0;
 }
 
-.seg-duration,
-.seg-start {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.seg-end {
+.seg-duration {
   white-space: nowrap;
   flex-shrink: 0;
   margin-left: auto;

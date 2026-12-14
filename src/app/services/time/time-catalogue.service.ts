@@ -4,16 +4,7 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NotificationService } from '@app/services/notification.service';
 import { TelemetryService } from '@app/services/telemetry.service';
-import {
-  ActivityKind,
-  ActivityKindInput,
-  Catalog,
-  CategoryGroup,
-  CategoryGroupInput,
-  CategoryGroupKind,
-  CategoryOption,
-  CategoryOptionInput,
-} from '@app/shared/time-types';
+import { TimeActivity, TimeActivityInput, TimeCatalog, TimeVariant, TimeVariantInput } from '@app/shared/time-types';
 import { firstValueFrom, Observable } from 'rxjs';
 
 interface DataResponse<T> {
@@ -22,6 +13,7 @@ interface DataResponse<T> {
 }
 
 type CreateResponse = DataResponse<{ id: number }>;
+type CreateActivityResponse = DataResponse<{ id: number; variantId: number }>;
 
 interface MutationMessages {
   success: string;
@@ -38,55 +30,31 @@ export class TimeCatalogueService {
   private readonly authService = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
 
-  public readonly activityKinds$$: WritableSignal<ActivityKind[]> = signal([]);
-  public readonly categoryGroups$$: WritableSignal<CategoryGroup[]> = signal([]);
-  public readonly categoryOptions$$: WritableSignal<CategoryOption[]> = signal([]);
+  public readonly activities$$: WritableSignal<TimeActivity[]> = signal([]);
+  public readonly variants$$: WritableSignal<TimeVariant[]> = signal([]);
 
-  public readonly activityKindById$$: Signal<Map<number, ActivityKind>> = computed(
-    () => new Map(this.activityKinds$$().map((kind) => [kind.id, kind])),
+  public readonly activityById$$: Signal<Map<number, TimeActivity>> = computed(
+    () => new Map(this.activities$$().map((activity) => [activity.id, activity])),
   );
-  public readonly groupById$$: Signal<Map<number, CategoryGroup>> = computed(
-    () => new Map(this.categoryGroups$$().map((group) => [group.id, group])),
+  public readonly variantById$$: Signal<Map<number, TimeVariant>> = computed(
+    () => new Map(this.variants$$().map((variant) => [variant.id, variant])),
   );
-  public readonly areaGroupId$$: Signal<number | null> = computed(
-    () =>
-      this.categoryGroups$$().find((group) => group.kind === CategoryGroupKind.Area && !group.isArchived)?.id ?? null,
-  );
-  public readonly optionById$$: Signal<Map<number, CategoryOption>> = computed(
-    () => new Map(this.categoryOptions$$().map((option) => [option.id, option])),
-  );
-  public readonly optionsByGroupId$$: Signal<Map<number, CategoryOption[]>> = computed(() => {
-    const index = new Map<number, CategoryOption[]>();
-    for (const option of this.categoryOptions$$()) {
-      const list = index.get(option.groupId);
+  // Archived variants included: the catalog editor lists them too.
+  public readonly variantsByActivityId$$: Signal<Map<number, TimeVariant[]>> = computed(() => {
+    const index = new Map<number, TimeVariant[]>();
+    for (const variant of this.variants$$()) {
+      const list = index.get(variant.activityId);
       if (list) {
-        list.push(option);
+        list.push(variant);
       } else {
-        index.set(option.groupId, [option]);
+        index.set(variant.activityId, [variant]);
       }
     }
     return index;
   });
-  public readonly applicableGroupsByKindId$$: Signal<Map<number, number[]>> = computed(() => {
-    const index = new Map<number, number[]>();
-    for (const kind of this.activityKinds$$()) {
-      index.set(
-        kind.id,
-        kind.groupBindings.map((binding) => binding.groupId),
-      );
-    }
-    return index;
-  });
-  public readonly requiredGroupIdsByKindId$$: Signal<Map<number, Set<number>>> = computed(() => {
-    const index = new Map<number, Set<number>>();
-    for (const kind of this.activityKinds$$()) {
-      index.set(
-        kind.id,
-        new Set(kind.groupBindings.filter((binding) => binding.required).map((binding) => binding.groupId)),
-      );
-    }
-    return index;
-  });
+  public readonly backgroundVariants$$: Signal<TimeVariant[]> = computed(() =>
+    this.variants$$().filter((variant) => variant.isBackground && !variant.isArchived),
+  );
 
   private readonly resetOnAuthLossEffect$$ = effect(() => {
     if (this.authService.sessionState$$() === AuthSessionState.Guest) {
@@ -95,21 +63,20 @@ export class TimeCatalogueService {
   });
 
   public reset(): void {
-    this.activityKinds$$.set([]);
-    this.categoryGroups$$.set([]);
-    this.categoryOptions$$.set([]);
+    this.activities$$.set([]);
+    this.variants$$.set([]);
   }
 
   //                                                            ~~~ BOOTSTRAP ~~~
 
   // Called on every entry to the screen: shows the cached catalogue at once, then refreshes it.
   public loadData(): void {
-    const cached = this.localStorageService.getUserScoped<Catalog>(CATALOGUE_STORAGE_KEY);
+    const cached = this.localStorageService.getUserScoped<TimeCatalog>(CATALOGUE_STORAGE_KEY);
     if (cached) {
       this.telemetry.measure(
         'time.catalogue_apply',
         () => this.applyCatalog(cached),
-        () => ({ source: 'cache', activityKinds: cached.activityKinds.length }),
+        () => ({ source: 'cache', activities: cached.activities.length }),
       );
     }
 
@@ -119,35 +86,33 @@ export class TimeCatalogueService {
   private async fetchCatalog(): Promise<void> {
     const startedAt = performance.now();
     try {
-      const response = await firstValueFrom(this.http.get<DataResponse<Catalog>>('/api/time/catalog'));
+      const response = await firstValueFrom(this.http.get<DataResponse<TimeCatalog>>('/api/time/catalog'));
       this.applyCatalog(response.data);
       this.writeCache();
       void this.telemetry.recordAfterPaint('time.catalogue_apply', startedAt, {
         source: 'server',
-        activityKinds: response.data.activityKinds.length,
+        activities: response.data.activities.length,
       });
     } catch (error) {
       console.error('Failed loading time catalog:', error);
     }
   }
 
-  private applyCatalog(catalog: Catalog): void {
-    this.activityKinds$$.set(catalog.activityKinds);
-    this.categoryGroups$$.set(catalog.categoryGroups);
-    this.categoryOptions$$.set(catalog.categoryOptions);
+  private applyCatalog(catalog: TimeCatalog): void {
+    this.activities$$.set(catalog.activities);
+    this.variants$$.set(catalog.variants);
   }
 
   private writeCache(): void {
-    this.localStorageService.setUserScoped<Catalog>(CATALOGUE_STORAGE_KEY, {
-      activityKinds: this.activityKinds$$(),
-      categoryGroups: this.categoryGroups$$(),
-      categoryOptions: this.categoryOptions$$(),
+    this.localStorageService.setUserScoped<TimeCatalog>(CATALOGUE_STORAGE_KEY, {
+      activities: this.activities$$(),
+      variants: this.variants$$(),
     });
   }
 
   // Runs a write request and resolves with its response once the server confirmed it, or null
   // when it failed — callers only touch local state on a non-null result. The server's own
-  // reason (e.g. "group is still bound to an active activity kind") wins over the generic text.
+  // reason (e.g. "Variant is used by existing entries") wins over the generic text.
   private async send<T>(request$: Observable<T>, messages: MutationMessages): Promise<T | null> {
     try {
       const response = await firstValueFrom(request$);
@@ -160,112 +125,84 @@ export class TimeCatalogueService {
     }
   }
 
-  //                                                       ~~~ ACTIVITY KINDS ~~~
+  //                                                           ~~~ ACTIVITIES ~~~
 
-  public async createActivityKind(input: ActivityKindInput): Promise<boolean> {
-    const response = await this.send(this.http.post<CreateResponse>('/api/time/activity-kinds', input), {
-      success: 'Activity kind added',
-      error: 'Failed to save activity kind',
+  // The server also creates the activity's first variant, named like it, and returns both ids.
+  public async createActivity(input: TimeActivityInput): Promise<boolean> {
+    const response = await this.send(this.http.post<CreateActivityResponse>('/api/time/activities', input), {
+      success: 'Activity added',
+      error: 'Failed to save activity',
     });
     if (!response) return false;
     const now = new Date().toISOString();
-    this.activityKinds$$.update((kinds) => [
-      ...kinds,
-      { ...input, id: response.data.id, createdAt: now, updatedAt: now },
+    const { id, variantId } = response.data;
+    this.activities$$.update((activities) => [...activities, { ...input, id, createdAt: now, updatedAt: now }]);
+    this.variants$$.update((variants) => [
+      ...variants,
+      {
+        id: variantId,
+        activityId: id,
+        name: input.name,
+        isBackground: false,
+        isArchived: false,
+        createdAt: now,
+        updatedAt: now,
+      },
     ]);
     this.writeCache();
     return true;
   }
 
-  public async updateActivityKind(kindId: number, input: ActivityKindInput): Promise<boolean> {
-    const response = await this.send(this.http.put(`/api/time/activity-kinds/${kindId}`, input), {
+  public async updateActivity(activityId: number, input: TimeActivityInput): Promise<boolean> {
+    const response = await this.send(this.http.put(`/api/time/activities/${activityId}`, input), {
       success: 'Changes saved',
       error: 'Failed to save changes',
     });
     if (!response) return false;
-    this.activityKinds$$.update((kinds) => kinds.map((kind) => (kind.id === kindId ? { ...kind, ...input } : kind)));
-    this.writeCache();
-    return true;
-  }
-
-  //                                                      ~~~ CATEGORY GROUPS ~~~
-
-  public async createCategoryGroup(input: CategoryGroupInput): Promise<boolean> {
-    const response = await this.send(this.http.post<CreateResponse>('/api/time/category-groups', input), {
-      success: 'Group added',
-      error: 'Failed to save group',
-    });
-    if (!response) return false;
-    const now = new Date().toISOString();
-    this.categoryGroups$$.update((groups) => [
-      ...groups,
-      { ...input, id: response.data.id, createdAt: now, updatedAt: now },
-    ]);
-    this.writeCache();
-    return true;
-  }
-
-  public async updateCategoryGroup(groupId: number, input: CategoryGroupInput): Promise<boolean> {
-    const response = await this.send(this.http.put(`/api/time/category-groups/${groupId}`, input), {
-      success: 'Changes saved',
-      error: 'Failed to save changes',
-    });
-    if (!response) return false;
-    this.categoryGroups$$.update((groups) =>
-      groups.map((group) => (group.id === groupId ? { ...group, ...input } : group)),
+    this.activities$$.update((activities) =>
+      activities.map((activity) => (activity.id === activityId ? { ...activity, ...input } : activity)),
     );
     this.writeCache();
     return true;
   }
 
-  public async deleteCategoryGroup(groupId: number): Promise<boolean> {
-    const response = await this.send(this.http.delete(`/api/time/category-groups/${groupId}`), {
-      success: 'Group deleted',
-      error: 'Failed to delete group (still has options or is bound to an activity kind)',
-    });
-    if (!response) return false;
-    this.categoryGroups$$.update((groups) => groups.filter((group) => group.id !== groupId));
-    this.writeCache();
-    return true;
-  }
+  //                                                             ~~~ VARIANTS ~~~
 
-  //                                                     ~~~ CATEGORY OPTIONS ~~~
-
-  public async createCategoryOption(input: CategoryOptionInput): Promise<boolean> {
-    const response = await this.send(this.http.post<CreateResponse>('/api/time/category-options', input), {
-      success: 'Option added',
-      error: 'Failed to save option',
+  public async createVariant(input: TimeVariantInput): Promise<boolean> {
+    const response = await this.send(this.http.post<CreateResponse>('/api/time/variants', input), {
+      success: 'Variant added',
+      error: 'Failed to save variant',
     });
     if (!response) return false;
     const now = new Date().toISOString();
-    this.categoryOptions$$.update((options) => [
-      ...options,
+    this.variants$$.update((variants) => [
+      ...variants,
       { ...input, id: response.data.id, createdAt: now, updatedAt: now },
     ]);
     this.writeCache();
     return true;
   }
 
-  public async updateCategoryOption(optionId: number, input: CategoryOptionInput): Promise<boolean> {
-    const response = await this.send(this.http.put(`/api/time/category-options/${optionId}`, input), {
+  public async updateVariant(variantId: number, input: TimeVariantInput): Promise<boolean> {
+    const response = await this.send(this.http.put(`/api/time/variants/${variantId}`, input), {
       success: 'Changes saved',
       error: 'Failed to save changes',
     });
     if (!response) return false;
-    this.categoryOptions$$.update((options) =>
-      options.map((option) => (option.id === optionId ? { ...option, ...input } : option)),
+    this.variants$$.update((variants) =>
+      variants.map((variant) => (variant.id === variantId ? { ...variant, ...input } : variant)),
     );
     this.writeCache();
     return true;
   }
 
-  public async deleteCategoryOption(optionId: number): Promise<boolean> {
-    const response = await this.send(this.http.delete(`/api/time/category-options/${optionId}`), {
-      success: 'Option deleted',
-      error: 'Failed to delete option (used by existing entries)',
+  public async deleteVariant(variantId: number): Promise<boolean> {
+    const response = await this.send(this.http.delete(`/api/time/variants/${variantId}`), {
+      success: 'Variant deleted',
+      error: 'Failed to delete variant (used by existing entries)',
     });
     if (!response) return false;
-    this.categoryOptions$$.update((options) => options.filter((option) => option.id !== optionId));
+    this.variants$$.update((variants) => variants.filter((variant) => variant.id !== variantId));
     this.writeCache();
     return true;
   }

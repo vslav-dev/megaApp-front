@@ -78,14 +78,11 @@ export const CACHE_KEY_VERSIONS = {
   navbar_collapsed: 1,
   dark_theme: 1,
   language: 1,
-  time_entries: 1,
-  time_catalogue: 1,
-  time_compact_mode: 1,
-  time_primary_height_px: 1,
-  time_secondary_height_px: 1,
+  time_entries: 5,
+  time_catalogue: 3,
+  time_row_height_px: 1,
   time_settings_collapsed: 1,
   time_snap_minutes: 1,
-  time_picker_height_px: 1,
 } as const satisfies Record<string, number>;
 
 // Only registered keys compile: an unregistered key is a type error, not a boot-time throw.

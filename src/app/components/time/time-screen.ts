@@ -3,28 +3,24 @@ import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import {
   MAX_LANE_HEIGHT_PX,
-  MAX_PICKER_HEIGHT_PX,
   MIN_LANE_HEIGHT_PX,
-  MIN_PICKER_HEIGHT_PX,
   TimeDisplayPrefsService,
 } from '@app/services/time/time-display-prefs.service';
 import { TimeEntriesService } from '@app/services/time/time-entries.service';
 import { TimeScreenView } from '@app/shared/time-types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
-import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VSlider } from '@ui-kit/components/v-slider/v-slider';
 import { VToggle, VToggleItem } from '@ui-kit/components/v-toggle/v-toggle';
-import { ActivityKindsList } from './activity-kinds-list/activity-kinds-list';
-import { CategoryGroupsList } from './category-groups-list/category-groups-list';
+import { ActivitiesList } from './activities-list/activities-list';
 import { TimelineBoard } from './timeline-board/timeline-board';
 
 @Component({
   selector: 'time-screen',
   templateUrl: './time-screen.html',
   styleUrl: './time-screen.scss',
-  imports: [ActivityKindsList, CategoryGroupsList, TimelineBoard, VButton, VCard, VCheckbox, VIcon, VSlider, VToggle],
+  imports: [ActivitiesList, TimelineBoard, VButton, VCard, VIcon, VSlider, VToggle],
 })
 export class TimeScreen implements OnInit {
   protected readonly TimeScreenView = TimeScreenView;
@@ -48,8 +44,6 @@ export class TimeScreen implements OnInit {
 
   protected readonly minLaneHeightPx = MIN_LANE_HEIGHT_PX;
   protected readonly maxLaneHeightPx = MAX_LANE_HEIGHT_PX;
-  protected readonly minPickerHeightPx = MIN_PICKER_HEIGHT_PX;
-  protected readonly maxPickerHeightPx = MAX_PICKER_HEIGHT_PX;
 
   protected readonly activeView$$ = signal<TimeScreenView>(TimeScreenView.Entry);
 
@@ -64,7 +58,7 @@ export class TimeScreen implements OnInit {
 
   public ngOnInit(): void {
     this.timeCatalogueService.loadData();
-    this.timeEntriesService.loadData();
+    void this.timeEntriesService.loadData();
   }
 
   protected setView(view: TimeScreenView): void {

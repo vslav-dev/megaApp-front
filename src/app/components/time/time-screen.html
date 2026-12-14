@@ -81,50 +81,20 @@
                       (valueChange)="onSnapChange($event)"></v-toggle>
           </div>
 
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Compact mode</span>
-            <v-checkbox mode="switch"
-                        [value]="timeDisplayPrefsService.compactMode$$()"
-                        (valueChange)="timeDisplayPrefsService.setCompactMode($event)"></v-checkbox>
-          </div>
-
           <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between text-sm">
-              <span>Primary height</span>
-              <span>{{ timeDisplayPrefsService.primaryHeightPx$$() }}px</span>
+              <span>Row height</span>
+              <span>{{ timeDisplayPrefsService.rowHeightPx$$() }}px</span>
             </div>
             <v-slider [min]="minLaneHeightPx"
                       [max]="maxLaneHeightPx"
-                      [value]="timeDisplayPrefsService.primaryHeightPx$$()"
-                      (valueChange)="timeDisplayPrefsService.setPrimaryHeightPx($event)" />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between text-sm">
-              <span>Secondary height</span>
-              <span>{{ timeDisplayPrefsService.secondaryHeightPx$$() }}px</span>
-            </div>
-            <v-slider [min]="minLaneHeightPx"
-                      [max]="maxLaneHeightPx"
-                      [value]="timeDisplayPrefsService.secondaryHeightPx$$()"
-                      (valueChange)="timeDisplayPrefsService.setSecondaryHeightPx($event)" />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between text-sm">
-              <span>Picker height</span>
-              <span>{{ timeDisplayPrefsService.pickerHeightPx$$() }}px</span>
-            </div>
-            <v-slider [min]="minPickerHeightPx"
-                      [max]="maxPickerHeightPx"
-                      [value]="timeDisplayPrefsService.pickerHeightPx$$()"
-                      (valueChange)="timeDisplayPrefsService.setPickerHeightPx($event)" />
+                      [value]="timeDisplayPrefsService.rowHeightPx$$()"
+                      (valueChange)="timeDisplayPrefsService.setRowHeightPx($event)" />
           </div>
         </div>
       </v-card>
 
-      <activity-kinds-list />
-      <category-groups-list />
+      <activities-list />
     </div>
   }
 

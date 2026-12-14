@@ -203,15 +203,11 @@ export class NetworkService {
     this.openIfAllowed();
   }
 
+  // Always the page's own origin: in local dev the `ng serve` proxy forwards /api WebSockets keeping
+  // the browser's Host, so the backend's same-origin check passes there too.
   private buildWebSocketURL(): string {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const hostname = window.location.hostname;
-    const port = this.resolveWebSocketPort(window.location.port);
-    return `${protocol}//${hostname}${port ? `:${port}` : ''}/api/ws?clientId=${encodeURIComponent(this.clientId)}`;
-  }
-
-  private resolveWebSocketPort(currentPort: string): string {
-    return currentPort === '4200' || currentPort === '4201' ? '3000' : currentPort;
+    return `${protocol}//${window.location.host}/api/ws?clientId=${encodeURIComponent(this.clientId)}`;
   }
 
   private getOrCreateClientId(): string {

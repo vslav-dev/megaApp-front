@@ -4,11 +4,9 @@
   </div>
 } @else {
   <div class="timeline-board"
-       [class.compact]="timeDisplayPrefsService.compactMode$$()"
        [class.with-year]="shouldShowYearColumn$$()"
        [class.initial-scroll-ready]="isInitialScrollReady$$()"
-       [style.--primary-h]="`${timeDisplayPrefsService.primaryHeightPx$$()}px`"
-       [style.--secondary-h]="`${timeDisplayPrefsService.secondaryHeightPx$$()}px`">
+       [style.--row-h]="`${timeDisplayPrefsService.rowHeightPx$$()}px`">
     <div class="timeline-header">
       <div></div>
       <div class="time-ruler">
@@ -44,42 +42,56 @@
             }
           </div>
 
-          <div class="day-lanes">
-            <div class="lane lane-primary"
-                 [attr.data-day-iso]="dayIso"
-                 [attr.data-track]="Track.Primary"
-                 (mousemove)="onLaneMouseMove($event, dayIso, Track.Primary)"
-                 (mouseleave)="onLaneMouseLeave()"
-                 (click)="onLaneClick($event, dayIso, Track.Primary)">
-              @for (segment of segmentsFor(dayIso, Track.Primary); track segment.entry.id) {
-                <ng-container *ngTemplateOutlet="segTpl; context: { $implicit: segment, secondary: false }" />
-              }
-              @if (previewSlot$$(); as preview) {
-                @if (preview.dayIso === dayIso && preview.track === Track.Primary) {
-                  <div class="seg-preview"
-                       [style.left.%]="preview.leftPct"
-                       [style.width.%]="preview.widthPct"></div>
+          <div class="lane"
+               [attr.data-day-iso]="dayIso"
+               (mousemove)="onLaneMouseMove($event, dayIso)"
+               (mouseleave)="onLaneMouseLeave()"
+               (pointerdown)="onLanePointerDown($event, dayIso)">
+            @for (segment of segmentsFor(dayIso); track segment.entry.id) {
+              <div class="seg"
+                   [class.seg-short]="isShortSegment(segment)"
+                   [class.has-background]="segment.backgroundLabel !== null"
+                   [style]="segmentStyle(segment)"
+                   [style.background]="segment.color"
+                   [class.dragging]="activeAdjustment$$()?.entryId === segment.entry.id"
+                   (pointerdown)="onSegmentPointerDown($event, segment.entry)"
+                   (mouseenter)="onSegmentMouseEnter($event, segment)"
+                   (mouseleave)="closeTooltip()">
+                @for (line of segment.gridLines; track line.hour) {
+                  <span class="seg-grid-line"
+                        [class.major]="line.major"
+                        [style.left.%]="line.leftPct"></span>
                 }
-              }
-            </div>
-
-            <div class="lane lane-secondary"
-                 [attr.data-day-iso]="dayIso"
-                 [attr.data-track]="Track.Secondary"
-                 (mousemove)="onLaneMouseMove($event, dayIso, Track.Secondary)"
-                 (mouseleave)="onLaneMouseLeave()"
-                 (click)="onLaneClick($event, dayIso, Track.Secondary)">
-              @for (segment of segmentsFor(dayIso, Track.Secondary); track segment.entry.id) {
-                <ng-container *ngTemplateOutlet="segTpl; context: { $implicit: segment, secondary: true }" />
-              }
-              @if (previewSlot$$(); as preview) {
-                @if (preview.dayIso === dayIso && preview.track === Track.Secondary) {
-                  <div class="seg-preview"
-                       [style.left.%]="preview.leftPct"
-                       [style.width.%]="preview.widthPct"></div>
+                <segment-label [nameInput]="segment.label"
+                               [durationLabelInput]="segment.durationLabel"
+                               [isTrueStartInput]="segment.isTrueStart"
+                               [isTrueEndInput]="segment.isTrueEnd" />
+                @if (segment.backgroundLabel !== null) {
+                  <span class="seg-background"
+                        [style.background]="segment.backgroundColor">{{ segment.backgroundLabel }}</span>
                 }
+                <button type="button"
+                        class="seg-delete"
+                        (pointerdown)="$event.stopPropagation()"
+                        (click)="deleteEntry(segment.entry)">×</button>
+                <!-- A day-boundary edge (◂ / ▸) is not the entry's start or end: no handle there. -->
+                @if (segment.isTrueStart) {
+                  <span class="handle handle-l"
+                        (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Left)"></span>
+                }
+                @if (segment.isTrueEnd) {
+                  <span class="handle handle-r"
+                        (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Right)"></span>
+                }
+              </div>
+            }
+            @if (previewSlot$$(); as preview) {
+              @if (preview.dayIso === dayIso) {
+                <div class="seg-preview"
+                     [style.left.%]="preview.leftPct"
+                     [style.width.%]="preview.widthPct"></div>
               }
-            </div>
+            }
           </div>
         </div>
       }
@@ -88,40 +100,6 @@
     </div>
   </div>
 }
-
-<ng-template #segTpl
-             let-segment
-             let-secondary="secondary">
-  <div class="seg"
-       [class.seg-secondary]="secondary"
-       [class.seg-short]="isShortSegment(segment)"
-       [style]="segmentStyle(segment)"
-       [style.background]="segmentBackground(segment, secondary)"
-       [class.dragging]="activeAdjustment$$()?.entryId === segment.entry.id"
-       (pointerdown)="onSegmentPointerDown($event, segment.entry)"
-       (mouseenter)="onSegmentMouseEnter($event, segment)"
-       (mouseleave)="closeTooltip()">
-    @for (line of segment.gridLines; track line.hour) {
-      <span class="seg-grid-line"
-            [class.major]="line.major"
-            [style.left.%]="line.leftPct"></span>
-    }
-    <segment-label [nameInput]="segment.label"
-                   [durationLabelInput]="segment.durationLabel"
-                   [startClockInput]="segment.startClock"
-                   [endClockInput]="segment.endClock"
-                   [isTrueStartInput]="segment.isTrueStart"
-                   [isTrueEndInput]="segment.isTrueEnd" />
-    <button type="button"
-            class="seg-delete"
-            (pointerdown)="$event.stopPropagation()"
-            (click)="deleteEntry(segment.entry)">×</button>
-    <span class="handle handle-l"
-          (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Left)"></span>
-    <span class="handle handle-r"
-          (pointerdown)="onHandlePointerDown($event, segment.entry, HandleSide.Right)"></span>
-  </div>
-</ng-template>
 
 @if (hoveredSegment$$(); as hovered) {
   <div vTopLayer
@@ -134,9 +112,10 @@
 }
 
 @if (pickerState$$(); as picker) {
-  <structured-activity-picker [xInput]="picker.x"
-                              [yInput]="picker.y"
-                              [initialSelectionInput]="pickerInitialSelection$$()"
-                              (confirmOutput)="onPickerConfirm($event)"
-                              (closeOutput)="closePicker()" />
+  <activity-picker [xInput]="picker.x"
+                   [yInput]="picker.y"
+                   [hourInput]="pickerHour$$()"
+                   [initialSelectionInput]="pickerInitialSelection$$()"
+                   (confirmOutput)="onPickerConfirm($event)"
+                   (closeOutput)="closePicker()" />
 }

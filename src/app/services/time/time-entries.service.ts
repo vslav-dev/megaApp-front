@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Service, Signal, signal, WritableSignal } from '@angular/core';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
-import { LocalStorageService } from '@app/services/local-storage.service';
+import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { SyncEngineService, SyncOperationMode, SyncOperationType } from '@app/services/sync-engine.service';
 import { TelemetryService } from '@app/services/telemetry.service';
-import { TimeEntry, TimeEntryCreateInput, TimeEntrySelectionInput, TimeEntryTimeInput } from '@app/shared/time-types';
+import { TimeEntry, TimeEntryCreateInput, TimeEntrySelection, TimeEntryTime } from '@app/shared/time-types';
 import { firstValueFrom } from 'rxjs';
 
 interface DataResponse<T> {
@@ -12,18 +12,13 @@ interface DataResponse<T> {
   data: T;
 }
 
-const ENTRIES_STORAGE_KEY = 'time_entries';
+const ENTRIES_CACHE_KEY = 'time_entries';
 const TAIL_REFRESH_DAYS = 14;
-
-export interface TimeDayLanes {
-  primary: TimeEntry[];
-  secondary: TimeEntry[];
-}
 
 @Service()
 export class TimeEntriesService {
   private readonly http = inject(HttpClient);
-  private readonly localStorageService = inject(LocalStorageService);
+  private readonly indexedDbCache = inject(IndexedDbCacheService);
   private readonly syncEngine = inject(SyncEngineService);
   private readonly authService = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
@@ -33,7 +28,7 @@ export class TimeEntriesService {
 
   // One computed index, recomputed only when entries$$ changes — rendering a
   // day-row looks this up in O(1) instead of filtering the whole array.
-  public readonly entriesByDay$$: Signal<Map<string, TimeDayLanes>> = computed(() => this.buildDayIndex());
+  public readonly entriesByDay$$: Signal<Map<string, TimeEntry[]>> = computed(() => this.buildDayIndex());
 
   // Entry id (temp ids of unconfirmed creates included) → number of its writes sitting in the sync
   // queue. Re-entering the screen refetches entries, and the server can legitimately still return
@@ -55,10 +50,11 @@ export class TimeEntriesService {
 
   //                                                            ~~~ BOOTSTRAP ~~~
 
-  // Called on every entry to the screen: shows the cached entries at once, then refreshes only
-  // the recent tail from the server (or everything, when there is no cache yet).
-  public loadData(): void {
-    const cached = this.localStorageService.getUserScoped<TimeEntry[]>(ENTRIES_STORAGE_KEY);
+  // Called on every entry to the screen: shows the cached entries as soon as they are read, then
+  // refreshes only the recent tail from the server (or everything, when there is no cache yet).
+  // The cache is in IndexedDB: years of entries do not fit the localStorage quota.
+  public async loadData(): Promise<void> {
+    const cached = await this.indexedDbCache.get<TimeEntry[]>(ENTRIES_CACHE_KEY);
     if (!cached) {
       void this.fetchEntries(null);
       return;
@@ -114,16 +110,16 @@ export class TimeEntriesService {
     return `${isoDate}T00:00:00`;
   }
 
-  private buildDayIndex(): Map<string, TimeDayLanes> {
-    const index = new Map<string, TimeDayLanes>();
+  private buildDayIndex(): Map<string, TimeEntry[]> {
+    const index = new Map<string, TimeEntry[]>();
     for (const entry of this.entries$$()) {
       const dayIso = entry.startAt.slice(0, 10);
-      let lanes = index.get(dayIso);
-      if (!lanes) {
-        lanes = { primary: [], secondary: [] };
-        index.set(dayIso, lanes);
+      const dayEntries = index.get(dayIso);
+      if (dayEntries) {
+        dayEntries.push(entry);
+      } else {
+        index.set(dayIso, [entry]);
       }
-      lanes[entry.track].push(entry);
     }
     return index;
   }
@@ -142,7 +138,7 @@ export class TimeEntriesService {
   }
 
   private writeCache(): void {
-    this.localStorageService.setUserScoped(ENTRIES_STORAGE_KEY, this.entries$$());
+    void this.indexedDbCache.set(ENTRIES_CACHE_KEY, this.entries$$());
   }
 
   //                                                            ~~~ MUTATIONS ~~~
@@ -181,14 +177,13 @@ export class TimeEntriesService {
     });
   }
 
-  // Drag/resize/move — touches only track/startAt/endAt. Rollback restores
+  // Drag/resize/move — touches only startAt/endAt. Rollback restores
   // just those fields on this one entry by id, so a queued selection
   // update on the same entry (see updateEntrySelection) is never clobbered.
-  public updateEntryTime(entryId: number, input: TimeEntryTimeInput): void {
+  public updateEntryTime(entryId: number, input: TimeEntryTime): void {
     const previous = this.entries$$().find((entry) => entry.id === entryId);
     if (!previous || !isConfirmedEntry(previous)) return;
-    const previousTime: TimeEntryTimeInput = {
-      track: previous.track,
+    const previousTime: TimeEntryTime = {
       startAt: previous.startAt,
       endAt: previous.endAt,
     };
@@ -196,15 +191,14 @@ export class TimeEntriesService {
     this.patchEntry(entryId, input, previousTime, `/api/time/entries/${entryId}/time`);
   }
 
-  // Picker edit — touches only activityKindId/options. Rollback restores
-  // just those fields, leaving track/startAt/endAt (possibly since
-  // moved by a queued drag) untouched.
-  public updateEntrySelection(entryId: number, input: TimeEntrySelectionInput): void {
+  // Picker edit — touches only the selection. Rollback restores just those
+  // fields, leaving startAt/endAt (possibly since moved by a queued drag) untouched.
+  public updateEntrySelection(entryId: number, input: TimeEntrySelection): void {
     const previous = this.entries$$().find((entry) => entry.id === entryId);
     if (!previous || !isConfirmedEntry(previous)) return;
-    const previousSelection: TimeEntrySelectionInput = {
-      activityKindId: previous.activityKindId,
-      options: previous.options,
+    const previousSelection: TimeEntrySelection = {
+      variantId: previous.variantId,
+      backgroundVariantId: previous.backgroundVariantId,
     };
 
     this.patchEntry(entryId, input, previousSelection, `/api/time/entries/${entryId}/selection`);
@@ -241,7 +235,7 @@ export class TimeEntriesService {
     });
   }
 
-  private patchEntry<T extends TimeEntryTimeInput | TimeEntrySelectionInput>(
+  private patchEntry<T extends TimeEntryTime | TimeEntrySelection>(
     entryId: number,
     input: T,
     previousFields: T,

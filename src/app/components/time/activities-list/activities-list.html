@@ -1,0 +1,119 @@
+<v-card [padding]="4"
+        [borderRadius]="2">
+  <div class="flex items-center justify-between mb-4">
+    <div class="text-lg font-semibold">Activities</div>
+    <v-button surface="flat"
+              [paddingY]="1"
+              (clickOutput)="showCreateActivityForm()">
+      <v-icon v-prefix
+              [name]="Icon.Add"
+              [size]="6"></v-icon>
+      New activity
+    </v-button>
+  </div>
+
+  @for (activity of activities$$(); track activity.id) {
+    <div class="last:border-b-0 py-2 border-b border-[color:var(--v-color-border-subtle)]">
+      <div class="group relative flex items-center">
+        <button type="button"
+                class="flex items-center flex-1 gap-2 min-w-0 text-left cursor-pointer"
+                [class.opacity-50]="activity.isArchived"
+                (click)="toggleExpanded(activity.id)">
+          <span class="flex-shrink-0 inline-block w-2.5 h-2.5 rounded-full"
+                [style.background]="activity.color"></span>
+          <span class="truncate">{{ activity.name }}</span>
+          <span class="text-xs text-[color:var(--v-color-text-muted)]">{{ activeVariantCount(activity.id) }}</span>
+        </button>
+
+        <div class="hover-actions">
+          <v-button surface="flat"
+                    [isLabelHidden]="true"
+                    [padding]="iconButton.padding"
+                    (clickOutput)="showCreateVariantForm(activity.id)">
+            <v-icon v-prefix
+                    [name]="Icon.Add"
+                    [size]="iconButton.size"></v-icon>
+          </v-button>
+
+          <v-button surface="flat"
+                    [isLabelHidden]="true"
+                    [padding]="iconButton.padding"
+                    (clickOutput)="editActivity(activity)">
+            <v-icon v-prefix
+                    [name]="Icon.Edit"
+                    [size]="iconButton.size"></v-icon>
+          </v-button>
+        </div>
+      </div>
+
+      @if (isExpanded(activity.id)) {
+        <div class="flex flex-col gap-1.5 mt-2 pl-4">
+          @for (variant of variantsOf(activity.id); track variant.id) {
+            <div class="group relative flex items-center">
+              <div class="flex items-center flex-1 gap-2 min-w-0"
+                   [class.opacity-50]="variant.isArchived">
+                <span class="text-sm truncate">{{ variant.name }}</span>
+                @if (variant.isBackground) {
+                  <span class="text-xs text-[color:var(--v-color-text-muted)]">background</span>
+                }
+              </div>
+
+              <div class="hover-actions">
+                <v-button surface="flat"
+                          [isLabelHidden]="true"
+                          [padding]="iconButton.padding"
+                          (clickOutput)="editVariant(variant)">
+                  <v-icon v-prefix
+                          [name]="Icon.Edit"
+                          [size]="iconButton.size"></v-icon>
+                </v-button>
+
+                <v-button class="v-danger"
+                          [isLabelHidden]="true"
+                          [padding]="iconButton.padding"
+                          (clickOutput)="deleteVariant(variant.id)">
+                  <v-icon v-prefix
+                          [name]="Icon.Delete"
+                          [size]="iconButton.size"></v-icon>
+                </v-button>
+              </div>
+            </div>
+          } @empty {
+            <div class="text-sm opacity-70">No variants — the activity is picked on its own.</div>
+          }
+        </div>
+      }
+    </div>
+  } @empty {
+    <div class="opacity-70 py-4 text-sm text-center">
+      No activities yet.
+    </div>
+  }
+</v-card>
+
+<form-modal [isModalOpen]="showActivityForm$$()"
+            (closeOutput)="closeActivityForm()">
+  <activity-form [activityInput]="editingActivity$$()"
+                 (savedOutput)="closeActivityForm()"
+                 (cancelledOutput)="closeActivityForm()">
+  </activity-form>
+</form-modal>
+
+<form-modal [isModalOpen]="showVariantForm$$()"
+            (closeOutput)="closeVariantForm()">
+  @if (variantFormActivityId$$(); as activityId) {
+    <variant-form [variantInput]="editingVariant$$()"
+                  [activityIdInput]="activityId"
+                  (savedOutput)="closeVariantForm()"
+                  (cancelledOutput)="closeVariantForm()">
+    </variant-form>
+  }
+</form-modal>
+
+<default-modal [isModalOpen]="isDeleteVariantConfirmOpen$$()"
+               [modalTitle]="'Delete variant?'"
+               [confirmButtonLabel]="'Yes'"
+               [cancelButtonLabel]="'No'"
+               (confirmOutput)="onDeleteVariantConfirmed()"
+               (cancelOutput)="closeDeleteVariantConfirm()"
+               (closeOutput)="closeDeleteVariantConfirm()" />

@@ -1,12 +1,12 @@
-<span class="seg-left">
+@if (nameLines$$(); as lines) {
+  <span class="seg-lines">
+    @for (line of lines; track $index) {
+      <span class="seg-line">{{ line }}</span>
+    }
+  </span>
+} @else {
   <span class="seg-name">{{ nameText$$() }}</span>
-  @if (disclosureLevel$$() >= 1) {
-    <span class="seg-duration">{{ durationChunkText$$() }}</span>
+  @if (isDurationShown$$()) {
+    <span class="seg-duration">{{ durationText$$() }}</span>
   }
-  @if (disclosureLevel$$() >= 3) {
-    <span class="seg-start">{{ startChunkText$$() }}</span>
-  }
-</span>
-@if (disclosureLevel$$() >= 2) {
-  <span class="seg-end">{{ endText$$() }}</span>
 }

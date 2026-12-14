@@ -1,0 +1,78 @@
+<div vTopLayer
+     class="picker-overlay"
+     (click)="close()">
+  <div class="picker-panel"
+       [class.visible]="isPositioned$$()"
+       [class.opens-left]="opensLeft$$()"
+       [style.left.px]="fixedLeft$$()"
+       [style.right.px]="fixedRight$$()"
+       [style.top.px]="fixedTop$$()"
+       [style.height.px]="panelHeightPx$$()"
+       (click)="$event.stopPropagation()">
+    <div #activitiesColumnElem
+         class="picker-column">
+      @for (activity of activities$$(); track activity.id) {
+        <button type="button"
+                class="picker-item"
+                [class.open]="isActivityOpen(activity.id)"
+                [class.current]="isInitialActivity(activity.id)"
+                (pointerenter)="onActivityPointerEnter($event, activity)"
+                (click)="onActivityClick(activity)">
+          <span class="picker-dot"
+                [style.background]="activity.color"></span>
+          <span class="picker-name">{{ activity.name }}</span>
+        </button>
+      } @empty {
+        <div class="picker-empty">No activities yet — add one on the left.</div>
+      }
+    </div>
+
+    @if (openActivityId$$() !== null) {
+      <div class="picker-column">
+        @for (variant of variants$$(); track variant.id) {
+          <button type="button"
+                  class="picker-item"
+                  [class.open]="isVariantTargeted(variant)"
+                  [class.current]="isInitialVariant(variant.id)"
+                  (pointerenter)="onVariantPointerEnter($event, variant)"
+                  (click)="onVariantClick(variant)">
+            <span class="picker-name">{{ variant.name }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (isBackgroundColumnOpen$$()) {
+      <div class="picker-column picker-backgrounds">
+        <div class="picker-column-title">In the background</div>
+        @for (background of backgrounds$$(); track background.id) {
+          <button type="button"
+                  class="picker-item"
+                  [class.current]="isInitialBackground(background.id)"
+                  (click)="onBackgroundClick(background)">
+            <span class="picker-name">+ {{ background.name }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (isMeasuring$$()) {
+      <div class="picker-sizer"
+           aria-hidden="true">
+        <div #variantsSizerElem
+             class="picker-column">
+          @for (variant of allActiveVariants$$(); track variant.id) {
+            <span class="picker-item"><span class="picker-name">{{ variant.name }}</span></span>
+          }
+        </div>
+        <div #backgroundsSizerElem
+             class="picker-column">
+          <div class="picker-column-title">In the background</div>
+          @for (background of allBackgrounds$$(); track background.id) {
+            <span class="picker-item"><span class="picker-name">+ {{ background.name }}</span></span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>
