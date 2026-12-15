@@ -2,6 +2,7 @@ import {
   DateFormat,
   dateLocaleOf,
   formatHour,
+  formatHourNumber,
   formatNumericDate,
   formatTime,
   isDayBeforeMonth,
@@ -47,6 +48,18 @@ describe('formatHour', () => {
   ])('%i is %s in 24h and %s in 12h', (hour, h24, h12) => {
     expect(formatHour(hour, TimeFormat.H24)).toBe(h24);
     expect(formatHour(hour, TimeFormat.H12)).toBe(h12);
+  });
+});
+
+describe('formatHourNumber', () => {
+  it.each([
+    [0, '0', '12'],
+    [1, '1', '1'],
+    [13, '13', '1'],
+    [24, '24', '12'],
+  ])('%i is %s in 24h and %s in 12h', (hour, h24, h12) => {
+    expect(formatHourNumber(hour, TimeFormat.H24)).toBe(h24);
+    expect(formatHourNumber(hour, TimeFormat.H12)).toBe(h12);
   });
 });
 

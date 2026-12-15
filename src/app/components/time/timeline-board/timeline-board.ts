@@ -20,6 +20,7 @@ import { TimeCatalogueService } from '@app/services/time/time-catalogue.service'
 import { TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
 import { isConfirmedEntry, TimeEntriesService } from '@app/services/time/time-entries.service';
 import { TimeEntry, TimeEntryCreateInput, TimeEntrySelection } from '@app/shared/time-types';
+import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
 import { ActivityPicker, PickerAnchor } from '@app/components/time/activity-picker/activity-picker';
 import {
   Adjustment,
@@ -31,7 +32,7 @@ import {
   toAbsoluteMinutes,
 } from './timeline-segments';
 import { PreviewSlot, TimelineRow } from './timeline-row/timeline-row';
-import { localToday } from './local-today';
+import { localNow } from './local-now';
 import { rowWindow, sameRowRange } from './row-window';
 import {
   cursorAt,
@@ -54,8 +55,10 @@ const INITIAL_VISIBLE_DAYS = 45;
 const SCROLL_IDLE_MS = 150;
 // Must match the width of the handle pseudo-elements in timeline-row.scss.
 const HANDLE_WIDTH_PX = 8;
-const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
-const GRID_LINE_HOURS = Array.from({ length: 23 }, (_, i) => i + 1);
+// Every hour gets a mark on the ruler; every third one is major: a big label with AM/PM and a darker line.
+const RULER_HOURS = Array.from({ length: 25 }, (_, i) => i);
+const GRID_LINE_HOURS = RULER_HOURS.slice(1, -1);
+const isMajorHour = (hour: number): boolean => hour % 3 === 0;
 
 const PickerMode = {
   Create: 'create',
@@ -149,7 +152,11 @@ export class TimelineBoard {
   private readonly i18nService = inject(I18nService);
 
   protected readonly hourTicks$$ = computed(() =>
-    HOUR_TICKS.map((hour) => ({ hour, label: this.i18nService.formatHour(hour) })),
+    RULER_HOURS.map((hour) => {
+      const isMajor = isMajorHour(hour);
+      const label = isMajor ? this.i18nService.formatHour(hour) : this.i18nService.formatHourNumber(hour);
+      return { hour, label, isMajor };
+    }),
   );
   private readonly destroyRef = inject(DestroyRef);
   private readonly timeEntriesService = inject(TimeEntriesService);
@@ -157,8 +164,17 @@ export class TimelineBoard {
   protected readonly timeDisplayPrefsService = inject(TimeDisplayPrefsService);
 
   protected readonly isLoaded$$ = computed(() => this.timeEntriesService.isLoaded$$());
-  // Switches at local midnight: the new day's row lights up and tomorrow's row appears.
-  protected readonly todayIso$$ = localToday();
+  private readonly now$$ = localNow();
+  // The red "now" line across the board and its time in the ruler, moving every minute.
+  protected readonly nowMark$$ = computed(() => {
+    const now = this.now$$();
+    const minute = now.getHours() * 60 + now.getMinutes();
+    return { leftPct: (minute / MINUTES_PER_DAY) * 100, label: this.i18nService.formatTime(now) };
+  });
+  // Switches at local midnight (not at the 4 AM day boundary the rest of the app uses: the board's
+  // rows are calendar days): the new day's row lights up and tomorrow's row appears. A string, so
+  // the minute ticks between don't reach the rows.
+  protected readonly todayIso$$ = computed(() => dateToIsoNoTimeNoTZ(this.now$$()));
   // Renders one day beyond today so a late-evening entry (e.g. started 23:00) can be
   // dragged/resized past midnight into a visible "tomorrow" lane.
   private readonly lastVisibleDayNumber$$ = computed(() => dayIsoToDayNumber(this.todayIso$$()) + 1);
@@ -435,7 +451,7 @@ export class TimelineBoard {
   }
 
   protected isMajorGridHour(hour: number): boolean {
-    return hour % 3 === 0;
+    return isMajorHour(hour);
   }
 
   //                                                            ~~~ PER-ROW STATE ~~~

@@ -32,8 +32,10 @@
   // The day label's columns, gaps and side padding (timeline-row.scss) add up to it.
   --date-col-w: 95px;
   --scrollbar-w: 8px;
-  // The hour ruler's height: the digits sit just above the first row.
-  --header-h: 22px;
+  // The hour ruler's height: the digits sit just above the first row, the "now" badge above them,
+  // covering only their top.
+  --header-h: 30px;
+  --now-color: #ff1f1f;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -74,22 +76,55 @@
   position: relative;
   min-width: 0;
   border-bottom: 1px solid var(--v-color-border-subtle);
+  container-type: inline-size;
 }
 
+// Major and minor labels share the bottom line, so their digits stand on one baseline.
 .time-tick {
   position: absolute;
-  top: 2px;
+  bottom: 2px;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: 9.5px;
+  line-height: 1;
   color: var(--v-color-text-muted);
 }
 
-.time-tick:first-child {
+.time-tick.major {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v-color-text);
+}
+
+// A narrow lane has no room for a label every hour: only the major ones stay.
+@container (max-width: 600px) {
+  .time-tick:not(.major) {
+    display: none;
+  }
+}
+
+.time-tick:first-of-type {
   transform: none;
 }
 
-.time-tick:last-child {
+.time-tick:last-of-type {
   transform: translateX(-100%);
+}
+
+// Over the hour labels it passes: the current time is what matters there.
+.now-label {
+  position: absolute;
+  top: 2px;
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: white;
+  background: var(--now-color);
 }
 
 .timeline-scroll {
@@ -127,6 +162,15 @@
   left: calc(var(--date-col-w) + var(--unit-3));
   pointer-events: none;
   z-index: 1;
+}
+
+.now-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background-image: repeating-linear-gradient(to bottom, var(--now-color) 0 6px, transparent 6px 10px);
 }
 
 .timeline-grid-line {

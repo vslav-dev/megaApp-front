@@ -14,8 +14,12 @@
       <div class="time-ruler">
         @for (tick of hourTicks$$(); track tick.hour) {
           <span class="time-tick"
+                [class.major]="tick.isMajor"
                 [style.left.%]="hourLeftPct(tick.hour)">{{ tick.label }}</span>
         }
+        @let now = nowMark$$();
+        <time class="now-label"
+              [style.left.%]="now.leftPct">{{ now.label }}</time>
       </div>
     </div>
 
@@ -25,6 +29,9 @@
               [class.major]="isMajorGridHour(hour)"
               [style.left.%]="hourLeftPct(hour)"></span>
       }
+      <!-- On the canvas under the entries, like the hour lines: past days' entries don't change. -->
+      <span class="now-line"
+            [style.left.%]="nowMark$$().leftPct"></span>
     </div>
 
     <!-- Pointer events of the rows are handled natively on this container, see pointerEventsEffect$$. -->

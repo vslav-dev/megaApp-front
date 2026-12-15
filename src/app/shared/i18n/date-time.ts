@@ -58,6 +58,11 @@ export function formatHour(hour: number, format: TimeFormat): string {
   return `${hour % 12 || 12} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
 }
 
+// The same hour as a bare number, for the minor marks between labelled hours: 13, or 1.
+export function formatHourNumber(hour: number, format: TimeFormat): string {
+  return String(format === TimeFormat.H24 ? hour : hour % 12 || 12);
+}
+
 // The Intl locale for dates written with words ("15 January", "Thu, Dec 11"): month and weekday
 // names come from the language, the order of day and month from the date format.
 const DATE_LOCALES: Readonly<Record<Language, Readonly<Record<DateFormat, string>>>> = {

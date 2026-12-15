@@ -6,6 +6,7 @@ import {
   dateLocaleOf,
   DateTimeFormats,
   formatHour,
+  formatHourNumber,
   formatNumericDate,
   formatTime,
   isDayBeforeMonth,
@@ -86,6 +87,11 @@ export class I18nService {
   // A whole hour on an hour scale: 0…24, or 12 AM … 12 AM, by the time format.
   public formatHour(hour: number): string {
     return formatHour(hour, this.timeFormat$$());
+  }
+
+  // A whole hour as a bare number, without AM/PM: for minor marks on an hour scale.
+  public formatHourNumber(hour: number): string {
+    return formatHourNumber(hour, this.timeFormat$$());
   }
 
   // The form of a word for the count, by the current language's plural rules.
