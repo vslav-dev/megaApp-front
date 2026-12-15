@@ -251,6 +251,26 @@ export const LIVE_BOOKS_FETCHER_BOT_METRICS_DEFINITION: MetricsServiceDefinition
             ru: 'Сколько раз публикация часового архива закончилась ошибкой. Такая ошибка сейчас фатальна для всего процесса — весь Run() завершается — так что счётчик подсказывает причину падения ещё до того, как придётся лезть в логи сервера.',
           },
         }),
+        metric('offload_files_shipped', {
+          label: { en: 'Archive Files Moved to Disk', ru: 'Файлов архива перенесено на Диск' },
+          color: MetricColor.Green600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many daily archive files went to Yandex.Disk this minute and were checked by size and hashes there: the day manifest (copied, it stays on the server) and the per-minute and hourly parquet files (deleted from the server after the check). Normally three right after the day is assembled, around 00:00–00:35 UTC.',
+            ru: 'Сколько файлов дневного архива за эту минуту ушло на Яндекс.Диск и прошло там сверку по размеру и хешам: манифест дня (копируется, остаётся на сервере) и поминутный и часовой parquet (после сверки удаляются с сервера). Обычно три сразу после сборки дня, около 00:00–00:35 UTC.',
+          },
+        }),
+        metric('offload_files_failed', {
+          label: { en: 'Archive Move Errors', ru: 'Ошибки переноса архива' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many attempts to move a daily archive file to Yandex.Disk failed this minute. The parquet files of a day wait until its manifest is on the Disk. The file stays on the server and is tried again on the next check (every 10 minutes), so a single error loses nothing. Errors that keep repeating mean Yandex.Disk is unreachable or the access token stopped working. Stopping the service during an upload is not counted.',
+            ru: 'Сколько попыток перенести файл дневного архива на Яндекс.Диск за эту минуту закончилось ошибкой. Parquet дня ждут, пока на Диске не окажется его манифест. Файл остаётся на сервере, и следующая проверка (раз в 10 минут) попробует снова, так что одиночная ошибка ничего не теряет. Если ошибки повторяются раз за разом — Яндекс.Диск недоступен или перестал работать токен доступа. Остановка сервиса посреди загрузки сюда не считается.',
+          },
+        }),
       ],
     },
     {

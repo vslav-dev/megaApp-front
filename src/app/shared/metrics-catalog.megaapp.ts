@@ -121,6 +121,32 @@ export const MEGAAPP_METRICS_DEFINITION: MetricsServiceDefinition = {
       ],
     },
     {
+      id: 'offload',
+      label: { en: 'Archive Offload', ru: 'Перенос архивов' },
+      metrics: [
+        metric('offload_files_shipped', {
+          label: { en: 'Archives Moved to Disk', ru: 'Архивов перенесено на Диск' },
+          color: MetricColor.Green600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many finished telemetry archives (rotated zips of the ingest sources: telemetry, hh-auto-otclicker, kaleidra) were moved to Yandex.Disk this minute: uploaded, checked by size and hashes, then deleted from the server. Database backups go to the Disk separately and are not counted here.',
+            ru: 'Сколько готовых архивов телеметрии (сжатые после ротации zip источников приёма: telemetry, hh-auto-otclicker, kaleidra) за эту минуту перенесено на Яндекс.Диск: загружено, сверено по размеру и хешам и после этого удалено с сервера. Бэкапы базы уходят на Диск отдельно и здесь не считаются.',
+          },
+        }),
+        metric('offload_files_failed', {
+          label: { en: 'Archive Move Errors', ru: 'Ошибки переноса архивов' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many attempts to move a telemetry archive to Yandex.Disk failed this minute. The file stays on the server and is tried again on the next check (every 10 minutes), so a single error loses nothing. Errors that keep repeating mean Yandex.Disk is unreachable or the access token stopped working. Stopping the service during an upload is not counted.',
+            ru: 'Сколько попыток перенести архив телеметрии на Яндекс.Диск за эту минуту закончилось ошибкой. Файл остаётся на сервере, и следующая проверка (раз в 10 минут) попробует снова, так что одиночная ошибка ничего не теряет. Если ошибки повторяются раз за разом — Яндекс.Диск недоступен или перестал работать токен доступа. Остановка сервиса посреди загрузки сюда не считается.',
+          },
+        }),
+      ],
+    },
+    {
       id: 'process',
       label: { en: 'MegaApp Process', ru: 'Процесс MegaApp' },
       metrics: [

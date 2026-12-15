@@ -2218,6 +2218,32 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       ],
     },
     {
+      id: 'log-offload',
+      label: { en: 'Log Archive Offload', ru: 'Перенос архивов логов' },
+      metrics: [
+        metric('offload_files_shipped', {
+          label: { en: 'Log Archives Moved to Disk', ru: 'Архивов логов перенесено на Диск' },
+          color: MetricColor.Green600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many finished log archives (the zip of a log file closed at ~1 GB) were moved to Yandex.Disk this minute: uploaded, checked by size and hashes, then deleted from the server. Usually about one a day, plus the backlog after a long pause.',
+            ru: 'Сколько готовых архивов логов (zip лог-файла, закрытого при ~1 ГБ) за эту минуту перенесено на Яндекс.Диск: загружено, сверено по размеру и хешам и после этого удалено с сервера. Обычно около одного в сутки, плюс накопившееся после долгого перерыва.',
+          },
+        }),
+        metric('offload_files_failed', {
+          label: { en: 'Log Archive Move Errors', ru: 'Ошибки переноса архивов логов' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'How many attempts to move a log archive to Yandex.Disk failed this minute. The file stays on the server and is tried again on the next check (every 10 minutes), so a single error loses nothing. Errors that keep repeating mean Yandex.Disk is unreachable or the access token stopped working. Stopping the service during an upload is not counted.',
+            ru: 'Сколько попыток перенести архив логов на Яндекс.Диск за эту минуту закончилось ошибкой. Файл остаётся на сервере, и следующая проверка (раз в 10 минут) попробует снова, так что одиночная ошибка ничего не теряет. Если ошибки повторяются раз за разом — Яндекс.Диск недоступен или перестал работать токен доступа. Остановка сервиса посреди загрузки сюда не считается.',
+          },
+        }),
+      ],
+    },
+    {
       id: 'process',
       label: { en: 'Bot Process', ru: 'Процесс бота' },
       metrics: [
