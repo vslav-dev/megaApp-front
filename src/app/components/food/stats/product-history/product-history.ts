@@ -11,6 +11,7 @@ import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VChip } from '@ui-kit/components/v-chip/v-chip';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
+import { ProductHistoryPresets } from './product-history-presets';
 
 interface ProductHistoryRow {
   dateIso: string;
@@ -29,7 +30,7 @@ interface ProductHistoryRow {
   selector: 'food-stats-product-history',
   templateUrl: './product-history.html',
   styleUrl: './product-history.scss',
-  imports: [VCard, VButton, VIcon, VChip, StatsHelpIcon],
+  imports: [VCard, VButton, VIcon, VChip, StatsHelpIcon, ProductHistoryPresets],
 })
 export class ProductHistory {
   protected readonly Icon = IconName;

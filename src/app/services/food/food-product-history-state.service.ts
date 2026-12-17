@@ -11,7 +11,7 @@ import { Subscription } from 'rxjs';
 // Mirrors the backend cap on catalogueIds per product-history request (megaapp-back, plan 31).
 export const MAX_TRACKED_PRODUCTS = 20;
 
-const isSameIdList = (a: readonly number[], b: readonly number[]): boolean =>
+export const isSameIdList = (a: readonly number[], b: readonly number[]): boolean =>
   a.length === b.length && a.every((id, index) => id === b[index]);
 
 // Root-scoped: the stats pipeline (FoodStatsService) reads the tracked products' calories per day to
@@ -50,29 +50,34 @@ export class FoodProductHistoryStateService implements OnDestroy {
     equal: isSameIdList,
   });
 
-  public readonly entries$$: WritableSignal<ProductHistoryEntry[]> = signal([]);
+  private readonly loadedEntries$$ = signal<ProductHistoryEntry[]>([]);
   public readonly isLoading$$ = signal(false);
   public readonly error$$: WritableSignal<string | null> = signal(null);
 
   public readonly isLimitReached$$ = computed(() => this.trackedProducts$$().length >= MAX_TRACKED_PRODUCTS);
   public readonly hasSelection$$ = computed(() => this.trackedProducts$$().length > 0);
+  public readonly hasUnavailableProducts$$ = computed(
+    () => this.selectedIdsState$$().length > this.trackedProducts$$().length,
+  );
 
   public readonly productById$$ = computed(
     () => new Map(this.trackedProducts$$().map((product) => [product.id, product] as const)),
   );
 
-  // Calories per day eaten from all tracked products together. Entries of a product removed a moment
-  // ago still sit in entries$$ until the next response lands — filtering by the tracked set makes
-  // the removal show at once.
-  //
+  public readonly entries$$ = computed(() => {
+    const products = this.productById$$();
+    return this.loadedEntries$$().filter((entry) => products.has(entry.foodCatalogueId));
+  });
+
+  private readonly activePresetIdState$$ = signal<string | null>(null);
+  public readonly activePresetId$$ = this.activePresetIdState$$.asReadonly();
+
   // Compared by content: it is rebuilt on every catalogue change and every response, almost always
   // to the same numbers, and a new Map identity would rebuild the whole stats model and the charts.
   public readonly selectedKcalByDate$$ = computed(
     () => {
-      const productById = this.productById$$();
       const kcalByDate = new Map<string, number>();
       for (const entry of this.entries$$()) {
-        if (!productById.has(entry.foodCatalogueId)) continue;
         kcalByDate.set(entry.dateISO, (kcalByDate.get(entry.dateISO) ?? 0) + entry.kcal);
       }
       return kcalByDate;
@@ -117,19 +122,22 @@ export class FoodProductHistoryStateService implements OnDestroy {
   }
 
   public removeProduct(catalogueId: number): void {
-    this.selectedIdsState$$.set(this.requestedIds$$().filter((id) => id !== catalogueId));
+    const remaining = this.requestedIds$$().filter((id) => id !== catalogueId);
+    if (remaining.length === 0) this.activePresetIdState$$.set(null);
+    this.selectedIdsState$$.set(remaining);
   }
 
   // Replaces the whole selection, e.g. with the one from a bookmarked URL. Expects distinct positive ids,
   // at most MAX_TRACKED_PRODUCTS of them (parseProductsParam guarantees that).
-  public selectProducts(catalogueIds: number[]): void {
-    this.selectedIdsState$$.set(catalogueIds);
+  public selectProducts(catalogueIds: readonly number[], presetId: string | null = null): void {
+    this.activePresetIdState$$.set(presetId);
+    this.selectedIdsState$$.set([...catalogueIds]);
   }
 
   private reset(): void {
     this.activeRequestSub?.unsubscribe();
-    this.selectedIdsState$$.set([]);
-    this.entries$$.set([]);
+    this.selectProducts([]);
+    this.loadedEntries$$.set([]);
     this.isLoading$$.set(false);
     this.error$$.set(null);
   }
@@ -153,7 +161,7 @@ export class FoodProductHistoryStateService implements OnDestroy {
     if (!isBackground) this.error$$.set(null);
 
     if (catalogueIds.length === 0) {
-      this.entries$$.set([]);
+      this.loadedEntries$$.set([]);
       this.isLoading$$.set(false);
       return;
     }
@@ -161,13 +169,13 @@ export class FoodProductHistoryStateService implements OnDestroy {
     if (!isBackground) this.isLoading$$.set(true);
     this.activeRequestSub = this.foodProductHistoryService.getProductHistory(catalogueIds).subscribe({
       next: (entries) => {
-        this.entries$$.set(entries);
+        this.loadedEntries$$.set(entries);
         this.isLoading$$.set(false);
       },
       error: () => {
         this.isLoading$$.set(false);
         if (isBackground) return;
-        this.entries$$.set([]);
+        this.loadedEntries$$.set([]);
         this.error$$.set(this.t$$().food.notify.historyLoadFailed);
       },
     });

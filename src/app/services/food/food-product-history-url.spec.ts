@@ -48,6 +48,7 @@ describe('parseProductsParam', () => {
     [' 3 , 1 ', [3, 1]],
     ['3,3,1,3', [3, 1]],
     ['0,-1,1.5,abc,,7', [7]],
+    ['9007199254740992,13', [13]],
   ])('reads %j as %j', (param, ids) => {
     expect(parseProductsParam(param)).toEqual(ids);
   });
@@ -60,6 +61,23 @@ describe('parseProductsParam', () => {
 });
 
 describe('syncProductHistoryWithUrl', () => {
+  it('preserves the order and address of an existing product-history link', async () => {
+    const ids = [390, 27, 435, 13, 391, 430, 26, 519, 241, 511, 432, 515, 442, 485];
+    const url = '/food?products=390,27,435,13,391,430,26,519,241,511,432,515,442,485';
+    const { router, selectedIds$$, settle } = await setup(url);
+
+    expect(selectedIds$$()).toEqual(ids);
+    expect(router.url).toBe(url);
+
+    selectedIds$$.set([]);
+    await settle();
+    expect(router.url).toBe('/food');
+
+    selectedIds$$.set(ids);
+    await settle();
+    expect(router.url).toBe(url);
+  });
+
   it('selects the products of a bookmarked URL', async () => {
     const { router, selectProducts } = await setup('/food?products=3,1');
 

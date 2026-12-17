@@ -22,7 +22,7 @@ export function parseProductsParam(param: string): number[] {
     if (!ID_TOKEN.test(trimmed)) continue;
 
     const id = Number(trimmed);
-    if (id === 0 || ids.includes(id)) continue;
+    if (!Number.isSafeInteger(id) || id === 0 || ids.includes(id)) continue;
 
     ids.push(id);
     if (ids.length === MAX_TRACKED_PRODUCTS) break;

@@ -154,6 +154,7 @@ describe('FoodProductHistoryStateService', () => {
       state.removeProduct(1);
 
       expect(Object.fromEntries(state.selectedKcalByDate$$())).toEqual({ '2026-01-02': 150 });
+      expect(state.entries$$().map((entry) => entry.foodCatalogueId)).toEqual([2]);
     });
   });
 
@@ -237,6 +238,20 @@ describe('FoodProductHistoryStateService', () => {
   });
 
   describe('selection from the URL', () => {
+    it('keeps the loaded preset attached to edits and clears it when selection is replaced', () => {
+      const { state } = setup();
+
+      state.selectProducts([1, 2], 'preset');
+      state.removeProduct(1);
+      expect(state.activePresetId$$()).toBe('preset');
+      state.selectProducts([2]);
+      expect(state.activePresetId$$()).toBeNull();
+
+      state.selectProducts([2], 'preset');
+      state.removeProduct(2);
+      expect(state.activePresetId$$()).toBeNull();
+    });
+
     it('replaces the whole selection and requests it once', () => {
       const { state, getProductHistory } = setup();
       state.addProduct(entry(1, 'Шаурма'));

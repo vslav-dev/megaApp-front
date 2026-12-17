@@ -13,12 +13,19 @@ export interface SavedDateRange {
   end: string;
 }
 
+export interface ProductHistoryPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly products: readonly number[];
+}
+
 interface FoodSettings {
   height: number | null;
   statsDateRange: SavedDateRange | null;
   statsTopProductsMetric: TopProductsMetric;
   statsAccordionOpenBlocks: FoodStatsBlock[];
   statsWeightBmiBands: boolean;
+  productHistoryPresets: readonly ProductHistoryPreset[];
 }
 
 const DEFAULT_FOOD_SETTINGS: FoodSettings = {
@@ -27,6 +34,7 @@ const DEFAULT_FOOD_SETTINGS: FoodSettings = {
   statsTopProductsMetric: TopProductsMetric.Kcal,
   statsAccordionOpenBlocks: getFoodStatsBlockOrder(),
   statsWeightBmiBands: true,
+  productHistoryPresets: [],
 };
 
 // Sole owner of the `food` namespace store — every food-domain server setting (diary height,
@@ -48,6 +56,9 @@ export class FoodSettingsService {
   );
   public readonly statsWeightBmiBands$$: Signal<boolean> = computed(
     () => this.settingsStore.value$$().statsWeightBmiBands,
+  );
+  public readonly productHistoryPresets$$: Signal<readonly ProductHistoryPreset[]> = computed(
+    () => this.settingsStore.value$$().productHistoryPresets,
   );
 
   public ready(): Promise<void> {
@@ -72,6 +83,10 @@ export class FoodSettingsService {
 
   public setStatsWeightBmiBands(isEnabled: boolean): void {
     this.settingsStore.set('statsWeightBmiBands', isEnabled);
+  }
+
+  public setProductHistoryPresets(presets: readonly ProductHistoryPreset[]): void {
+    this.settingsStore.set('productHistoryPresets', presets);
   }
 
   public reset(): void {

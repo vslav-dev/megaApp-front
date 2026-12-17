@@ -7,13 +7,16 @@
       <food-stats-help-icon>
         <div class="flex flex-col gap-2">
           <div>{{ t$$().food.productHistory.help }}</div>
+          <div>{{ t$$().food.productHistory.presetsHelp }}</div>
         </div>
       </food-stats-help-icon>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 text-sm">
+    <food-product-history-presets />
+
+    <div class="flex flex-wrap items-center gap-2">
       @for (product of trackedProducts$$(); track product.id) {
-        <v-chip (removeOutput)="state.removeProduct(product.id)">
+        <v-chip class="text-sm" (removeOutput)="state.removeProduct(product.id)">
           {{ product.name }}
           @if (product.archived) {
             <span class="ml-1 text-xs text-[color:var(--v-color-text-muted)]">{{ t$$().common.archived }}</span>
@@ -21,19 +24,25 @@
         </v-chip>
       }
       @if (isLimitReached$$()) {
-        <span class="ml-auto text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.maxProducts(maxTrackedProducts) }}</span>
+        <span class="ml-auto text-sm text-[color:var(--v-color-text-muted)]">{{ t$$().food.productHistory.maxProducts(maxTrackedProducts) }}</span>
       }
-      <v-button surface="flat"
-                [class.ml-auto]="!isLimitReached$$()"
-                [isDisabled]="isLimitReached$$()"
-                [paddingX]="2"
-                paddingY="2px"
-                (clickOutput)="openPicker()">
-        <v-icon v-prefix
-                [name]="Icon.Add"
-                [size]="6" />
-        {{ trackedProducts$$().length === 0 ? t$$().food.productHistory.pick : t$$().common.add }}
-      </v-button>
+      <div class="flex shrink-0 flex-nowrap items-center gap-2"
+           [class.ml-auto]="!isLimitReached$$()">
+        @if (state.selectedIds$$().length) {
+          <v-button surface="flat"
+                    (clickOutput)="state.selectProducts([])">
+            {{ t$$().food.productHistory.resetSelection }}
+          </v-button>
+        }
+        <v-button surface="flat"
+                  [isDisabled]="isLimitReached$$()"
+                  (clickOutput)="openPicker()">
+          <v-icon v-prefix
+                  [name]="Icon.Add"
+                  [size]="4" />
+          {{ state.selectedIds$$().length ? t$$().common.add : t$$().food.productHistory.pick }}
+        </v-button>
+      </div>
     </div>
 
     @if (error$$()) {

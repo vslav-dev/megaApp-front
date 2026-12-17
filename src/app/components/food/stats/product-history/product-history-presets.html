@@ -1,0 +1,118 @@
+@let labels = t$$().food.productHistory;
+@if (state.selectedIds$$().length === 0) {
+  @if (isReady$$()) {
+    <v-expand #savedSets
+              [borderRadius]="2"
+              [isChevronVisible]="true"
+              (openedOutput)="onSavedSetsOpened($event)">
+      <button v-header
+              type="button"
+              class="w-full px-3 py-[calc(var(--unit-2)-1px)] text-left text-base font-medium focus-visible:outline-offset-[-2px]"
+              [attr.aria-expanded]="savedSets.isPanelExpanded()">
+        {{ labels.openPresets }}
+      </button>
+
+      <ul v-body
+          class="flex flex-wrap items-start gap-2 p-3"
+          [attr.inert]="savedSets.isPanelExpanded() ? null : ''">
+        @for (preset of presets$$(); track preset.id) {
+          <li class="min-w-0 max-w-full">
+            <v-button-group>
+              <v-button surface="flat"
+                        [paddingY]="1"
+                        (clickOutput)="load(preset)">
+                <span class="min-w-0 truncate" [title]="preset.name">{{ preset.name }}</span>
+              </v-button>
+              <v-button class="v-danger shrink-0"
+                        surface="flat"
+                        [paddingY]="1"
+                        [isLabelHidden]="true"
+                        [ariaLabelInput]="labels.deleteNamedPreset(preset.name)"
+                        (clickOutput)="deleteCandidateId$$.set(preset.id)">
+                <v-icon v-prefix [name]="Icon.Delete" [size]="6" />
+              </v-button>
+            </v-button-group>
+          </li>
+        } @empty {
+          <li class="px-2 py-1.5 text-[color:var(--v-color-text-muted)]">{{ labels.noPresets }}</li>
+        }
+      </ul>
+    </v-expand>
+  }
+} @else {
+  @if (state.hasSelection$$()) {
+    <div class="flex flex-wrap items-center gap-2">
+      @if (activePreset$$(); as preset) {
+        <v-button class="max-w-full"
+                  surface="flat"
+                  [isDisabled]="!isReady$$() || !hasChanges$$()"
+                  (clickOutput)="save()">
+          <span class="whitespace-normal [overflow-wrap:anywhere]">{{ labels.saveNamedPreset(preset.name) }}</span>
+        </v-button>
+      }
+      <v-button surface="flat"
+                [isDisabled]="!isReady$$()"
+                (clickOutput)="openSaveAs()">{{ labels.savePresetAs }}</v-button>
+    </div>
+  }
+  @if (state.hasUnavailableProducts$$()) {
+    <div class="text-sm text-[color:var(--v-color-text-muted)]">{{ labels.unavailableProducts }}</div>
+  }
+}
+
+<v-modal [isOpen]="isSaveAsOpen$$()"
+         width="min(100vw, 400px)"
+         [borderRadius]="3"
+         [padding]="4"
+         (closeOutput)="isSaveAsOpen$$.set(false)">
+  <form class="flex flex-col gap-3" (submit)="saveAs($event)">
+    <label class="flex flex-col gap-2">
+      <span class="font-semibold">{{ labels.presetName }}</span>
+      <input #name
+             autofocus
+             class="w-full rounded-md border border-[color:var(--v-color-border-subtle)] bg-transparent p-2"
+             type="text"
+             maxlength="80"
+             required
+             [value]="name$$()"
+             (input)="name$$.set(name.value)" />
+    </label>
+    @if (isDuplicateName$$()) {
+      <div class="text-sm text-[color:var(--v-color-danger)]" role="status">{{ labels.duplicatePresetName }}</div>
+    }
+    <div class="flex flex-wrap justify-end gap-2">
+      <v-button surface="flat"
+                (clickOutput)="isSaveAsOpen$$.set(false)">{{ t$$().common.cancel }}</v-button>
+      <v-button type="submit"
+                [isDisabled]="!trimmedName$$() || isDuplicateName$$() || !state.hasSelection$$()">
+        {{ t$$().common.save }}
+      </v-button>
+    </div>
+  </form>
+</v-modal>
+
+<v-modal [isOpen]="deleteCandidateId$$() !== null"
+         width="min(100vw, 300px)"
+         [borderRadius]="3"
+         [padding]="4"
+         (closeOutput)="deleteCandidateId$$.set(null)">
+  <div class="flex flex-col gap-4">
+    <div class="text-xl font-medium text-center">
+      {{ labels.deletePresetConfirm }}
+    </div>
+
+    <div class="flex gap-4">
+      <v-button surface="flat"
+                width="100%"
+                (clickOutput)="deleteCandidateId$$.set(null)">
+        {{ t$$().common.no }}
+      </v-button>
+
+      <v-button class="v-danger"
+                width="100%"
+                (clickOutput)="deletePreset()">
+        {{ t$$().common.yes }}
+      </v-button>
+    </div>
+  </div>
+</v-modal>
