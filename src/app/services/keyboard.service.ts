@@ -22,10 +22,11 @@ export class KeyboardService {
     return this.keyboardEvents$.pipe(filter((event) => this.matchesShortcut(event, shortcut)));
   }
 
+  // A matched shortcut owns its key, repeats included: they are always consumed,
+  // and reach the subscriber only with `allowRepeat`.
   private matchesShortcut(event: KeyboardEvent, shortcut: KeyboardShortcut): boolean {
     if (event.defaultPrevented) return false;
     if (shortcut.when && !shortcut.when()) return false;
-    if (!shortcut.allowRepeat && event.repeat) return false;
     if (!shortcut.allowInEditable && this.isEditableTarget(event.target)) return false;
 
     const matches =
@@ -39,7 +40,7 @@ export class KeyboardService {
     if (shortcut.preventDefault !== false) {
       event.preventDefault();
     }
-    return true;
+    return !event.repeat || Boolean(shortcut.allowRepeat);
   }
 
   private isEditableTarget(target: EventTarget | null): boolean {

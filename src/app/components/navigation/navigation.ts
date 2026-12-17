@@ -7,15 +7,27 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
+import { KeyboardService } from '@app/services/keyboard.service';
 import { MenuButtonId, NavigationService } from '@app/services/navigation.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { Fab, FAB_NAVIGATION_LAYER, FabTone } from '@app/shared/components/fab/fab';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { DarkSwitch } from '@app/components/settings/dark-switch/dark-switch';
+import { map, merge } from 'rxjs';
+
+const SectionShortcuts = {
+  Digit1: MenuButtonId.Food,
+  Digit2: MenuButtonId.Money,
+  Digit3: MenuButtonId.Time,
+  Digit4: MenuButtonId.Metrics,
+  Digit0: MenuButtonId.Settings,
+  Digit5: null,
+} as const;
 
 @Component({
   selector: 'navigation',
@@ -79,6 +91,27 @@ export class Navigation {
     return this.navigationService.prepButtons(place);
   });
 
+  private readonly keyboardService = inject(KeyboardService);
+  private readonly shortcutSubscription = merge(
+    ...Object.entries(SectionShortcuts).map(([code, id]) =>
+      this.keyboardService
+        .shortcut$({
+          code,
+          altKey: true,
+          allowInEditable: true,
+          when: () => this.authService.isAuthenticated$$() && this.isDesktop$$(),
+        })
+        .pipe(map(() => id)),
+    ),
+  )
+    .pipe(takeUntilDestroyed())
+    .subscribe((id) => {
+      const button = this.visibleButtons$$().find((item) => item.id === id);
+      if (!button || button.selected) return;
+
+      this.navigateToLink(button.link);
+    });
+
   protected toggleMenuCollapse(): void {
     this.navigationService.toggleCollapse();
   }
@@ -101,12 +134,8 @@ export class Navigation {
     }, ANIMATION_DURATION_MS.MEDIUM);
   }
 
-  protected navigateToLink(link: string | string[]): void {
-    if (Array.isArray(link)) {
-      void this.router.navigate(link);
-    } else if (link) {
-      void this.router.navigate([link]);
-    }
+  protected navigateToLink(link: string): void {
+    void this.router.navigateByUrl(link);
   }
 
   protected getCollapseIconName(): IconName {

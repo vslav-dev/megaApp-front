@@ -1,4 +1,5 @@
 import { computed, inject, Service, signal } from '@angular/core';
+import { PRIMARY_OUTLET, Router } from '@angular/router';
 
 import { AuthService } from '@app/services/auth.service';
 import { I18nService } from '@app/services/i18n.service';
@@ -28,8 +29,7 @@ export type MenuButtonId = (typeof MenuButtonId)[keyof typeof MenuButtonId];
 interface MenuButtonDefinition {
   id: MenuButtonId;
   place: MenuPlace;
-  link: string | string[];
-  selected?: boolean;
+  link: string;
   chapterSettingName?: SettingsChapterNames;
   adminOnly?: boolean;
   iconName: IconName;
@@ -38,6 +38,7 @@ interface MenuButtonDefinition {
 
 export interface MenuButton extends MenuButtonDefinition {
   label: string;
+  selected: boolean;
 }
 
 @Service()
@@ -92,6 +93,7 @@ export class NavigationService {
     },
   ];
 
+  private readonly router = inject(Router);
   private readonly routerService = inject(RouterService);
   private readonly settingsService = inject(SettingsService);
   private readonly authService = inject(AuthService);
@@ -108,7 +110,8 @@ export class NavigationService {
   // Reads the settings, the admin flag, the language and the current route, so a computed that calls it
   // re-evaluates on any of them — `selected` and `label` are derived here, never stored on the buttons.
   public prepButtons(place: 'mobile' | 'desktop'): MenuButton[] {
-    const route = this.routerService.currentRoute$$();
+    const url = this.router.parseUrl(this.routerService.currentRoute$$());
+    const section = url.root.children[PRIMARY_OUTLET]?.segments[0]?.path;
     return this.buttons
       .filter((button) => {
         const chapterName: SettingsChapterNames = button.chapterSettingName as SettingsChapterNames;
@@ -119,12 +122,7 @@ export class NavigationService {
       .map((button) => ({
         ...button,
         label: this.i18nService.t$$().nav[button.id],
-        selected: this.isLinkActive(button.link, route),
+        selected: button.link === `/${section}`,
       }));
-  }
-
-  private isLinkActive(link: string | string[], route: string): boolean {
-    const links = Array.isArray(link) ? link : [link];
-    return links.some((item) => item !== '' && route.includes(item));
   }
 }

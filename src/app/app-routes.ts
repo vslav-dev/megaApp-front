@@ -15,17 +15,17 @@ export const routes: Routes = [
   {
     path: 'food',
     loadComponent: () => import('@app/components/food/food-screen').then((m) => m.FoodScreen),
-    canActivate: [authGuard, settingsReadyGuard, isChapterSelected],
+    canActivate: [authGuard, settingsReadyGuard, isChapterSelected('selectedChapterFood')],
   },
   {
     path: 'money',
     loadComponent: () => import('@app/components/money/money-screen').then((m) => m.MoneyScreen),
-    canActivate: [authGuard, settingsReadyGuard, isChapterSelected],
+    canActivate: [authGuard, settingsReadyGuard, isChapterSelected('selectedChapterMoney')],
   },
   {
     path: 'time',
     loadComponent: () => import('@app/components/time/time-screen').then((m) => m.TimeScreen),
-    canActivate: [authGuard, settingsReadyGuard, isChapterSelected],
+    canActivate: [authGuard, settingsReadyGuard, isChapterSelected('selectedChapterTime')],
   },
   {
     path: 'settings',
