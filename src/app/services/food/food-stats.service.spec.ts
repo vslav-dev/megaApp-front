@@ -111,6 +111,18 @@ describe('FoodStatsService.getClipRange', () => {
     expect(service.getClipRange(10)).toEqual([20, 29]);
   });
 
+  it.each([
+    [90, 310, 280],
+    [360, 40, 10],
+  ])('can anchor the %i-day period to the latest day', (daysToShow, latestStart, selectedStart) => {
+    const days = buildDailyStats(400, '2025-01-01');
+    const service = setup({ ...emptyResponse(), days });
+    service.selectedDateIdxEnd$$.set(369);
+
+    expect(service.getClipRange(daysToShow, true)).toEqual([latestStart, 399]);
+    expect(service.getClipRange(daysToShow)).toEqual([selectedStart, 369]);
+  });
+
   it('shifts the window right when the desired length would run past day 0', () => {
     const days = buildDailyStats(30, '2026-01-01');
     const service = setup({ ...emptyResponse(), days });

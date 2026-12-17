@@ -70,18 +70,52 @@
               [range]="selectedRange$$()"
               (rangeChange)="onRangeChange($event)" />
 
-    <div class="flex gap-3">
-      <v-button class="grow"
+    @let labels = t$$().food.charts;
+    <ng-template #rangeButtons let-compact>
+      <v-button class="aspect-square shrink-0"
                 surface="flat"
-                (clickOutput)="animateClipDateRange(-1)"> {{ t$$().food.charts.all }} </v-button>
+                width="calc(1lh + 2 * var(--unit-2))"
+                paddingY="calc(var(--unit-2) + (1lh - var(--unit-5)) / 2)"
+                [isLabelHidden]="true"
+                [ariaLabelInput]="labels.all"
+                [attr.title]="labels.all"
+                (clickOutput)="animateClipDateRange(-1)">
+        <span v-prefix class="grid w-full place-items-center">
+          <v-icon class="rotate-45" [name]="Icon.OpenInFull" [size]="5" />
+        </span>
+      </v-button>
 
-      <v-button class="grow"
-                surface="flat"
-                (clickOutput)="animateClipDateRange(360)"> {{ t$$().food.charts.oneYear }} </v-button>
+      @for (period of [
+        { days: 360, label: labels.oneYear, shortLabel: labels.oneYearShort },
+        { days: 90, label: labels.threeMonths, shortLabel: labels.threeMonthsShort }
+      ]; track period.days) {
+        <v-button-group class="grow">
+          <v-button class="grow"
+                    surface="flat"
+                    [ariaLabelInput]="period.label"
+                    (clickOutput)="animateClipDateRange(period.days)">{{ compact ? period.shortLabel : period.label }}</v-button>
+          <v-button class="aspect-square shrink-0 border-l border-[var(--v-color-border-subtle)]"
+                    surface="flat"
+                    width="calc(1lh + 2 * var(--unit-2))"
+                    [isLabelHidden]="true"
+                    [ariaLabelInput]="labels.periodEndingToday(period.label)"
+                    [attr.title]="labels.periodEndingToday(period.label)"
+                    (clickOutput)="animateClipDateRange(period.days, true)">
+            <v-icon v-prefix [name]="Icon.LastPage" [size]="6" />
+          </v-button>
+        </v-button-group>
+      }
+    </ng-template>
 
-      <v-button class="grow"
-                surface="flat"
-                (clickOutput)="animateClipDateRange(90)"> {{ t$$().food.charts.threeMonths }} </v-button>
+    <div #rangeButtonsContainer class="relative">
+      <div class="flex flex-wrap items-center gap-3">
+        <ng-container [ngTemplateOutlet]="rangeButtons" [ngTemplateOutletContext]="{ $implicit: compactRangeLabels$$() }" />
+      </div>
+      <div class="absolute inset-0 invisible overflow-hidden" inert aria-hidden="true">
+        <div #fullRangeButtonsRow class="flex w-max items-center gap-3">
+          <ng-container [ngTemplateOutlet]="rangeButtons" />
+        </div>
+      </div>
     </div>
 
   </div>

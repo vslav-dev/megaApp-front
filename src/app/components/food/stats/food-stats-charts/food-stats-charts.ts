@@ -1,9 +1,12 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   Component,
+  DestroyRef,
   ElementRef,
   OnDestroy,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -30,8 +33,10 @@ import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors'
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
 import { parseIsoParts } from '@app/shared/utils';
+import { VButtonGroup } from '@ui-kit/components/v-button-group/v-button-group';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
+import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VSlider, VSliderRangeValue } from '@ui-kit/components/v-slider/v-slider';
 import {
   BarController,
@@ -76,9 +81,14 @@ Chart.register(
 @Component({
   selector: 'food-stats-charts',
   templateUrl: './food-stats-charts.html',
-  imports: [VButton, VCard, VSlider, StatsHelpIcon],
+  imports: [NgTemplateOutlet, VButton, VButtonGroup, VCard, VIcon, VSlider, StatsHelpIcon],
 })
 export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
+  protected readonly Icon = IconName;
+  protected readonly compactRangeLabels$$ = signal(false);
+  private readonly rangeButtonsContainerElem = viewChild.required<ElementRef<HTMLElement>>('rangeButtonsContainer');
+  private readonly fullRangeButtonsRowElem = viewChild.required<ElementRef<HTMLElement>>('fullRangeButtonsRow');
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly weightChartCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('weightChartCanvas');
   protected readonly kcalsChartCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('kcalsChartCanvas');
 
@@ -257,6 +267,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly telemetry = inject(TelemetryService);
   private readonly rangeAnimationDurationMs = ANIMATION_DURATION_MS.MEDIUM;
   private rangeAnimationFrameId: number | null = null;
+  private rangeRequestId = 0;
 
   // Chart.js doesn't reliably repaint an existing chart's colors from an in-place
   // dataset.borderColor/backgroundColor mutation + update('none') — the data model
@@ -295,6 +306,20 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     );
   });
 
+  public constructor() {
+    afterNextRender(() => {
+      const container = this.rangeButtonsContainerElem().nativeElement;
+      const fullRow = this.fullRangeButtonsRowElem().nativeElement;
+      // The full row's intrinsic width stays measurable while the visible labels are shortened.
+      const observer = new ResizeObserver(() => {
+        this.compactRangeLabels$$.set(fullRow.getBoundingClientRect().width > container.getBoundingClientRect().width);
+      });
+      observer.observe(container);
+      observer.observe(fullRow);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
   // Doesn't call getStats() itself — FoodStatsCharts is always mounted under FoodScreen, whose
   // ngOnInit already triggers FoodSyncCoordinatorService.loadInitialFoodData() (the single
   // bootstrap owner for food data, §2.4 of plan 28). This component is a pure reactive reader of
@@ -318,6 +343,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public ngOnDestroy(): void {
+    this.cancelRangeChange();
     this.weightChart$$()?.destroy();
     this.kcalsChart$$()?.destroy();
   }
@@ -325,6 +351,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected onRangeChange(range: VSliderRangeValue): void {
     const [start, end] = range;
     if (end <= start) return;
+    this.cancelRangeChange();
     this.foodStatsService.selectedDateIdxStart$$.set(start);
     this.foodStatsService.selectedDateIdxEnd$$.set(end);
     this.foodStatsService.saveDateRange(start, end);
@@ -340,11 +367,14 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   // plan 28) — clipNeedsFullHistory() catches that and this awaits the full-history fetch before
   // resolving the target range, otherwise getClipRange() below would clamp to whatever partial
   // window happened to already be in memory and animate to the wrong place.
-  protected async animateClipDateRange(daysAmtToShow: number): Promise<void> {
+  protected async animateClipDateRange(daysAmtToShow: number, endAtToday = false): Promise<void> {
+    this.cancelRangeChange();
+    const requestId = this.rangeRequestId;
     if (this.foodStatsService.clipNeedsFullHistory(daysAmtToShow)) {
       await this.foodStatsService.ensureFullHistoryLoaded();
     }
-    const targetRange = this.foodStatsService.getClipRange(daysAmtToShow);
+    if (requestId !== this.rangeRequestId) return;
+    const targetRange = this.foodStatsService.getClipRange(daysAmtToShow, endAtToday);
     this.animateRangeTo(targetRange);
   }
 
@@ -594,12 +624,15 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     this.initializeCharts(colors);
   }
 
-  private animateRangeTo(targetRange: VSliderRangeValue): void {
+  private cancelRangeChange(): void {
+    this.rangeRequestId++;
     if (this.rangeAnimationFrameId !== null) {
       cancelAnimationFrame(this.rangeAnimationFrameId);
       this.rangeAnimationFrameId = null;
     }
+  }
 
+  private animateRangeTo(targetRange: VSliderRangeValue): void {
     const startRange: VSliderRangeValue = [
       this.foodStatsService.selectedDateIdxStart$$(),
       this.foodStatsService.selectedDateIdxEnd$$(),

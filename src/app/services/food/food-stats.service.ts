@@ -217,11 +217,10 @@ export class FoodStatsService extends BaseFoodService {
     await this.fetchAndApply('/api/food/stats', false);
   }
 
-  // Fetches the full account history once (see hasFullHistoryLoaded) — the deliberate wide, rare
-  // request the backend keeps as an explicit opt-in (§2.1 of plan 28) instead of the default
-  // recent window.
+  // Fetches and applies full history on demand. Concurrent callers await the same request
+  // until it succeeds, while getStats() keeps using full history for subsequent refreshes.
   public async ensureFullHistoryLoaded(): Promise<void> {
-    if (this.hasFullHistoryLoaded) return;
+    if (this.fullHistoryApplied) return;
     this.hasFullHistoryLoaded = true;
     await this.loadFullHistoryNow();
   }
@@ -472,7 +471,7 @@ export class FoodStatsService extends BaseFoodService {
     return startIdx < paddingCount;
   }
 
-  public getClipRange(daysAmtToShow: number): [number, number] {
+  public getClipRange(daysAmtToShow: number, endAtToday = false): [number, number] {
     const totalDaysAvailable = this.statsChartData$$().dates.length;
     const isShowAllDays = daysAmtToShow === -1;
     const hasEnoughDaysForDisplay = totalDaysAvailable > daysAmtToShow;
@@ -486,7 +485,7 @@ export class FoodStatsService extends BaseFoodService {
       return [0, lastDayIndex];
     }
 
-    const currentEnd = this.selectedDateIdxEnd$$();
+    const currentEnd = endAtToday ? lastDayIndex : this.selectedDateIdxEnd$$();
     const boundedEnd = currentEnd < 0 || currentEnd > lastDayIndex ? lastDayIndex : currentEnd;
     const desiredLength = daysAmtToShow;
     const desiredStart = boundedEnd - desiredLength + 1;
