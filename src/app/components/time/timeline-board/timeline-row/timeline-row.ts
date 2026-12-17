@@ -8,6 +8,7 @@ import {
   applyAdjustment,
   buildDaySegments,
   dayLabel,
+  DurationPlacement,
   isShortSegment,
   isWeekend,
   MeasureText,
@@ -47,6 +48,8 @@ interface SegmentView {
   },
 })
 export class TimelineRow {
+  protected readonly DurationPlacement = DurationPlacement;
+
   public readonly dayIsoInput = input.required<string>();
   public readonly isTodayInput = input.required<boolean>();
   public readonly showYearInput = input.required<boolean>();

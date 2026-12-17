@@ -15,6 +15,7 @@
   @for (view of segmentViews$$(); track view.segment.entryId) {
     <div class="seg"
          [class.seg-short]="view.isShort"
+         [class.seg-duration-below]="view.layout.durationPlacement === DurationPlacement.Below"
          [class.has-background]="view.segment.backgroundLabel !== null"
          [class.has-start-handle]="view.segment.isTrueStart"
          [class.has-end-handle]="view.segment.isTrueEnd"
@@ -32,7 +33,7 @@
         </span>
       } @else {
         <span class="seg-name">{{ view.layout.name }}</span>
-        @if (view.layout.isDurationShown) {
+        @if (view.layout.durationPlacement) {
           <span class="seg-duration">{{ view.layout.duration }}</span>
         }
       }

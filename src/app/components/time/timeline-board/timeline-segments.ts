@@ -51,11 +51,18 @@ export interface Adjustment {
   endAbs: number;
 }
 
+export const DurationPlacement = {
+  Inline: 'inline',
+  Below: 'below',
+} as const;
+
+export type DurationPlacement = (typeof DurationPlacement)[keyof typeof DurationPlacement];
+
 export interface SegmentLabelLayout {
   name: string;
   duration: string;
-  isDurationShown: boolean;
-  // The name wrapped by words onto two or more lines, or null: the single-line layout.
+  durationPlacement: DurationPlacement | null;
+  // The name wrapped by words onto two or more lines, or null for an unwrapped name.
   lines: string[] | null;
 }
 
@@ -280,7 +287,7 @@ export function layoutDayLabels(
     let isTotalPlaced = false;
     const fromTheEnd = [...stretch].reverse().map((segment) => {
       const withTotal = isTotalPlaced ? null : layout(segment, total);
-      if (withTotal?.layout.isDurationShown) {
+      if (withTotal?.layout.durationPlacement) {
         isTotalPlaced = true;
         return withTotal;
       }
@@ -290,8 +297,7 @@ export function layoutDayLabels(
   });
 }
 
-// The name on the left; the duration on the right when there is room for both — the given one
-// (a stretch's total), or none. Start and end times are not shown: the hour grid tells them.
+// The duration goes to the right of a one-line name, or below it if both fit on separate lines.
 // A name too wide for one line wraps by words onto as many lines as the height holds (two or
 // more), never breaking a word: a word too wide for a line is cut with an ellipsis by CSS, and
 // the last line takes all the words left, cut the same way.
@@ -306,17 +312,27 @@ export function layoutSegmentLabel(
   // NBSP after the arrow keeps it glued to the first word when the name wraps.
   const name = (segment.isTrueStart ? '' : `◂${NBSP}`) + segment.label;
   const duration = shownMinutes === null ? '' : durationLabel(shownMinutes, units) + (segment.isTrueEnd ? '' : ' ▸');
-  const single: SegmentLabelLayout = { name, duration, isDurationShown: false, lines: null };
+  const single: SegmentLabelLayout = { name, duration, durationPlacement: null, lines: null };
   if (!measure || laneWidthPx <= 0) return single;
 
   const padding = isShortSegment(segment) ? SHORT_SEGMENT_PADDING_PX : SEGMENT_PADDING_PX;
   const width = ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * laneWidthPx - 2 * padding;
   const height = rowHeightPx - (segment.backgroundLabel === null ? 0 : BACKGROUND_BAND_PX);
   const nameWidth = measure(name);
-  const isDurationShown = duration !== '' && nameWidth + MIN_GAP_PX + measure(duration) <= width;
-
   const maxLines = Math.floor(height / LINE_HEIGHT_PX);
-  if (maxLines < 2 || nameWidth <= width) return { ...single, isDurationShown };
+
+  if (nameWidth <= width) {
+    if (duration === '') return single;
+    const durationWidth = measure(duration);
+    if (nameWidth + MIN_GAP_PX + durationWidth <= width) {
+      return { ...single, durationPlacement: DurationPlacement.Inline };
+    }
+    if (maxLines >= 2 && durationWidth <= width) {
+      return { ...single, durationPlacement: DurationPlacement.Below };
+    }
+    return single;
+  }
+  if (maxLines < 2) return single;
 
   const lines: string[] = [];
   for (const word of name.split(' ')) {
@@ -327,8 +343,8 @@ export function layoutSegmentLabel(
       lines.push(word);
     }
   }
-  if (lines.length < 2) return { ...single, isDurationShown };
-  return { ...single, isDurationShown, lines: [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')] };
+  if (lines.length < 2) return single;
+  return { ...single, lines: [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')] };
 }
 
 // Text measurement cached per font: the same names and durations repeat on every day.

@@ -218,11 +218,21 @@
 }
 
 // line-height must match LINE_HEIGHT_PX in timeline-segments.ts.
+.seg-duration-below,
+.seg-lines {
+  line-height: 13px;
+}
+
+.seg-duration-below {
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+
 .seg-lines {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 13px;
 }
 
 .seg-line {
@@ -243,6 +253,10 @@
   flex-shrink: 0;
   margin-left: auto;
   padding-left: var(--unit-1);
+}
+
+.seg-duration-below .seg-duration {
+  padding-left: 0;
 }
 
 // Rendered only on the segment under the pointer.

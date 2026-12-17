@@ -8,6 +8,7 @@ import {
   dayLabel,
   dayNumberToDayIso,
   durationLabel,
+  DurationPlacement,
   isWeekend,
   layoutSegmentLabel,
   MeasureText,
@@ -141,7 +142,7 @@ describe('timeline-segments', () => {
     // A 1440px lane: one pixel per minute.
     const shown = (segments: Segment[]) =>
       layoutDayLabels(segments, en.metrics.units, 1440, 28, measure).map(({ layout }) =>
-        layout.isDurationShown ? layout.duration : null,
+        layout.durationPlacement ? layout.duration : null,
       );
 
     it('groups back-to-back segments of one activity', () => {
@@ -167,12 +168,11 @@ describe('timeline-segments', () => {
       expect(shown(segments)).toEqual([null, '4h']);
     });
 
-    it('moves the total back to the last segment with room for it', () => {
-      const segments = [
-        segment({ entryId: 1, startMinute: 0, endMinute: 480, durationMinutes: 480, ...sleepLook }),
-        segment({ entryId: 2, startMinute: 480, endMinute: 540, durationMinutes: 60, ...sleepLook, label: 'Wake up' }),
-      ];
-      expect(shown(segments)).toEqual(['9h', null]);
+    it('uses the last segment even when its total goes on the second line', () => {
+      const sleep = segment({ entryId: 1, startMinute: 0, endMinute: 480, durationMinutes: 480, ...sleepLook });
+      const wakeUp = segment({ entryId: 2, startMinute: 480, endMinute: 540, durationMinutes: 60, ...sleepLook, label: 'Wake up' });
+      expect(shown([sleep, wakeUp])).toEqual([null, '9h']);
+      expect(shown([sleep, { ...wakeUp, backgroundLabel: 'Youtube' }])).toEqual(['9h', null]);
     });
   });
 
@@ -190,14 +190,42 @@ describe('timeline-segments', () => {
     const lane = 1440;
     const units = en.metrics.units;
 
-    it('shows the duration only when name and duration both fit', () => {
-      // 300px wide minus 2 × 8px padding = 284px.
-      const wide = layoutSegmentLabel(segment({ endMinute: 300 }), units, lane, 28, measure);
-      expect(wide).toEqual({ name: 'Youtube', duration: '12h', isDurationShown: true, lines: null });
+    it.each([
+      [60, '1ч', DurationPlacement.Below],
+      [90, '1ч 30м', DurationPlacement.Below],
+      [120, '2ч', DurationPlacement.Inline],
+    ])('places the duration for a %i-minute Youtube block', (durationMinutes, duration, durationPlacement) => {
+      const block = segment({ endMinute: durationMinutes, durationMinutes });
+      expect(layoutSegmentLabel(block, ru.metrics.units, 1200, 32, measure)).toEqual({
+        name: 'Youtube',
+        duration,
+        durationPlacement,
+        lines: null,
+      });
+    });
 
-      // A short block (< 2h) has 2px padding: 66 - 4 = 62px < 'Youtube' (42) + gap (4) + '12h' (18).
-      expect(layoutSegmentLabel(segment({ endMinute: 66 }), units, lane, 28, measure).isDurationShown).toBe(false);
-      expect(layoutSegmentLabel(segment({ endMinute: 68 }), units, lane, 28, measure).isDurationShown).toBe(true);
+    it('uses the second line only when the full name fits above it', () => {
+      const label = 'Личные проекты (практика)';
+      const threeHours = segment({ label, endMinute: 180, durationMinutes: 180 });
+      const wrapped = layoutSegmentLabel(threeHours, ru.metrics.units, 1200, 32, measure);
+      expect(wrapped.lines).toEqual(['Личные проекты', '(практика)']);
+      expect(wrapped.durationPlacement).toBeNull();
+
+      const wider = layoutSegmentLabel({ ...threeHours, endMinute: 210, durationMinutes: 210 }, ru.metrics.units, 1200, 32, measure);
+      expect(wider).toEqual({ name: label, duration: '3ч 30м', durationPlacement: DurationPlacement.Below, lines: null });
+    });
+
+    it('requires enough height above the background band for both lines', () => {
+      const block = segment({ endMinute: 90, durationMinutes: 90, label: 'Decube', backgroundLabel: 'Youtube' });
+      expect(layoutSegmentLabel(block, units, 1200, 36, measure).durationPlacement).toBeNull();
+      expect(layoutSegmentLabel(block, units, 1200, 37, measure).durationPlacement).toBe(DurationPlacement.Below);
+    });
+
+    it('hides the duration when either label is too wide on its own', () => {
+      const truncatedName = segment({ endMinute: 45, durationMinutes: 45 });
+      const longDuration = segment({ label: 'A', endMinute: 30, durationMinutes: 750 });
+      expect(layoutSegmentLabel(truncatedName, units, lane, 28, measure).durationPlacement).toBeNull();
+      expect(layoutSegmentLabel(longDuration, units, lane, 28, measure).durationPlacement).toBeNull();
     });
 
     it('marks day-boundary edges with arrows', () => {
@@ -220,7 +248,7 @@ describe('timeline-segments', () => {
       expect(layoutSegmentLabel(segment({}), units, 0, 28, measure)).toEqual({
         name: 'Youtube',
         duration: '12h',
-        isDurationShown: false,
+        durationPlacement: null,
         lines: null,
       });
     });
