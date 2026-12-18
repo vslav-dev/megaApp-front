@@ -3,7 +3,18 @@
         [padding]="2">
   <div class="flex items-center justify-between gap-2 mb-2">
     <div class="text-lg font-semibold">{{ t$$().food.charts.title }}</div>
-    <food-stats-help-icon>
+    <v-checkbox class="ml-auto text-sm whitespace-nowrap"
+                mode="switch"
+                [switchWidth]="9"
+                [switchHeight]="5"
+                [thumbSize]="3"
+                [checkIconSize]="2"
+                [gap]="1"
+                [value]="chartTooltipsEnabled$$()"
+                (changedOutput)="chartTooltipsEnabled$$.set($event)">
+      {{ t$$().food.charts.tooltips }}
+    </v-checkbox>
+    <food-stats-help-icon class="ml-2">
       <div class="flex flex-col gap-2">
         <div>{{ t$$().food.charts.helpIntro }}</div>
         <div class="flex flex-col gap-1">
@@ -24,7 +35,7 @@
       </canvas>
     </div>
 
-    <div class="chart-container pl-[22px] h-[180px]">
+    <div class="chart-container h-[180px]">
       <canvas #kcalsChartCanvas
               id="KcalsChart">
         {{ kcalsChart$$() }}

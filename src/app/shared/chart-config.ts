@@ -7,11 +7,12 @@ import { Dictionary } from '@app/shared/i18n/en';
 import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
 import { formatMetricTickLabel } from '@app/shared/metrics-series';
 import { MetricGranularity } from '@app/shared/types';
-import { ChartConfiguration, ChartType, Tooltip, TooltipItem, TooltipPositionerFunction } from 'chart.js';
+import { Chart, ChartConfiguration, ChartType, Tooltip, TooltipItem, TooltipPositionerFunction } from 'chart.js';
 
 declare module 'chart.js' {
   interface TooltipPositionerMap {
     sideOfCursor: TooltipPositionerFunction<ChartType>;
+    dataAnchor: TooltipPositionerFunction<ChartType>;
   }
 }
 
@@ -32,7 +33,12 @@ Tooltip.positioners.sideOfCursor = function (items, eventPosition) {
   };
 };
 
-// A balance dataset can carry the real values next to the plotted (stacked) ones.
+// The synchronized tooltip already receives its exact data-point coordinates.
+Tooltip.positioners.dataAnchor = function (items, eventPosition) {
+  return items.length ? eventPosition : false;
+};
+
+// A dataset can carry the real values next to the plotted (stacked) ones.
 export interface DatasetWithRawValues {
   _rawValues?: number[];
 }
@@ -43,6 +49,10 @@ export function tooltipValue(item: TooltipItem<'line'>): number {
 }
 
 type FoodChartTexts = Dictionary['food']['charts'];
+
+// Positions of the datasets in the food charts' configs below; the crosshair and the calorie fraction rely on them.
+export const WeightDataset = { Weight: 0, Average: 1 } as const;
+export const KcalsDataset = { Selected: 0, Rest: 1, Target: 2 } as const;
 
 // labels are ISO days; formatDay writes one for the tooltip title, by the user's date format.
 export function createWeightChartConfig(
@@ -86,6 +96,7 @@ export function createWeightChartConfig(
           labels: { color: colors.text },
         },
         tooltip: {
+          position: 'dataAnchor',
           callbacks: { title: (items) => (items[0] ? formatDay(items[0].label) : '') },
         },
       },
@@ -114,10 +125,22 @@ export function selectedProductsColor(colors: ChartColors): string {
   return colors.isDark ? hueToColor(330, colors) : seriesColor({ hue: 345, lightness: 44, saturation: 90 }, colors);
 }
 
+export function foodKcalsFraction(chart: Chart, index: number): number | null {
+  const factual = (chart.data.datasets[KcalsDataset.Rest] as DatasetWithRawValues | undefined)?._rawValues?.[index];
+  const target = chart.data.datasets[KcalsDataset.Target]?.data[index];
+  if (typeof factual !== 'number' || !Number.isFinite(factual)) return null;
+  if (typeof target !== 'number' || !Number.isFinite(target) || target <= 0) return null;
+  return factual / target;
+}
+
 // The bar is a two-segment stack: the tracked products at the base (a shared baseline makes their
 // height comparable from day to day), the rest of the day above. Their sum is the day's calories,
 // so the bar height and the target line keep their meaning with or without a selection.
-export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartTexts): ChartConfiguration {
+export function createKcalsChartConfig(
+  colors: ChartColors,
+  texts: FoodChartTexts,
+  formatPercent: (value: number) => string,
+): ChartConfiguration {
   return {
     type: 'bar',
     data: {
@@ -160,10 +183,18 @@ export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartText
     options: {
       animation: false,
       maintainAspectRatio: false,
-      events: [],
       plugins: {
         tooltip: {
-          enabled: false,
+          position: 'dataAnchor',
+          displayColors: false,
+          filter: (item) => item.datasetIndex === KcalsDataset.Rest && foodKcalsFraction(item.chart, item.dataIndex) !== null,
+          callbacks: {
+            title: () => '',
+            label: (item) => {
+              const fraction = foodKcalsFraction(item.chart, item.dataIndex);
+              return fraction === null ? '' : formatPercent(fraction);
+            },
+          },
         },
         legend: {
           display: false,
@@ -178,11 +209,12 @@ export function createKcalsChartConfig(colors: ChartColors, texts: FoodChartText
         },
         y: {
           stacked: true,
-          display: false,
           ticks: {
             display: false,
             stepSize: 500,
           },
+          grid: { display: false },
+          border: { display: false },
         },
       },
     },

@@ -25,10 +25,15 @@ import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { BmiBand, buildBmiBands } from '@app/shared/bmi-bands';
 import {
   FOOD_STATS_MONTH_LABELS_PADDING,
+  DatasetWithRawValues,
   createKcalsChartConfig,
   createWeightChartConfig,
+  KcalsDataset,
+  WeightDataset,
+  foodKcalsFraction,
   selectedProductsColor,
 } from '@app/shared/chart-config';
+import { createCategorySyncCrosshair } from '@app/shared/category-sync-crosshair';
 import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors';
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
@@ -36,6 +41,7 @@ import { parseIsoParts } from '@app/shared/utils';
 import { VButtonGroup } from '@ui-kit/components/v-button-group/v-button-group';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
+import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
 import { VSlider, VSliderRangeValue } from '@ui-kit/components/v-slider/v-slider';
 import {
@@ -75,13 +81,12 @@ Chart.register(
  * - Charts are updated from clipped datasets; updates are throttled with a trailing flush so the final fast-drag state is rendered.
  * - Calories of the products tracked in the product history come as their own series (kcalsSelected, a part of
  *   kcalsFactual) and are drawn as the base of the calorie bars; the rest of the day sits above it.
- * - Lite mode only toggles kcal axis ticks and tooltip visibility, without changing data.
  * - Charts are created once and then kept in sync through reactive updates.
  */
 @Component({
   selector: 'food-stats-charts',
   templateUrl: './food-stats-charts.html',
-  imports: [NgTemplateOutlet, VButton, VButtonGroup, VCard, VIcon, VSlider, StatsHelpIcon],
+  imports: [NgTemplateOutlet, VButton, VButtonGroup, VCard, VCheckbox, VIcon, VSlider, StatsHelpIcon],
 })
 export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected readonly Icon = IconName;
@@ -96,6 +101,9 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected readonly kcalsChart$$ = signal<Chart | null>(null);
 
   private readonly dates$$ = computed(() => this.foodStatsService.statsChartData$$().dates);
+  private readonly crosshair = createCategorySyncCrosshair();
+  // Both plots reserve the same Y-axis width and use centered category slots.
+  private readonly yAxisWidth = 42;
   private readonly monthLabelsPadding = FOOD_STATS_MONTH_LABELS_PADDING;
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly chartColors$$ = this.chartThemeService.colors$$;
@@ -264,6 +272,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
   private readonly foodStatsService = inject(FoodStatsService);
   private readonly foodSettingsService = inject(FoodSettingsService);
+  protected readonly chartTooltipsEnabled$$ = this.foodSettingsService.chartTooltipsEnabled$$;
   private readonly telemetry = inject(TelemetryService);
   private readonly rangeAnimationDurationMs = ANIMATION_DURATION_MS.MEDIUM;
   private rangeAnimationFrameId: number | null = null;
@@ -288,8 +297,13 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     return buildBmiBands(height, this.chartColors$$().isDark);
   });
 
+  private readonly chartTooltipsEffect = effect(() => {
+    this.crosshair.setTooltipsEnabled(this.chartTooltipsEnabled$$());
+  });
+
   private readonly chartsUpdateEffect = effect(() => {
     const data = this.foodStatsService.statsChartDataClipped$$();
+    this.crosshair.clear();
     const colors = this.chartColors$$();
     const bmiBands = this.bmiBands$$();
     this.telemetry.measure(
@@ -413,6 +427,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
       selected.borderColor = selectedColor;
       selected.backgroundColor = selectedColor;
       rest.data = kcals.rest;
+      (rest as DatasetWithRawValues)._rawValues = data.kcalsFactual;
       rest.borderColor = colors.main;
       rest.backgroundColor = colors.main;
       target.data = data.kcalsTarget;
@@ -423,7 +438,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private createChartConfig(baseConfig: ChartConfiguration): ChartConfiguration {
+  private createChartConfig(baseConfig: ChartConfiguration, crosshair: Plugin): ChartConfiguration {
     const baseOptions = baseConfig.options ?? {};
     const baseScales = baseOptions.scales ?? {};
     const baseXScale = (baseScales as { x?: { ticks?: { display?: boolean }; grid?: { display?: boolean } } }).x ?? {};
@@ -441,6 +456,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
       options: {
         ...baseOptions,
         layout: {
+          autoPadding: false,
           padding: {
             ...normalizedPadding,
             bottom: Math.max(normalizedPadding.bottom, this.monthLabelsPadding),
@@ -448,8 +464,15 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
         },
         scales: {
           ...baseScales,
+          y: {
+            ...baseScales['y'],
+            afterFit: (scale) => {
+              scale.width = this.yAxisWidth;
+            },
+          },
           x: {
             ...baseXScale,
+            offset: true,
             ticks: {
               ...baseXTicks,
               display: false,
@@ -465,7 +488,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
           [this.monthLabelsPlugin.id]: this.monthLabelsOptions,
         },
       },
-      plugins: [...(baseConfig.plugins ?? []), this.monthLabelsPlugin],
+      plugins: [...(baseConfig.plugins ?? []), this.monthLabelsPlugin, crosshair],
     };
   }
 
@@ -614,8 +637,22 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private initializeCharts(colors: ChartColors): void {
     this.monthLabelsOptions = this.chartThemeService.monthLabelsOptions$$();
     this.appliedBmiBands = null;
-    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(createWeightChartConfig(colors, this.t$$().food.charts, (dateIso) => this.i18nService.formatIsoDate(dateIso)))));
-    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(createKcalsChartConfig(colors, this.t$$().food.charts))));
+    const texts = this.t$$().food.charts;
+    const weightConfig = createWeightChartConfig(colors, texts, (dateIso) => this.i18nService.formatIsoDate(dateIso));
+    const kcalsConfig = createKcalsChartConfig(colors, texts, (fraction) =>
+      this.i18nService.formatNumber(fraction, { style: 'percent', maximumFractionDigits: 0 }),
+    );
+    const weightCrosshair = this.crosshair.plugin({
+      datasets: [WeightDataset.Weight, WeightDataset.Average],
+      anchorDataset: WeightDataset.Average,
+    });
+    const kcalsCrosshair = this.crosshair.plugin({
+      datasets: [KcalsDataset.Rest],
+      anchorDataset: KcalsDataset.Rest,
+      hasValue: (chart, index) => foodKcalsFraction(chart, index) !== null,
+    });
+    this.weightChart$$.set(new Chart('WeightChart', this.createChartConfig(weightConfig, weightCrosshair)));
+    this.kcalsChart$$.set(new Chart('KcalsChart', this.createChartConfig(kcalsConfig, kcalsCrosshair)));
   }
 
   private recreateCharts(colors: ChartColors): void {

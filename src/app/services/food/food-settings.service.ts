@@ -1,5 +1,6 @@
 import { computed, Service, Signal } from '@angular/core';
 import { FoodStatsBlock, getFoodStatsBlockOrder } from '@app/components/food/stats/food-stats-block';
+import { persistedSignal } from '@app/services/settings/persisted-signal';
 import { NamespaceSettingsStore } from '@app/services/settings/namespace-settings-store';
 
 export const TopProductsMetric = {
@@ -44,6 +45,7 @@ const DEFAULT_FOOD_SETTINGS: FoodSettings = {
 export class FoodSettingsService {
   private readonly settingsStore = new NamespaceSettingsStore<FoodSettings>('food', DEFAULT_FOOD_SETTINGS);
 
+  public readonly chartTooltipsEnabled$$ = persistedSignal('food_chart_tooltips', true);
   public readonly height$$: Signal<number | null> = computed(() => this.settingsStore.value$$().height);
   public readonly statsDateRange$$: Signal<SavedDateRange | null> = computed(
     () => this.settingsStore.value$$().statsDateRange,

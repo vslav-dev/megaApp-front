@@ -166,6 +166,7 @@ export const ru: Dictionary = {
     },
     charts: {
       title: 'Графики',
+      tooltips: 'Подсказки',
       helpIntro: 'Два графика за выбранный период.',
       helpWeightTerm: 'Вес',
       helpWeight:

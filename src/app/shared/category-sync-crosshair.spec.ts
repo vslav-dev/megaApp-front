@@ -1,0 +1,100 @@
+import { createCategorySyncCrosshair } from '@app/shared/category-sync-crosshair';
+import { foodKcalsFraction } from '@app/shared/chart-config';
+import { Chart } from 'chart.js';
+
+function mockChart(labels: string[], series: number[][]) {
+  const tooltip = vi.fn();
+  const ctx = { save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), setLineDash: vi.fn(), stroke: vi.fn() };
+  const chart = {
+    canvas: document.createElement('canvas'),
+    data: { labels, datasets: series.map((data) => ({ data })) },
+    scales: { x: { getValueForPixel: (x: number) => x, getPixelForValue: (index: number) => index } },
+    chartArea: { left: 0, right: 3, top: 5, bottom: 100 },
+    ctx,
+    isDatasetVisible: () => true,
+    getDatasetMeta: (datasetIndex: number) => ({
+      data: labels.map((_, index) => ({ x: index, y: datasetIndex * 10 + index })),
+    }),
+    setActiveElements: vi.fn(),
+    tooltip: { setActiveElements: tooltip },
+    draw: vi.fn(),
+  } as unknown as Chart;
+  return { chart, tooltip, ctx };
+}
+
+describe('category sync crosshair', () => {
+  it('selects matching dates in both directions, anchors to the preferred series and clears missing points', () => {
+    const crosshair = createCategorySyncCrosshair();
+    const weight = crosshair.plugin({ datasets: [0, 1], anchorDataset: 1 });
+    const kcal = crosshair.plugin({ datasets: [1], anchorDataset: 1 });
+    const upper = mockChart(['2026-12-16', '2026-12-17'], [[82, Number.NaN], [81, 81]]);
+    const lower = mockChart(['2026-12-15', '2026-12-16', '2026-12-17'], [[0, 500, 0], [1000, 1500, Number.NaN]]);
+    weight.afterInit!(upper.chart, {}, {});
+    kcal.afterInit!(lower.chart, {}, {});
+
+    try {
+      const hover = (x: number) => ({
+        event: { type: 'mousemove' as const, x, y: 10, native: null },
+        replay: false,
+        cancelable: true as const,
+        inChartArea: true,
+      });
+      kcal.beforeEvent!(lower.chart, hover(1), {});
+      weight.beforeDraw!(upper.chart, { cancelable: true }, {});
+      weight.afterDatasetsDraw!(upper.chart, {}, {}, false);
+      kcal.afterDatasetsDraw!(lower.chart, {}, {}, false);
+      expect(upper.ctx.moveTo).toHaveBeenLastCalledWith(0, 5);
+      expect(lower.ctx.moveTo).toHaveBeenLastCalledWith(1, 5);
+      expect(upper.ctx.setLineDash).toHaveBeenLastCalledWith([4, 4]);
+      expect(upper.tooltip).toHaveBeenLastCalledWith(
+        [{ datasetIndex: 0, index: 0 }, { datasetIndex: 1, index: 0 }],
+        { x: 0, y: 10 },
+      );
+
+      weight.beforeEvent!(upper.chart, hover(1), {});
+      weight.beforeDraw!(upper.chart, { cancelable: true }, {});
+      kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
+      expect(upper.tooltip).toHaveBeenLastCalledWith([{ datasetIndex: 1, index: 1 }], { x: 1, y: 11 });
+      expect(lower.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });
+
+      weight.beforeEvent!(upper.chart, hover(0), {});
+      kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
+      expect(lower.tooltip).toHaveBeenLastCalledWith([{ datasetIndex: 1, index: 1 }], { x: 1, y: 11 });
+
+      crosshair.setTooltipsEnabled(false);
+      weight.beforeDraw!(upper.chart, { cancelable: true }, {});
+      kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
+      expect(upper.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });
+      expect(lower.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });
+      upper.ctx.moveTo.mockClear();
+      weight.afterDatasetsDraw!(upper.chart, {}, {}, false);
+      expect(upper.ctx.moveTo).toHaveBeenLastCalledWith(0, 5);
+
+      crosshair.setTooltipsEnabled(true);
+      kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
+      expect(lower.tooltip).toHaveBeenLastCalledWith([{ datasetIndex: 1, index: 1 }], { x: 1, y: 11 });
+
+      crosshair.clear();
+      weight.beforeDraw!(upper.chart, { cancelable: true }, {});
+      kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
+      expect(upper.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });
+      expect(lower.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });
+    } finally {
+      weight.afterDestroy!(upper.chart, {}, {});
+      kcal.afterDestroy!(lower.chart, {}, {});
+    }
+  });
+});
+
+describe('food calorie fraction', () => {
+  it('uses the entire consumed amount, including selected products, and rejects missing or zero targets', () => {
+    const chart = {
+      data: { datasets: [
+        { data: [500, 500, 0, 0, 0] },
+        { data: [1500, 1000, 0, 0, 0], _rawValues: [2000, 1500, 0, Number.NaN, 100] },
+        { data: [1600, 0, 1600, 1600, Number.NaN] },
+      ] },
+    } as unknown as Chart;
+    expect([0, 1, 2, 3, 4].map((index) => foodKcalsFraction(chart, index))).toEqual([1.25, null, 0, null, null]);
+  });
+});

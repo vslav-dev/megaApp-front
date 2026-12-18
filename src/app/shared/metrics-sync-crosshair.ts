@@ -1,4 +1,5 @@
 import { signal, untracked } from '@angular/core';
+import { drawChartCrosshair } from '@app/shared/chart-crosshair';
 import { Chart, ChartType, Plugin } from 'chart.js';
 
 export interface MetricSyncCrosshairOptions {
@@ -15,10 +16,6 @@ declare module 'chart.js' {
     metricSyncCrosshair?: MetricSyncCrosshairOptions;
   }
 }
-
-const CROSSHAIR_LINE_COLOR = 'rgba(239, 68, 68, 0.9)';
-const CROSSHAIR_LINE_DASH = [4, 4];
-const CROSSHAIR_LINE_WIDTH = 1;
 
 // Never narrower than the cards' own viewport gate (VIEWPORT_GATE_ROOT_MARGIN_PX in metric-chart-card.ts):
 // a card that has started updating its chart must already count as visible here, otherwise it could
@@ -198,21 +195,6 @@ export const metricSyncCrosshairPlugin: Plugin<'line' | 'bar'> = {
       return;
     }
 
-    const x = xScale.getPixelForValue(currentHoverBucket);
-    const { left, right, top, bottom } = chart.chartArea;
-    if (x < left || x > right) {
-      return;
-    }
-
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, top);
-    ctx.lineTo(x, bottom);
-    ctx.lineWidth = CROSSHAIR_LINE_WIDTH;
-    ctx.strokeStyle = CROSSHAIR_LINE_COLOR;
-    ctx.setLineDash(CROSSHAIR_LINE_DASH);
-    ctx.stroke();
-    ctx.restore();
+    drawChartCrosshair(chart, xScale.getPixelForValue(currentHoverBucket));
   },
 };

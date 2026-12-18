@@ -166,6 +166,7 @@ export const en = {
     },
     charts: {
       title: 'Charts',
+      tooltips: 'Tooltips',
       helpIntro: 'Two charts for the selected period.',
       helpWeightTerm: 'Weight',
       helpWeight:
