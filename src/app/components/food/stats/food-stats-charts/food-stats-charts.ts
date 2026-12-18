@@ -16,6 +16,7 @@ import {
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { ChartThemeService } from '@app/services/chart-theme.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
+import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { FoodProductHistoryStateService } from '@app/services/food/food-product-history-state.service';
 import { FoodSettingsService } from '@app/services/food/food-settings.service';
 import { FoodStatsService } from '@app/services/food/food-stats.service';
@@ -35,6 +36,7 @@ import {
 } from '@app/shared/chart-config';
 import { createCategorySyncCrosshair } from '@app/shared/category-sync-crosshair';
 import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors';
+import { foodTodayIso } from '@app/shared/food-day';
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
 import { parseIsoParts } from '@app/shared/utils';
@@ -271,6 +273,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected readonly deviceInfoService = inject(DeviceInfoService);
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
   private readonly foodStatsService = inject(FoodStatsService);
+  private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodSettingsService = inject(FoodSettingsService);
   protected readonly chartTooltipsEnabled$$ = this.foodSettingsService.chartTooltipsEnabled$$;
   private readonly telemetry = inject(TelemetryService);
@@ -301,9 +304,13 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     this.crosshair.setTooltipsEnabled(this.chartTooltipsEnabled$$());
   });
 
+  private readonly selectedDayCrosshairEffect = effect(() => {
+    const day = this.foodDiaryService.selectedDayIso$$();
+    this.crosshair.setSelectedDate(day === foodTodayIso() ? null : this.foodStatsService.getChartLabelForDay(day));
+  });
+
   private readonly chartsUpdateEffect = effect(() => {
     const data = this.foodStatsService.statsChartDataClipped$$();
-    this.crosshair.clear();
     const colors = this.chartColors$$();
     const bmiBands = this.bmiBands$$();
     this.telemetry.measure(

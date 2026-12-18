@@ -23,6 +23,65 @@ function mockChart(labels: string[], series: number[][]) {
 }
 
 describe('category sync crosshair', () => {
+  it('draws the selected day without tooltips, prioritizes hover and restores the selection on exit', () => {
+    const crosshair = createCategorySyncCrosshair();
+    const plugin = crosshair.plugin({ datasets: [0], anchorDataset: 0 });
+    const upper = mockChart(['2026-12-15', '2026-12-16', '2026-12-17'], [[80, 81, 82]]);
+    const lower = mockChart(['2026-12-15', '2026-12-16', '2026-12-17'], [[1000, 2000, 3000]]);
+    const render = (index: number | null, hasTooltip = false) => {
+      for (const { chart, tooltip, ctx } of [upper, lower]) {
+        ctx.moveTo.mockClear();
+        plugin.beforeDraw!(chart, { cancelable: true }, {});
+        plugin.afterDatasetsDraw!(chart, {}, {}, false);
+        if (index === null) {
+          expect(ctx.moveTo).not.toHaveBeenCalled();
+        } else {
+          expect(ctx.moveTo).toHaveBeenLastCalledWith(index, 5);
+        }
+        expect(tooltip).toHaveBeenLastCalledWith(
+          hasTooltip ? [{ datasetIndex: 0, index }] : [],
+          hasTooltip ? { x: index, y: index } : { x: 0, y: 0 },
+        );
+      }
+    };
+    plugin.afterInit!(upper.chart, {}, {});
+    plugin.afterInit!(lower.chart, {}, {});
+
+    try {
+      crosshair.setSelectedDate('2026-12-16');
+      render(1);
+      crosshair.setSelectedDate('2026-12-17');
+      render(2);
+
+      const hover = {
+        event: { type: 'mousemove' as const, x: 0, y: 10, native: null },
+        replay: false,
+        cancelable: true as const,
+        inChartArea: true,
+      };
+      plugin.beforeEvent!(upper.chart, hover, {});
+      render(0, true);
+      crosshair.setTooltipsEnabled(false);
+      render(0);
+      crosshair.setSelectedDate('2026-12-15');
+      crosshair.setSelectedDate('2026-12-16');
+      render(0);
+
+      plugin.beforeEvent!(upper.chart, { ...hover, inChartArea: false }, {});
+      render(1);
+      crosshair.setTooltipsEnabled(true);
+      render(1);
+      crosshair.setSelectedDate(null);
+      render(null);
+
+      crosshair.setSelectedDate('2026-12-14');
+      render(null);
+    } finally {
+      plugin.afterDestroy!(upper.chart, {}, {});
+      plugin.afterDestroy!(lower.chart, {}, {});
+    }
+  });
+
   it('selects matching dates in both directions, anchors to the preferred series and clears missing points', () => {
     const crosshair = createCategorySyncCrosshair();
     const weight = crosshair.plugin({ datasets: [0, 1], anchorDataset: 1 });
@@ -74,7 +133,7 @@ describe('category sync crosshair', () => {
       kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
       expect(lower.tooltip).toHaveBeenLastCalledWith([{ datasetIndex: 1, index: 1 }], { x: 1, y: 11 });
 
-      crosshair.clear();
+      weight.beforeEvent!(upper.chart, { ...hover(0), inChartArea: false }, {});
       weight.beforeDraw!(upper.chart, { cancelable: true }, {});
       kcal.beforeDraw!(lower.chart, { cancelable: true }, {});
       expect(upper.tooltip).toHaveBeenLastCalledWith([], { x: 0, y: 0 });

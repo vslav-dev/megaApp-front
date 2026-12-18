@@ -427,6 +427,24 @@ export class FoodStatsService extends BaseFoodService {
     return sliceChartData(data, start, end + 1);
   }
 
+  public getChartLabelForDay(day: string): string | null {
+    const dates = this.statsChartData$$().dates;
+    const start = this.selectedDateIdxStart$$();
+    const end = this.selectedDateIdxEnd$$();
+    const dayIndex = dates.indexOf(day);
+    if (dayIndex < 0 || dayIndex < start || dayIndex > end) return null;
+
+    const granularity = this.resolveGranularity(Math.min(end + 1, dates.length) - start);
+    if (granularity === 'day') return day;
+
+    const aggregated = granularity === 'week' ? this.weeklyAggregated$$() : this.monthlyAggregated$$();
+    const periodIndex = aggregated.periodStartIdx.findIndex((first, index) => {
+      const last = aggregated.periodEndIdx[index];
+      return first >= start && first <= dayIndex && last !== undefined && last >= dayIndex && last <= end;
+    });
+    return aggregated.data.dates[periodIndex] ?? null;
+  }
+
   private resolveGranularity(daysCount: number): 'day' | 'week' | 'month' {
     if (daysCount > FoodStatsService.GRANULARITY_MONTH_SWITCH_DAYS) return 'month';
     if (daysCount > FoodStatsService.GRANULARITY_WEEK_SWITCH_DAYS - 7) return 'week';
