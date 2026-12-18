@@ -64,6 +64,7 @@ export interface SegmentLabelLayout {
   durationPlacement: DurationPlacement | null;
   // The name wrapped by words onto two or more lines, or null for an unwrapped name.
   lines: string[] | null;
+  isVertical: boolean;
 }
 
 export interface DayLabel {
@@ -144,7 +145,7 @@ export function buildDaySegments(
     const endMinute = minutesOfDay(entry.endAt);
     // An entry ending exactly at midnight leaves a zero-length stub here, only there to be
     // dragged into this day — shown while the day's start has at least one snap step free.
-    if (endMinute === 0 && firstOwnStartMinute < Math.max(snapMinutes, 1)) continue;
+    if (endMinute === 0 && firstOwnStartMinute < snapMinutes) continue;
     segments.push({
       entryId: entry.id,
       startMinute: 0,
@@ -312,11 +313,18 @@ export function layoutSegmentLabel(
   // NBSP after the arrow keeps it glued to the first word when the name wraps.
   const name = (segment.isTrueStart ? '' : `◂${NBSP}`) + segment.label;
   const duration = shownMinutes === null ? '' : durationLabel(shownMinutes, units) + (segment.isTrueEnd ? '' : ' ▸');
-  const single: SegmentLabelLayout = { name, duration, durationPlacement: null, lines: null };
-  if (!measure || laneWidthPx <= 0) return single;
+  const single: SegmentLabelLayout = { name, duration, durationPlacement: null, lines: null, isVertical: false };
+  if (laneWidthPx <= 0) return single;
+
+  const blockWidth = ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * laneWidthPx;
+  // A block taller than it is wide reads better with its first word turned sideways.
+  if (blockWidth > 0 && blockWidth < rowHeightPx) {
+    return { ...single, name: name.split(' ')[0] ?? name, isVertical: true };
+  }
+  if (!measure) return single;
 
   const padding = isShortSegment(segment) ? SHORT_SEGMENT_PADDING_PX : SEGMENT_PADDING_PX;
-  const width = ((segment.endMinute - segment.startMinute) / MINUTES_PER_DAY) * laneWidthPx - 2 * padding;
+  const width = blockWidth - 2 * padding;
   const height = rowHeightPx - (segment.backgroundLabel === null ? 0 : BACKGROUND_BAND_PX);
   const nameWidth = measure(name);
   const maxLines = Math.floor(height / LINE_HEIGHT_PX);

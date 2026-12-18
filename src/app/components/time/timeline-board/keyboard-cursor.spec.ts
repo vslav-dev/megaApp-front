@@ -1,4 +1,15 @@
-import { cursorAt, gapAround, moveRange, pasteRange, resizeEnd, stepCursor, stepOnGrid } from './keyboard-cursor';
+import {
+  cursorAt,
+  cursorAtPointer,
+  gapAround,
+  jumpCursor,
+  jumpDayNumber,
+  moveRange,
+  pasteRange,
+  resizeEnd,
+  stepCursor,
+  stepOnGrid,
+} from './keyboard-cursor';
 
 // 09:00–10:00 and 12:00–12:05 + 12:05–13:00 (two entries back to back), 23:00–24:00.
 const RANGES = [
@@ -38,6 +49,29 @@ describe('cursorAt', () => {
   it('takes the nearest entry when the gap is too small for a slot', () => {
     const ranges = [{ start: 0, end: 600 }, { start: 605, end: 1440 }];
     expect(cursorAt(ranges, 601)).toEqual({ start: 0, end: 600 });
+  });
+});
+
+describe('cursorAtPointer', () => {
+  it('keeps the hovered free slot when its center snaps onto an entry', () => {
+    expect(cursorAtPointer(RANGES, 601, 600)).toEqual({ start: 600, end: 660 });
+    expect(cursorAtPointer(RANGES, 535, 540)).toEqual({ start: 480, end: 540 });
+  });
+
+  it('uses the actual hovered entry even when the snapped minute lands elsewhere', () => {
+    expect(cursorAtPointer(RANGES, 599, 600)).toEqual({ start: 540, end: 600 });
+    expect(cursorAtPointer(RANGES, 723, 720)).toEqual({ start: 720, end: 725 });
+  });
+
+  it('keeps a gap too short for the mouse preview unselected', () => {
+    expect(cursorAtPointer([{ start: 0, end: 600 }, { start: 605, end: 1440 }], 601, 600)).toBeNull();
+  });
+
+  it('can move a hovered slot by one step immediately', () => {
+    const hovered = cursorAtPointer(RANGES, 870, 870);
+    expect(hovered).toEqual({ start: 840, end: 900 });
+    if (!hovered) throw new Error('Expected a hovered slot');
+    expect(stepCursor(RANGES, hovered, -1, 30)).toEqual({ start: 810, end: 870 });
   });
 });
 
@@ -83,6 +117,72 @@ describe('stepOnGrid', () => {
   });
 });
 
+describe('jumpCursor', () => {
+  it('jumps directly to either end of a free stretch', () => {
+    const slot = { start: 900, end: 960 };
+    expect(jumpCursor(RANGES, slot, -1)).toEqual({ start: 780, end: 840 });
+    expect(jumpCursor(RANGES, slot, 1)).toEqual({ start: 1320, end: 1380 });
+  });
+
+  it('reaches either end of an entirely empty day and stops there', () => {
+    expect(jumpCursor([], { start: 900, end: 960 }, -1)).toEqual({ start: 0, end: 60 });
+    expect(jumpCursor([], { start: 0, end: 60 }, -1)).toEqual({ start: 0, end: 60 });
+    expect(jumpCursor([], { start: 900, end: 960 }, 1)).toEqual({ start: 1380, end: 1440 });
+    expect(jumpCursor([], { start: 1380, end: 1440 }, 1)).toEqual({ start: 1380, end: 1440 });
+  });
+
+  it('traverses consecutive entries even when ranges are unordered', () => {
+    const ranges = [
+      { start: 600, end: 720 },
+      { start: 480, end: 600 },
+      { start: 720, end: 840 },
+    ];
+    expect(jumpCursor(ranges, { start: 600, end: 720 }, -1)).toEqual({ start: 480, end: 600 });
+    expect(jumpCursor(ranges, { start: 600, end: 720 }, 1)).toEqual({ start: 720, end: 840 });
+  });
+
+  it('crosses a boundary in an ordinary step when already at the edge', () => {
+    expect(jumpCursor(RANGES, { start: 780, end: 840 }, -1)).toEqual({ start: 725, end: 780 });
+    expect(jumpCursor(RANGES, { start: 720, end: 725 }, -1)).toEqual({ start: 660, end: 720 });
+    expect(jumpCursor(RANGES, { start: 1320, end: 1380 }, 1)).toEqual({ start: 1380, end: 1440 });
+    expect(jumpCursor(RANGES, { start: 1380, end: 1440 }, -1)).toEqual({ start: 1320, end: 1380 });
+  });
+
+  it('moves between alternating single entries and short gaps like normal arrows', () => {
+    const ranges = [{ start: 60, end: 120 }, { start: 180, end: 240 }];
+    expect(jumpCursor(ranges, { start: 60, end: 120 }, 1)).toEqual({ start: 120, end: 180 });
+    expect(jumpCursor(ranges, { start: 120, end: 180 }, 1)).toEqual({ start: 180, end: 240 });
+  });
+
+  it('skips an unselectable gap when crossing it', () => {
+    const ranges = [{ start: 0, end: 600 }, { start: 605, end: 1440 }];
+    expect(jumpCursor(ranges, { start: 0, end: 600 }, 1)).toEqual({ start: 605, end: 1440 });
+  });
+});
+
+describe('jumpDayNumber', () => {
+  const isOccupied = (day: number) => day >= 3 && day <= 5;
+
+  it('jumps to the edge of consecutive occupied days', () => {
+    expect(jumpDayNumber(4, -1, 0, 9, isOccupied)).toBe(3);
+    expect(jumpDayNumber(4, 1, 0, 9, isOccupied)).toBe(5);
+  });
+
+  it('jumps to the edge of consecutive free days', () => {
+    expect(jumpDayNumber(0, 1, 0, 9, isOccupied)).toBe(2);
+    expect(jumpDayNumber(9, -1, 0, 9, isOccupied)).toBe(6);
+    expect(jumpDayNumber(7, 1, 0, 9, isOccupied)).toBe(9);
+  });
+
+  it('crosses to the adjacent day at a boundary and stops at the history edge', () => {
+    expect(jumpDayNumber(3, -1, 0, 9, isOccupied)).toBe(2);
+    expect(jumpDayNumber(2, 1, 0, 9, isOccupied)).toBe(3);
+    expect(jumpDayNumber(5, 1, 0, 9, isOccupied)).toBe(6);
+    expect(jumpDayNumber(0, -1, 0, 9, isOccupied)).toBe(0);
+    expect(jumpDayNumber(9, 1, 0, 9, isOccupied)).toBe(9);
+  });
+});
+
 describe('resizeEnd', () => {
   it('moves the end a step on the grid', () => {
     expect(resizeEnd(RANGES, { start: 600, end: 660 }, 1, 15)).toEqual({ start: 600, end: 675 });
@@ -102,10 +202,6 @@ describe('resizeEnd', () => {
     expect(resizeEnd(RANGES, { start: 600, end: 630 }, -1, 15)).toEqual({ start: 600, end: 615 });
     expect(resizeEnd(RANGES, { start: 600, end: 615 }, -1, 15)).toEqual({ start: 600, end: 615 });
     expect(resizeEnd([], { start: 990, end: 1050 }, -1, 60)).toEqual({ start: 990, end: 1050 });
-  });
-
-  it('never gets shorter than the minimum with a small step', () => {
-    expect(resizeEnd(RANGES, { start: 600, end: 611 }, -1, 1)).toEqual({ start: 600, end: 610 });
   });
 
   it('never lengthens a range already shorter than a step', () => {

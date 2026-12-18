@@ -17,7 +17,7 @@ import { merge } from 'rxjs';
 import { I18nService } from '@app/services/i18n.service';
 import { KeyboardService } from '@app/services/keyboard.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
-import { TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
+import { DEFAULT_SNAP_MINUTES, TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
 import { isConfirmedEntry, TimeEntriesService } from '@app/services/time/time-entries.service';
 import { TimeEntry, TimeEntryCreateInput, TimeEntrySelection } from '@app/shared/time-types';
 import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
@@ -36,9 +36,12 @@ import { localNow } from './local-now';
 import { rowWindow, sameRowRange } from './row-window';
 import {
   cursorAt,
+  cursorAtPointer,
   DEFAULT_DURATION_MINUTES,
   entryAt,
   gapAround,
+  jumpCursor,
+  jumpDayNumber,
   midpoint,
   MIN_DURATION_MINUTES,
   moveRange,
@@ -46,6 +49,7 @@ import {
   pasteRange,
   Range,
   resizeEnd,
+  slotInGap,
   stepCursor,
   stepOnGrid,
 } from './keyboard-cursor';
@@ -141,7 +145,7 @@ interface CopiedEntry extends TimeEntrySelection {
   imports: [ActivityPicker, TimelineRow],
 })
 export class TimelineBoard {
-  public readonly snapMinutesInput = input<number>(15);
+  public readonly snapMinutesInput = input<number>(DEFAULT_SNAP_MINUTES);
 
   private readonly timelineScrollElem = viewChild<ElementRef<HTMLDivElement>>('timelineScrollElem');
   private readonly laneMeasureElem = viewChild<ElementRef<HTMLDivElement>>('laneMeasureElem');
@@ -353,8 +357,8 @@ export class TimelineBoard {
   private readonly hoveredSegment$$ = signal<HoveredSegment | null>(null);
   protected readonly pickerState$$ = signal<PickerState | null>(null);
 
-  // Keyboard mode: the first arrow key puts the cursor where the mouse points on the lanes, or else
-  // on today's last hour; a real mouse move or Escape takes it away. While it is there, it
+  // Keyboard mode starts from the mouse's selection, or today's last hour if there is none.
+  // A real mouse move or Escape takes it away. While it is there, it
   // replaces the mouse's preview and hides the mouse pointer.
   private readonly keyboardCursor$$ = signal<KeyboardCursor | null>(null);
   protected readonly isKeyboardMode$$ = computed(() => this.keyboardCursor$$() !== null);
@@ -384,19 +388,25 @@ export class TimelineBoard {
   private copiedEntry: CopiedEntry | null = null;
 
   private readonly keyboardService = inject(KeyboardService);
-  // Arrows move the cursor; Shift+←/→ resize the slot or entry under it by its end; Cmd+Shift (or
+  // Arrows move the cursor; Option+arrows jump to the edge of a free or occupied stretch.
+  // Shift+←/→ resize the slot or entry under it by its end; Cmd+Shift (or
   // Ctrl+Shift) + arrows move the entry; Cmd/Ctrl+C copies the entry, Cmd/Ctrl+V pastes it onto a
   // free slot. The picker, while open, handles the keys itself.
   private readonly keyboardSubscription = merge(
     ...ARROWS.flatMap((code) => [
       this.keyboardService.shortcut$({ code, allowRepeat: true, when: () => this.isKeyboardFree() }),
+      this.keyboardService.shortcut$({ code, altKey: true, allowRepeat: true, when: () => this.isKeyboardFree() }),
       this.keyboardService.shortcut$({ code, shiftKey: true, metaKey: true, allowRepeat: true, when: () => this.hasCursor() }),
       this.keyboardService.shortcut$({ code, shiftKey: true, ctrlKey: true, allowRepeat: true, when: () => this.hasCursor() }),
     ]),
     ...[KeyCode.ArrowLeft, KeyCode.ArrowRight].map((code) =>
       this.keyboardService.shortcut$({ code, shiftKey: true, allowRepeat: true, when: () => this.hasCursor() }),
     ),
-    ...[KeyCode.Enter, KeyCode.Escape, KeyCode.Delete, KeyCode.Backspace].map((code) =>
+    this.keyboardService.shortcut$({
+      code: KeyCode.Enter,
+      when: () => this.isKeyboardFree() && (this.keyboardCursor$$() !== null || this.cursorUnderPointer() !== null),
+    }),
+    ...[KeyCode.Escape, KeyCode.Delete, KeyCode.Backspace].map((code) =>
       this.keyboardService.shortcut$({ code, when: () => this.hasCursor() }),
     ),
     ...[{ metaKey: true }, { ctrlKey: true }].flatMap((modifier) => [
@@ -877,14 +887,7 @@ export class TimelineBoard {
   // The default slot for a click: up to an hour, centered on the snapped click point, inside the gap.
   private findGapSlot(dayIso: string, rawMinute: number): Range | null {
     const gap = this.findGap(dayIso, rawMinute);
-    if (!gap) return null;
-
-    const duration = Math.min(DEFAULT_DURATION_MINUTES, gap.end - gap.start);
-    if (duration < MIN_DURATION_MINUTES) return null;
-
-    const snappedCenter = this.snapValue(rawMinute);
-    const start = Math.max(gap.start, Math.min(snappedCenter - duration / 2, gap.end - duration));
-    return { start, end: start + duration };
+    return gap ? slotInGap(gap, this.snapValue(rawMinute)) : null;
   }
 
   //                                                            ~~~ KEYBOARD ~~~
@@ -914,17 +917,21 @@ export class TimelineBoard {
     const isMove = event.shiftKey && (event.metaKey || event.ctrlKey);
     if (!isMove && !event.shiftKey) this.commitKeyboardGesture();
 
-    const cursor = this.keyboardCursor$$();
-    if (cursor && code === KeyCode.KeyC) {
+    let cursor = this.keyboardCursor$$();
+    if (!cursor) {
+      cursor = this.cursorUnderPointer();
+      if (!cursor) {
+        if (code !== KeyCode.Enter) this.placeCursorOnLastHour();
+        return;
+      }
+      this.setCursor(cursor);
+    }
+    if (code === KeyCode.KeyC) {
       this.copyAtCursor(cursor);
       return;
     }
-    if (cursor && code === KeyCode.KeyV) {
+    if (code === KeyCode.KeyV) {
       this.pasteAtCursor(cursor);
-      return;
-    }
-    if (!cursor) {
-      if (!this.placeCursorUnderPointer()) this.placeCursorOnLastHour();
       return;
     }
     const direction = code === KeyCode.ArrowLeft || code === KeyCode.ArrowUp ? -1 : 1;
@@ -938,9 +945,9 @@ export class TimelineBoard {
     } else if (code === KeyCode.Delete || code === KeyCode.Backspace) {
       this.deleteAtCursor(cursor);
     } else if (isAlongDay) {
-      this.moveCursorAlongDay(cursor, direction);
+      this.moveCursorAlongDay(cursor, direction, event.altKey);
     } else {
-      this.moveCursorToDay(cursor, direction);
+      this.moveCursorToDay(cursor, direction, event.altKey);
     }
   }
 
@@ -959,7 +966,7 @@ export class TimelineBoard {
   // A slot's end grows or shrinks within its gap and its day, and the slot stays sized until a
   // plain arrow moves it on at the usual size. An entry's end goes live until the keys go up.
   private resizeAtCursor(cursor: KeyboardCursor, direction: 1 | -1): void {
-    const step = this.snapMinutesInput() || 1;
+    const step = this.snapMinutesInput();
     const entry = this.gestureBase();
     if (!entry) {
       if (this.keyboardEntry$$()) return;
@@ -979,7 +986,7 @@ export class TimelineBoard {
     if (!entry) return;
     const current = { start: entry.startAbs, end: entry.endAbs };
     const delta = isAlongDay
-      ? stepOnGrid(current.start, direction, this.snapMinutesInput() || 1) - current.start
+      ? stepOnGrid(current.start, direction, this.snapMinutesInput()) - current.start
       : direction * MINUTES_PER_DAY;
     const target = { start: current.start + delta, end: current.end + delta };
     const startDay = Math.floor(target.start / MINUTES_PER_DAY);
@@ -1107,17 +1114,18 @@ export class TimelineBoard {
   }
 
   // The entry or the slot the mouse points at, as the mouse would show it. Read from the screen
-  // now: the board may have scrolled under the still pointer. False off the lanes.
-  private placeCursorUnderPointer(): boolean {
-    if (!this.lastPointer) return false;
+  // now: the board may have scrolled under the still pointer.
+  private cursorUnderPointer(): KeyboardCursor | null {
+    if (!this.lastPointer) return null;
     const { clientX, clientY } = this.lastPointer;
     const laneEl = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('.lane');
     const dayIso = laneEl?.dataset['dayIso'];
-    if (!laneEl || !dayIso) return false;
+    if (!laneEl || !dayIso) return null;
     const laneRect = laneEl.getBoundingClientRect();
-    const anchorMinute = this.snapValue(((clientX - laneRect.left) / laneRect.width) * MINUTES_PER_DAY);
-    this.setCursor({ dayIso, range: cursorAt(this.dayRanges(dayIso), anchorMinute), anchorMinute });
-    return true;
+    const rawMinute = ((clientX - laneRect.left) / laneRect.width) * MINUTES_PER_DAY;
+    const anchorMinute = this.snapValue(rawMinute);
+    const range = cursorAtPointer(this.dayRanges(dayIso), rawMinute, anchorMinute);
+    return range ? { dayIso, range, anchorMinute } : null;
   }
 
   // The hour that ends at the current time, snapped.
@@ -1128,14 +1136,24 @@ export class TimelineBoard {
     this.setCursor({ dayIso, range: cursorAt(this.dayRanges(dayIso), anchorMinute), anchorMinute });
   }
 
-  private moveCursorAlongDay(cursor: KeyboardCursor, direction: 1 | -1): void {
-    const range = stepCursor(this.dayRanges(cursor.dayIso), cursor.range, direction, this.snapMinutesInput() || 1);
+  private moveCursorAlongDay(cursor: KeyboardCursor, direction: 1 | -1, jump: boolean): void {
+    const ranges = this.dayRanges(cursor.dayIso);
+    const range = jump
+      ? jumpCursor(ranges, cursor.range, direction)
+      : stepCursor(ranges, cursor.range, direction, this.snapMinutesInput());
     this.setCursor({ dayIso: cursor.dayIso, range, anchorMinute: midpoint(range) });
   }
 
-  private moveCursorToDay(cursor: KeyboardCursor, direction: 1 | -1): void {
-    const dayNumber = dayIsoToDayNumber(cursor.dayIso) + direction;
-    if (dayNumber < this.firstDayNumber$$() || dayNumber > this.lastVisibleDayNumber$$()) return;
+  private moveCursorToDay(cursor: KeyboardCursor, direction: 1 | -1, jump: boolean): void {
+    const currentDay = dayIsoToDayNumber(cursor.dayIso);
+    const dayNumber = jump
+      ? jumpDayNumber(currentDay, direction, this.firstDayNumber$$(), this.lastVisibleDayNumber$$(), (day) => {
+          const ranges = this.dayRanges(dayNumberToDayIso(day));
+          const range = day === currentDay ? cursor.range : cursorAt(ranges, cursor.anchorMinute);
+          return entryAt(ranges, midpoint(range)) !== undefined;
+        })
+      : currentDay + direction;
+    if (dayNumber === currentDay || dayNumber < this.firstDayNumber$$() || dayNumber > this.lastVisibleDayNumber$$()) return;
     const dayIso = dayNumberToDayIso(dayNumber);
     this.setCursor({ ...cursor, dayIso, range: cursorAt(this.dayRanges(dayIso), cursor.anchorMinute) });
   }
@@ -1203,7 +1221,6 @@ export class TimelineBoard {
 
   private snapValue(absMinutes: number): number {
     const snap = this.snapMinutesInput();
-    if (!snap) return Math.round(absMinutes);
     return Math.round(absMinutes / snap) * snap;
   }
 

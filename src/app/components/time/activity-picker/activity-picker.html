@@ -5,8 +5,7 @@
        class="picker-panel"
        [class.visible]="isPositioned$$()"
        [class.opens-left]="opensLeft$$()"
-       [style.left.px]="fixedLeft$$()"
-       [style.right.px]="fixedRight$$()"
+       [style.--picker-anchor-x]="`${anchorX$$()}px`"
        [style.top.px]="fixedTop$$()"
        [style.height.px]="panelHeightPx$$()"
        (click)="$event.stopPropagation()">

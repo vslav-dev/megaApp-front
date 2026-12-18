@@ -105,11 +105,8 @@ export class ActivityPicker implements OnInit {
   protected readonly allActiveVariants$$ = computed(() =>
     this.timeCatalogueService.variants$$().filter((variant) => !variant.isArchived),
   );
-  protected readonly fixedLeft$$ = computed(() =>
-    this.opensLeft$$() ? null : Math.max(this.anchorInput().left, VIEWPORT_MARGIN_PX),
-  );
-  protected readonly fixedRight$$ = computed(() =>
-    this.opensLeft$$() ? Math.max(window.innerWidth - this.anchorInput().right, VIEWPORT_MARGIN_PX) : null,
+  protected readonly anchorX$$ = computed(() =>
+    this.opensLeft$$() ? this.anchorInput().right : this.anchorInput().left,
   );
   // The activities column's own height, fixed once measured: the other columns scroll inside it.
   protected readonly panelHeightPx$$ = signal<number | null>(null);
@@ -290,9 +287,13 @@ export class ActivityPicker implements OnInit {
     const [firstItem] = this.columnItems(next);
     if (!firstItem) return;
     this.keyboardColumn$$.set(next);
-    if (column === PickerColumn.Backgrounds) this.keyboardBackgroundId$$.set(null);
+    if (direction < 0) {
+      if (column === PickerColumn.Variants) this.targetVariant(null);
+      if (column === PickerColumn.Backgrounds) this.keyboardBackgroundId$$.set(null);
+      return;
+    }
     const isPickedThere = this.columnItems(next).some((item) => item.id === this.pickedIdIn(next));
-    if (direction > 0 && !isPickedThere) this.pick(next, firstItem.id);
+    if (!isPickedThere) this.pick(next, firstItem.id);
   }
 
   private confirmPicked(): void {
@@ -349,8 +350,16 @@ export class ActivityPicker implements OnInit {
   private scrollPickedIntoView(column: PickerColumn): void {
     afterNextRender(
       () => {
-        const columnEl = this.panelElem()?.nativeElement.querySelectorAll(':scope > .picker-column')[column];
-        columnEl?.querySelector('.picker-item.open')?.scrollIntoView({ block: 'nearest' });
+        const columnEl = this.panelElem()?.nativeElement.querySelectorAll<HTMLElement>(':scope > .picker-column')[column];
+        const item = columnEl?.querySelector('.picker-item.open');
+        if (!columnEl || !item) return;
+        const columnRect = columnEl.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+        if (itemRect.top < columnRect.top) {
+          columnEl.scrollTop += itemRect.top - columnRect.top;
+        } else if (itemRect.bottom > columnRect.bottom) {
+          columnEl.scrollTop += itemRect.bottom - columnRect.bottom;
+        }
       },
       { injector: this.injector },
     );

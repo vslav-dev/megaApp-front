@@ -55,7 +55,6 @@ export class TimeScreen implements OnInit {
   protected readonly activeView$$ = signal<TimeScreenView>(TimeScreenView.Entry);
 
   protected readonly snapToggleItems: VToggleItem[] = [
-    { id: '1', label: '1' },
     { id: '15', label: '15' },
     { id: '30', label: '30' },
     { id: '60', label: '60' },

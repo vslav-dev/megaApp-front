@@ -19,11 +19,13 @@
   position: fixed;
   display: flex;
   align-items: flex-start;
-  max-width: calc(100vw - 2 * var(--unit-2));
+  left: var(--picker-anchor-x);
+  width: max-content;
+  max-width: calc(100% - var(--picker-anchor-x) - var(--unit-2));
   background: var(--v-color-surface);
   border-radius: var(--unit-2);
   box-shadow: 0 6px 20px var(--v-shadow-color-dark-strong);
-  overflow: hidden;
+  overflow: clip;
   opacity: 0;
   transition: opacity var(--animation-duration-fast) ease;
 }
@@ -56,20 +58,24 @@
   pointer-events: none;
 }
 
-// Never scrolls, so no scrollbar ever adds to the measured width.
+// Reserve space for a scrollbar when estimating the widest possible visible column.
 .picker-sizer .picker-column {
   max-height: none;
-  overflow: visible;
+  overflow-y: scroll;
 }
 
 // Opening to the left: the same columns, mirrored, so the activities column stays at the click.
 .picker-panel.opens-left {
   flex-direction: row-reverse;
+  transform: translateX(-100%);
+  max-width: calc(var(--picker-anchor-x) - var(--unit-2));
 }
 
 // The columns after the first fill the panel's height, scrolling what doesn't fit.
 .picker-column + .picker-column {
   align-self: stretch;
+  flex-shrink: 1;
+  min-width: 0;
   border-left: 1px solid var(--v-color-border-subtle);
 }
 
@@ -121,6 +127,8 @@
 
 .picker-name {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .picker-empty {

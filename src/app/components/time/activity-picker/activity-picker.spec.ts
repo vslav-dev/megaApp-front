@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { TimeEntriesService } from '@app/services/time/time-entries.service';
 import { TimeActivity, TimeEntrySelection, TimeVariant } from '@app/shared/time-types';
-import { ActivityPicker } from './activity-picker';
+import { ActivityPicker, PickerAnchor } from './activity-picker';
 
 function activity(id: number, name: string): TimeActivity {
   return { id, name, color: '#336699', isArchived: false, createdAt: '', updatedAt: '' };
@@ -24,7 +24,10 @@ const reddit = variant(21, media.id, 'Reddit');
 const mealVariant = variant(30, meal.id, 'Meal');
 const allVariants = [ats, terraria, youtube, reddit, mealVariant];
 
-function setup(initialSelection: TimeEntrySelection | null = null) {
+function setup(
+  initialSelection: TimeEntrySelection | null = null,
+  anchor: PickerAnchor = { left: 10, right: 60, top: 10, bottom: 30 },
+) {
   TestBed.configureTestingModule({
     providers: [
       {
@@ -48,7 +51,7 @@ function setup(initialSelection: TimeEntrySelection | null = null) {
   });
 
   const fixture = TestBed.createComponent(ActivityPicker);
-  fixture.componentRef.setInput('anchorInput', { left: 10, right: 60, top: 10, bottom: 30 });
+  fixture.componentRef.setInput('anchorInput', anchor);
   fixture.componentRef.setInput('hourInput', 12);
   fixture.componentRef.setInput('initialSelectionInput', initialSelection);
   const confirmed: TimeEntrySelection[] = [];
@@ -81,6 +84,26 @@ function click(fixture: ComponentFixture<ActivityPicker>, element: HTMLElement):
 function isBackgroundColumnShown(fixture: ComponentFixture<ActivityPicker>): boolean {
   return fixture.nativeElement.querySelector('.picker-backgrounds') !== null;
 }
+
+describe('ActivityPicker positioning', () => {
+  it.each([
+    { opensLeft: false, left: 10, right: 60 },
+    { opensLeft: true, left: window.innerWidth - 4, right: window.innerWidth - 1 },
+  ])('keeps its anchor while columns change (opensLeft=$opensLeft)', ({ opensLeft, left, right }) => {
+    const { fixture } = setup(null, { left, right, top: 10, bottom: 30 });
+    fixture.detectChanges();
+    const panel: HTMLElement = fixture.nativeElement.querySelector('.picker-panel');
+    const anchor = opensLeft ? right : left;
+    expect(panel.classList.contains('opens-left')).toBe(opensLeft);
+    expect(panel.style.getPropertyValue('--picker-anchor-x')).toBe(anchor + 'px');
+    hover(fixture, item(fixture, 0, 'Media'));
+    hover(fixture, item(fixture, 1, 'Reddit'));
+    hover(fixture, item(fixture, 0, 'Meal'));
+    hover(fixture, item(fixture, 0, 'Game'));
+    expect(panel.classList.contains('opens-left')).toBe(opensLeft);
+    expect(panel.style.getPropertyValue('--picker-anchor-x')).toBe(anchor + 'px');
+  });
+});
 
 describe('ActivityPicker with a mouse', () => {
   it('opens columns on hover and saves variant and background on one click', () => {
@@ -195,11 +218,6 @@ function press(fixture: ComponentFixture<ActivityPicker>, code: string): void {
 }
 
 describe('ActivityPicker with the keyboard', () => {
-  // jsdom lays nothing out and has no scrollIntoView.
-  beforeAll(() => {
-    Element.prototype.scrollIntoView = () => undefined;
-  });
-
   it('picks the first activity on down, opening its variants', () => {
     const { fixture } = setup();
     press(fixture, 'ArrowDown');
@@ -251,10 +269,34 @@ describe('ActivityPicker with the keyboard', () => {
     press(fixture, 'ArrowDown');
     press(fixture, 'ArrowRight');
     press(fixture, 'ArrowLeft');
+    expect(item(fixture, 1, 'ATS').classList.contains('open')).toBe(false);
+    expect(isBackgroundColumnShown(fixture)).toBe(false);
     press(fixture, 'ArrowDown');
 
     expect(item(fixture, 0, 'Meal').classList.contains('open')).toBe(true);
     expect(column(fixture, 1).textContent).not.toContain('ATS');
+  });
+
+  it('clears each departed column when going back from a background', () => {
+    const { fixture } = setup();
+
+    press(fixture, 'ArrowDown');
+    press(fixture, 'ArrowRight');
+    press(fixture, 'ArrowDown');
+    press(fixture, 'ArrowRight');
+    expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(true);
+
+    press(fixture, 'ArrowLeft');
+    expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(false);
+    expect(item(fixture, 1, 'Terraria').classList.contains('open')).toBe(true);
+
+    press(fixture, 'ArrowLeft');
+    expect(item(fixture, 1, 'Terraria').classList.contains('open')).toBe(false);
+    expect(isBackgroundColumnShown(fixture)).toBe(false);
+    expect(item(fixture, 0, 'Game').classList.contains('open')).toBe(true);
+
+    press(fixture, 'ArrowRight');
+    expect(item(fixture, 1, 'ATS').classList.contains('open')).toBe(true);
   });
 
   it('does nothing on Enter before an arrow key', () => {
@@ -265,10 +307,6 @@ describe('ActivityPicker with the keyboard', () => {
 });
 
 describe('ActivityPicker with the keyboard, editing an entry', () => {
-  beforeAll(() => {
-    Element.prototype.scrollIntoView = () => undefined;
-  });
-
   it('starts on the background and keeps it on Enter', () => {
     const { fixture, confirmed } = setup({ variantId: ats.id, backgroundVariantId: youtube.id });
     expect(item(fixture, 2, 'Youtube').classList.contains('open')).toBe(true);

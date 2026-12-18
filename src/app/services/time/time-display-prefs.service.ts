@@ -6,10 +6,9 @@ const SETTINGS_COLLAPSED_STORAGE_KEY = 'time_settings_collapsed';
 const SNAP_MINUTES_STORAGE_KEY = 'time_snap_minutes';
 const BOTTOM_GAP_ROWS_STORAGE_KEY = 'time_bottom_gap_rows';
 
-const DEFAULT_ROW_HEIGHT_PX = 28;
-const DEFAULT_SNAP_MINUTES = 15;
-// About a quarter of a laptop screen at the default row height.
-const DEFAULT_BOTTOM_GAP_ROWS = 8;
+const DEFAULT_ROW_HEIGHT_PX = 38;
+export const DEFAULT_SNAP_MINUTES = 30;
+const DEFAULT_BOTTOM_GAP_ROWS = 9;
 
 export const MIN_LANE_HEIGHT_PX = 16;
 export const MAX_LANE_HEIGHT_PX = 48;

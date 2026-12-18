@@ -37,10 +37,18 @@ export function gapAround(ranges: Range[], minute: number): Range {
 export function cursorAt(ranges: Range[], minute: number): Range {
   const entry = entryAt(ranges, minute);
   if (entry) return entry;
-  const gap = gapAround(ranges, minute);
+  return slotInGap(gapAround(ranges, minute), minute) ?? nearestRange(ranges, minute);
+}
+
+// Hit-test at the actual mouse position; snap only the center of a free slot.
+export function cursorAtPointer(ranges: Range[], rawMinute: number, snappedCenter: number): Range | null {
+  return entryAt(ranges, rawMinute) ?? slotInGap(gapAround(ranges, rawMinute), snappedCenter);
+}
+
+export function slotInGap(gap: Range, center: number): Range | null {
   const duration = Math.min(DEFAULT_DURATION_MINUTES, gap.end - gap.start);
-  if (duration < MIN_DURATION_MINUTES) return nearestRange(ranges, minute);
-  const start = Math.max(gap.start, Math.min(minute - duration / 2, gap.end - duration));
+  if (duration < MIN_DURATION_MINUTES) return null;
+  const start = Math.max(gap.start, Math.min(center - duration / 2, gap.end - duration));
   return { start, end: start + duration };
 }
 
@@ -57,6 +65,48 @@ export function stepCursor(ranges: Range[], cursor: Range, direction: 1 | -1, st
   const start = Math.max(gap.start, Math.min(desiredStart, gap.end - duration));
   if (start !== cursor.start || start + duration !== cursor.end) return { start, end: start + duration };
   return entryBeyond(ranges, direction > 0 ? gap.end : gap.start, direction) ?? cursor;
+}
+
+// Jump to the last slot or entry of a continuous free or occupied stretch.
+// Once at its edge, cross into the adjacent stretch with a normal step.
+export function jumpCursor(ranges: Range[], cursor: Range, direction: 1 | -1): Range {
+  const entry = entryAt(ranges, midpoint(cursor));
+  if (entry) {
+    let last = entry;
+    let next = entryBeyond(ranges, direction > 0 ? last.end : last.start, direction);
+    while (next) {
+      last = next;
+      next = entryBeyond(ranges, direction > 0 ? last.end : last.start, direction);
+    }
+    return last === entry ? stepFromEntry(ranges, entry, direction) : last;
+  }
+
+  const gap = gapAround(ranges, midpoint(cursor));
+  const edge = direction > 0 ? gap.end : gap.start;
+  if ((direction > 0 ? cursor.end : cursor.start) === edge) {
+    return entryBeyond(ranges, edge, direction) ?? cursor;
+  }
+  return slotInGap(gap, edge) ?? cursor;
+}
+
+// The same jump across days, along the cursor's fixed anchor minute.
+export function jumpDayNumber(
+  day: number,
+  direction: 1 | -1,
+  firstDay: number,
+  lastDay: number,
+  isOccupied: (day: number) => boolean,
+): number {
+  let next = day + direction;
+  if (next < firstDay || next > lastDay) return day;
+  const occupied = isOccupied(day);
+  if (isOccupied(next) !== occupied) return next;
+
+  while (next >= firstDay && next <= lastDay && isOccupied(next) === occupied) {
+    day = next;
+    next += direction;
+  }
+  return day;
 }
 
 function stepFromEntry(ranges: Range[], entry: Range, direction: 1 | -1): Range {

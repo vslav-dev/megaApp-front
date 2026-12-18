@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: var(--date-col-w) minmax(0, 1fr);
   column-gap: var(--unit-3);
-  height: var(--row-h, 28px);
+  height: var(--row-h, 38px);
   min-width: 0;
   flex: 0 0 auto;
   // Inside the height (border-box everywhere): the board's virtualization math takes every row
@@ -90,7 +90,7 @@
 .lane {
   position: relative;
   min-width: 0;
-  height: var(--row-h, 28px);
+  height: var(--row-h, 38px);
   border-radius: var(--unit-2);
   background: var(--v-color-surface-accent);
   overflow: visible;
@@ -248,6 +248,18 @@
   min-width: 0;
 }
 
+.seg-vertical {
+  justify-content: center;
+}
+
+.seg-vertical .seg-name {
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  max-height: 100%;
+  padding-top: 2px;
+  line-height: 13px;
+}
+
 .seg-duration {
   white-space: nowrap;
   flex-shrink: 0;
@@ -308,6 +320,7 @@
 
 // Keyboard mode hides the mouse pointer until the mouse moves. The board hides it elsewhere.
 :host-context(.keyboard-mode) {
+
   .lane,
   .seg,
   .seg::before,

@@ -109,10 +109,10 @@ describe('timeline-segments', () => {
     it('drops the midnight stub when the next day starts within one snap step', () => {
       const entries = [
         entry(1, sleep.id, '2026-12-10T22:00:00', '2026-12-11T00:00:00'),
-        entry(2, youtube.id, '2026-12-11T00:10:00', '2026-12-11T01:00:00'),
+        entry(2, youtube.id, '2026-12-11T00:20:00', '2026-12-11T01:00:00'),
       ];
-      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15).map((item) => item.entryId)).toEqual([2]);
-      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 5).map((item) => item.entryId)).toEqual([1, 2]);
+      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 30).map((item) => item.entryId)).toEqual([2]);
+      expect(buildDaySegments('2026-12-11', index(entries), activityById, variantById, 15).map((item) => item.entryId)).toEqual([1, 2]);
     });
   });
 
@@ -201,7 +201,26 @@ describe('timeline-segments', () => {
         duration,
         durationPlacement,
         lines: null,
+        isVertical: false,
       });
+    });
+
+    // The lane is 1 px per minute and the row 38 px tall: a block narrower than that is turned sideways.
+    it.each([15, 30, 37])('renders the first word vertically for a block %i px wide', (minutes) => {
+      const layout = layoutSegmentLabel(segment({ label: 'Youtube video', endMinute: minutes }), units, lane, 38, measure);
+      expect(layout.name).toBe('Youtube');
+      expect(layout.isVertical).toBe(true);
+      expect(layout.durationPlacement).toBeNull();
+    });
+
+    it('keeps the label horizontal once the block is as wide as the row is tall', () => {
+      const layout = layoutSegmentLabel(segment({ label: 'Youtube video', endMinute: 38 }), units, lane, 38, measure);
+      expect(layout.isVertical).toBe(false);
+    });
+
+    it('stays horizontal while the lane is unmeasured', () => {
+      const layout = layoutSegmentLabel(segment({ label: 'Youtube video', endMinute: 15 }), units, 0, 38, measure);
+      expect(layout.isVertical).toBe(false);
     });
 
     it('uses the second line only when the full name fits above it', () => {
@@ -212,7 +231,7 @@ describe('timeline-segments', () => {
       expect(wrapped.durationPlacement).toBeNull();
 
       const wider = layoutSegmentLabel({ ...threeHours, endMinute: 210, durationMinutes: 210 }, ru.metrics.units, 1200, 32, measure);
-      expect(wider).toEqual({ name: label, duration: '3ч 30м', durationPlacement: DurationPlacement.Below, lines: null });
+      expect(wider).toEqual({ name: label, duration: '3ч 30м', durationPlacement: DurationPlacement.Below, lines: null, isVertical: false });
     });
 
     it('requires enough height above the background band for both lines', () => {
@@ -250,6 +269,7 @@ describe('timeline-segments', () => {
         duration: '12h',
         durationPlacement: null,
         lines: null,
+        isVertical: false,
       });
     });
   });

@@ -83,7 +83,7 @@ export const CACHE_KEY_VERSIONS = {
   time_catalogue: 1,
   time_row_height_px: 1,
   time_settings_collapsed: 1,
-  time_snap_minutes: 1,
+  time_snap_minutes: 2,
   time_bottom_gap_rows: 1,
 } as const satisfies Record<string, number>;
 
