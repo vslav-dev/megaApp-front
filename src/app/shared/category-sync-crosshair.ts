@@ -69,6 +69,15 @@ export function createCategorySyncCrosshair(): {
       },
       beforeEvent(chart, args) {
         if (args.replay) return;
+        const native = args.event.native;
+        if (native?.type === 'touchend') {
+          setHoveredDate(null);
+          return false;
+        }
+        // Touch events keep tracking the finger even when the browser cancels its pointer events.
+        // Pointer hover is only for the mouse/pen, so synthetic mouse events after a tap cannot restore hover.
+        if (native && 'pointerType' in native && native.pointerType === 'touch' && native.type !== 'click') return false;
+        if (native?.type === 'touchmove' && !args.inChartArea) return false;
         if (args.event.type === 'mouseout' || !args.inChartArea) {
           setHoveredDate(null);
           return;

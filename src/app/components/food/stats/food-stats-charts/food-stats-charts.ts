@@ -462,6 +462,7 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
       },
       options: {
         ...baseOptions,
+        events: ['pointermove', 'pointerout', 'click', 'touchstart', 'touchmove', 'touchend'],
         layout: {
           autoPadding: false,
           padding: {

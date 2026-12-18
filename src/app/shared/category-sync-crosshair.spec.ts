@@ -9,7 +9,7 @@ function mockChart(labels: string[], series: number[][]) {
     canvas: document.createElement('canvas'),
     data: { labels, datasets: series.map((data) => ({ data })) },
     scales: { x: { getValueForPixel: (x: number) => x, getPixelForValue: (index: number) => index } },
-    chartArea: { left: 0, right: 3, top: 5, bottom: 100 },
+    chartArea: { left: 0, right: labels.length, top: 5, bottom: 100 },
     ctx,
     isDatasetVisible: () => true,
     getDatasetMeta: (datasetIndex: number) => ({
@@ -76,6 +76,58 @@ describe('category sync crosshair', () => {
 
       crosshair.setSelectedDate('2026-12-14');
       render(null);
+    } finally {
+      plugin.afterDestroy!(upper.chart, {}, {});
+      plugin.afterDestroy!(lower.chart, {}, {});
+    }
+  });
+
+  it('tracks a continuous touch across both charts and resets only when the finger is lifted', () => {
+    const crosshair = createCategorySyncCrosshair();
+    const plugin = crosshair.plugin({ datasets: [0], anchorDataset: 0 });
+    const labels = ['1', '2', '3', '4', '5', '6'];
+    const upper = mockChart(labels, [[1, 2, 3, 4, 5, 6]]);
+    const lower = mockChart(labels, [[6, 5, 4, 3, 2, 1]]);
+    const event = (type: 'mousedown' | 'mousemove' | 'mouseup' | 'mouseout', native: Event, x: number, inChartArea = true) => ({
+      event: { type, x, y: 10, native },
+      replay: false,
+      cancelable: true as const,
+      inChartArea,
+    });
+    const render = (index: number | null, active = false) => {
+      for (const { chart, ctx, tooltip } of [upper, lower]) {
+        ctx.moveTo.mockClear();
+        plugin.beforeDraw!(chart, { cancelable: true }, {});
+        plugin.afterDatasetsDraw!(chart, {}, {}, false);
+        if (index === null) expect(ctx.moveTo).not.toHaveBeenCalled();
+        else expect(ctx.moveTo).toHaveBeenLastCalledWith(index, 5);
+        expect(tooltip).toHaveBeenLastCalledWith(
+          active ? [{ datasetIndex: 0, index }] : [],
+          active ? { x: index, y: index } : { x: 0, y: 0 },
+        );
+      }
+    };
+    plugin.afterInit!(upper.chart, {}, {});
+    plugin.afterInit!(lower.chart, {}, {});
+
+    try {
+      for (const selected of ['3', null]) {
+        crosshair.setSelectedDate(selected);
+        plugin.beforeEvent!(upper.chart, event('mousedown', new Event('touchstart'), 0), {});
+        render(0, true);
+
+        for (const x of [1, 2, 3, 4, 5, 4, 3, 2, 1, 0]) {
+          plugin.beforeEvent!(upper.chart, event('mousemove', new Event('touchmove'), x), {});
+          render(x, true);
+          plugin.beforeEvent!(upper.chart, event('mouseout', Object.assign(new Event('pointerout'), { pointerType: 'touch' }), x, false), {});
+          render(x, true);
+          plugin.beforeEvent!(upper.chart, event('mousemove', new Event('touchmove'), x, false), {});
+          render(x, true);
+        }
+
+        plugin.beforeEvent!(upper.chart, event('mouseup', new Event('touchend'), 0, false), {});
+        render(selected === null ? null : 2);
+      }
     } finally {
       plugin.afterDestroy!(upper.chart, {}, {});
       plugin.afterDestroy!(lower.chart, {}, {});
