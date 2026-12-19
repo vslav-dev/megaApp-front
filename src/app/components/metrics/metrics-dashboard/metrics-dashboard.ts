@@ -166,6 +166,14 @@ const COMPOSITE_METRIC_ADJUSTMENTS: CompositeMetricAdjustment[] = [
     delta: 1000,
     note: 'Вывод $1000, 2026-11-17 07:32 UTC (счёт отразил минутой позже)',
   },
+  // v4 free_cash 506.99 → 210.99 в минуту 1797672240 (2026-12-19 09:24 UTC); estimated_account_value
+  // упал в ту же минуту (1029.77 → 732.73).
+  {
+    definitionIds: ['free_cash', 'estimated_account_value'],
+    sinceUnixSeconds: 1797672240,
+    delta: 300,
+    note: 'Вывод $300, 2026-12-19 09:24 UTC',
+  },
 ];
 
 // The 5-minute view exists only to declutter a compact card, not to change what a
