@@ -1,7 +1,7 @@
 <div>
 
   @for (group of openedPositionGroups$$(); track group.accountId) {
-    <div class="mb-4">
+    <div class="mb-2">
       <v-card [borderRadius]="2"
               [padding]="4">
         <div class="mb-4 text-lg font-semibold">{{ group.accountTitle }}</div>
@@ -25,7 +25,7 @@
       </v-card>
     </div>
   } @empty {
-    <div class="mb-4">
+    <div class="mb-2">
       <v-card [borderRadius]="2"
               [padding]="4">
         <div class="mb-4 text-lg font-semibold">{{ t$$().money.assets.openedPositions }}</div>
