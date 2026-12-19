@@ -20,6 +20,10 @@
 }
 
 // Mouse: the actions come from the shared .hover-actions (revealed on hover over the row).
+.swipe-row-actions.hover-actions {
+  z-index: 1;
+}
+
 // Touch: they sit behind the content at the right edge, and the content slides left to reveal them;
 // the tint follows the finger, and eases in step with the slide once released.
 :host(.is-touch) {

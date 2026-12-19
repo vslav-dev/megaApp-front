@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyService } from '@app/services/money.service';
@@ -195,7 +195,7 @@ export class TransactionForm {
     const transaction = this.transactionInput();
 
     if (transaction) {
-      this.prepFormWithTransaction(transaction);
+      untracked(() => this.prepFormWithTransaction(transaction));
     } else if (date) {
       this.prepFormWithDate(date);
     }
@@ -630,10 +630,6 @@ export class TransactionForm {
     } else {
       this.accountToId$$.set(null);
       this.amountTo$$.set('');
-    }
-
-    if (this.isInvestMode$$() && !this.isInvestDividendMode$$()) {
-      this.amount$$.set(this.investAmountDisplay$$());
     }
   }
 
