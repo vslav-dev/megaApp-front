@@ -10,7 +10,7 @@ import { NotificationService } from '@app/services/notification.service';
 import { TelemetryErrorHandler, TelemetryService } from '@app/services/telemetry.service';
 import { purgeStaleCacheVersions } from '@app/shared/cache';
 import { logBuildInfo } from '@app/shared/build-info';
-import { isChunkLoadError } from '@app/shared/chunk-load-error';
+import { allowChunkReload, isChunkLoadError } from '@app/shared/chunk-load-error';
 import { idbPurgeStaleKvEntries } from '@app/shared/idb-cache';
 import { V_TEXTS, VTexts } from '@ui-kit/texts';
 
@@ -22,8 +22,9 @@ function handleNavigationError(error: NavigationError): void {
   console.error('🧭 Navigation failed:', error.url, error.error);
   inject(TelemetryService).logError(error.error, { route: error.url });
 
-  if (isChunkLoadError(error.error)) {
-    window.location.reload();
+  // A deploy removed the old chunks: load the fresh build straight at the target, not at the page still shown
+  if (isChunkLoadError(error.error) && allowChunkReload()) {
+    window.location.assign(error.url);
     return;
   }
 
