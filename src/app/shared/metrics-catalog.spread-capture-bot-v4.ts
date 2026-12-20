@@ -44,8 +44,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'last',
           integerValued: true,
           description: {
-            en: 'How many positions with a nonzero remainder are not valued because the cache holds no book for their token at all (usually right after start, or for a token that dropped out of the pass). Such a position contributes 0 to estimated_open_positions_value.',
-            ru: 'Сколько позиций с ненулевым остатком не оценены, потому что в кэше нет ни одного стакана по их токену (обычно сразу после старта или у токена, выпавшего из обхода). В estimated_open_positions_value такая позиция даёт 0.',
+            en: 'How many positions with a nonzero remainder are not valued because the cache holds no book for their token at all (usually right after start, or for a token that dropped out of the pass). Such a position contributes 0 to estimated_open_positions_value. On the stream a "no book" frame removes the cached book, so closed markets count here.',
+            ru: 'Сколько позиций с ненулевым остатком не оценены, потому что в кэше нет ни одного стакана по их токену (обычно сразу после старта или у токена, выпавшего из обхода). В estimated_open_positions_value такая позиция даёт 0. В режиме потока кадр «стакана нет» удаляет стакан из кэша, закрытые рынки считаются здесь.',
           },
         }),
         metric('open_positions_empty_bid_count', {
@@ -75,25 +75,6 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           description: {
             en: 'Total size in contracts that found no bids in the books and is valued at zero: positions without a book, with empty bids, and uncovered tails at partial depth. The larger it is, the more estimated_open_positions_value is understated.',
             ru: 'Суммарный объём в контрактах, который не нашёл бидов в стаканах и оценён нулём: позиции без стакана, с пустыми бидами и непокрытые хвосты при частичной глубине. Чем больше, тем сильнее занижена estimated_open_positions_value.',
-          },
-        }),
-        metric('open_positions_stale_book_count', {
-          label: { en: 'Open Positions: Stale Book', ru: 'Открытые позиции: устаревший стакан' },
-          color: MetricColor.Amber600,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: "How many positions are valued from a stale book: the token's cache has not been updated for longer than three valuation-sweep intervals (3 minutes with a one-minute interval). It means the token dropped out of the pass or loading its books fails, and its valuation may lag the market.",
-            ru: 'Сколько позиций оценены по устаревшему стакану: кэш по токену не обновлялся дольше трёх интервалов valuation-sweep (при минутном интервале — 3 минуты). Значит, токен выпал из обхода или загрузка его стаканов падает, и оценка по нему может отставать от рынка.',
-          },
-        }),
-        metric('open_positions_book_age_max_s', {
-          label: { en: 'Open Positions: Oldest Book (s)', ru: 'Открытые позиции: самый старый стакан (с)' },
-          color: MetricColor.Amber600,
-          aggregation: 'last',
-          description: {
-            en: 'Age in seconds of the oldest book among valued positions. Grows if some token has not been in the pass for a long time, so its valuation gets stale.',
-            ru: 'Возраст в секундах самого старого стакана среди оценённых позиций. Растёт, если какой-то токен давно не попадал в обход, — оценка по нему устаревает.',
           },
         }),
         metric('open_positions_top_level_only_value', {
@@ -164,16 +145,6 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       id: 'pulse',
       label: { en: 'Pulse', ru: 'Пульс' },
       metrics: [
-        metric('cycle_errors', {
-          label: { en: 'Cycle Errors', ru: 'Ошибки цикла' },
-          color: MetricColor.Red600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: "Total error counter for this minute: every attempt to place, re-place or cancel an order that ended with an error or an exchange refusal (including no clear response), plus every failed reconcile (see reconcile_failures) and failed duplicate cancel. Zero means all attempts succeeded. The name dates from the bot's cycle era (plans/32): the metric is no longer tied to a fixed 60-second cycle and is counted as the bot works. The breakdown by outcome is in the *_refused, *_not_confirmed, *_transport_error and *_place_rejected metrics of the Buy Actions and Sell Actions groups.",
-            ru: 'Общий счётчик ошибок за эту минуту: любая попытка поставить, переставить или отменить ордер, закончившаяся ошибкой или отказом биржи (в том числе без внятного ответа), плюс каждый сорвавшийся reconcile (см. reconcile_failures) и неудачная отмена дубля. Ноль — все попытки прошли успешно. Название осталось с cycle-эпохи бота (plans/32): метрика больше не привязана к фиксированному 60-секундному циклу, а считается по мере активности бота. Разбивка по исходам — в метриках *_refused, *_not_confirmed, *_transport_error и *_place_rejected групп Buy Actions и Sell Actions.',
-          },
-        }),
         metric('reconcile_failures', {
           label: { en: 'Reconcile Failures', ru: 'Сбои сверки' },
           color: MetricColor.Red600,
@@ -182,16 +153,6 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           description: {
             en: 'How many times this minute an attempt to process a round-robin chunk, a dust sweep or an account-state refresh could not start at all, because base account data (open orders, positions) or the order books failed to load. If it is not zero, the bot made no trading decisions in that attempt at all: not "decided to do nothing", but technically could not even try. The breakdown by which attempt failed is in reconcile_failures_cycle_chunk, reconcile_failures_dust_sweep_reconcile, reconcile_failures_account_state_balance and reconcile_failures_account_state_positions. This is what sets it apart from cycle_errors, where the attempts happened but some of them failed.',
             ru: 'Сколько раз за эту минуту попытка обработать round-robin чанк, dust-sweep или обновить account-state полностью не смогла начаться — потому что не получилось загрузить базовые данные со счёта (открытые ордера, позиции) или книги заявок. Если это не ноль, в соответствующей попытке бот вообще не принимал никаких торговых решений — не «решил ничего не делать», а технически не смог даже попытаться. Разбивка по тому, какая именно попытка сорвалась — в reconcile_failures_cycle_chunk, reconcile_failures_dust_sweep_reconcile, reconcile_failures_account_state_balance и reconcile_failures_account_state_positions. Этим отличается от cycle_errors, где попытки были, но часть из них не получилась.',
-          },
-        }),
-        metric('reconcile_failures_cycle_chunk', {
-          label: { en: 'Reconcile Failures: Cycle Chunk', ru: 'Сбои сверки: чанк цикла' },
-          color: MetricColor.Red600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: "Part of reconcile_failures: how many times processing one REST chunk (≤500 tokens) of the cyclic round-robin pass over the whole universe (plans/44) failed: loading the chunk's books and the reconcile that follows. Before plans/44 it was called reconcile_failures_hot_batch_reconcile, with the same meaning (whether the reconcile failed); only the trigger changed (event-driven WS dirty set → cyclic REST pass).",
-            ru: 'Из reconcile_failures — сколько раз сорвалась попытка обработать один REST-чанк (≤500 токенов) циклического round-robin обхода всей вселенной (plans/44) — загрузка стаканов по чанку и последующий reconcile. До plans/44 называлась reconcile_failures_hot_batch_reconcile — тот же смысл (сорвался ли reconcile), сменился только триггер (событийный WS dirty-set → циклический REST-обход).',
           },
         }),
         metric('trading_halted', {
@@ -259,8 +220,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'max',
           integerValued: true,
           description: {
-            en: 'A collector service metric. If no gauge was updated during a minute (for example, one round-robin pass takes longer than a minute), the last known gauge values are republished in the snapshot, and this metric shows how many minutes old they are. A normal minute does not contain it; a nonzero value means the gauges in this snapshot are not fresh.',
-            ru: 'Служебная метрика коллектора. Если за минуту ни один гейдж не обновлялся (например, один проход round-robin длится дольше минуты), в снепшот повторно публикуются последние известные значения гейджей, а эта метрика показывает, сколько минут им уже. Нормальная минута её не содержит; ненулевое значение значит, что гейджи в этом снепшоте не свежие.',
+            en: 'A collector service metric. If no gauge was updated during a minute (for example, one round-robin pass takes longer than a minute), the last known gauge values are republished in the snapshot, and this metric shows how many minutes old they are. A normal minute does not contain it; a nonzero value means the gauges in this snapshot are not fresh. On the stream gauges are written every second, so the metric no longer appears; freshness is stream_own_books_age_s.',
+            ru: 'Служебная метрика коллектора. Если за минуту ни один гейдж не обновлялся (например, один проход round-robin длится дольше минуты), в снепшот повторно публикуются последние известные значения гейджей, а эта метрика показывает, сколько минут им уже. Нормальная минута её не содержит; ненулевое значение значит, что гейджи в этом снепшоте не свежие. В режиме потока gauges пишутся каждую секунду, метрика больше не появляется; свежесть — stream_own_books_age_s.',
           },
         }),
         metric('ms_since_last_mutation', {
@@ -293,72 +254,214 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       ],
     },
     {
+      id: 'fetcher-stream',
+      label: { en: 'Fetcher Stream', ru: 'Поток Fetcher' },
+      metrics: [
+        metric('stream_live', {
+          label: { en: 'Stream Live', ru: 'Поток жив' },
+          color: MetricColor.Green600,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: '1 while the book stream from live-books-fetcher-bot is healthy: a heartbeat within 5 minutes and own books checked within 5 minutes. Absent (0) means V4 does not open or move orders and, after 5 minutes, cancels them all.',
+            ru: '1, пока поток стаканов от live-books-fetcher-bot здоров: пульс не старше 5 минут и свои стаканы проверены не позже 5 минут назад. Нет метрики (0) — V4 не ставит и не двигает ордера, а через 5 минут снимает все.',
+          },
+        }),
+        metric('stream_silent_s', {
+          label: { en: 'Stream Silence (s)', ru: 'Тишина потока (с)' },
+          color: MetricColor.Amber600,
+          aggregation: 'last',
+          description: {
+            en: 'Seconds since the last valid heartbeat at the moment of the snapshot. Normally about one second.',
+            ru: 'Секунды с последнего корректного пульса на момент снимка. Норма — около секунды.',
+          },
+        }),
+        metric('stream_own_books_age_s', {
+          label: { en: 'Own Books Age (s)', ru: 'Возраст своих стаканов (с)' },
+          color: MetricColor.Red600,
+          aggregation: 'last',
+          description: {
+            en: 'Age of the oldest successful book check over our own list (tokens with orders or shares), as the v2 heartbeat reports it. At 300 s V4 cancels all orders even if the stream is alive. Normally 10–20 s.',
+            ru: 'Возраст самой старой успешной проверки стакана по своему списку (токены с ордерами или акциями), как сообщает пульс v2. На 300 с V4 снимает все ордера, даже при живом потоке. Норма — 10–20 с.',
+          },
+        }),
+        metric('stream_tokens', {
+          label: { en: 'Stream Tokens', ru: 'Токенов в потоке' },
+          color: MetricColor.Violet600,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Tokens V4 currently knows from the stream: own list plus condition matches.',
+            ru: 'Токены, известные V4 из потока сейчас: свой список плюс совпадения условия.',
+          },
+        }),
+        metric('stream_candidates', {
+          label: { en: 'Stream Candidates', ru: 'Кандидаты потока' },
+          color: MetricColor.Violet400,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Tokens the stream currently marks as matching our condition: where V4 may hold buy orders.',
+            ru: 'Токены, помеченные потоком как совпавшие с условием: где V4 может держать покупки.',
+          },
+        }),
+        metric('stream_unknown_tokens', {
+          label: { en: 'Unknown Status Tokens', ru: 'Токенов со статусом «неизвестно»' },
+          color: MetricColor.Amber600,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Stream tokens whose condition status is still unknown (the fetcher has not finished a /prices circle yet). Existing buys there are kept, new ones are not placed.',
+            ru: 'Токены потока, чей статус по условию ещё неизвестен (Fetcher не закончил круг /prices). Имеющиеся покупки держатся, новые не ставятся.',
+          },
+        }),
+        metric('stream_own_tokens', {
+          label: { en: 'Own List Size', ru: 'Размер своего списка' },
+          color: MetricColor.Violet600,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Tokens in the own list sent to the fetcher: everything with our orders, shares or a pending confirmation.',
+            ru: 'Токены своего списка, отправленного в Fetcher: всё, где у нас ордера, акции или ожидание подтверждения.',
+          },
+        }),
+        metric('stream_reconnects', {
+          label: { en: 'Stream Reconnects', ru: 'Переподключения потока' },
+          color: MetricColor.Amber600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Stream sessions that ended and were reopened this minute. A reconnect alone does not reset an outage timer.',
+            ru: 'Сессии потока, закончившиеся и переоткрытые за минуту. Само переподключение не сбрасывает таймер обрыва.',
+          },
+        }),
+        metric('stream_errors', {
+          label: { en: 'Own List Push Errors', ru: 'Ошибки отправки своего списка' },
+          color: MetricColor.Red500,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Failed attempts this minute to send the own list to the fetcher. Repeated errors mean new positions may not get book updates.',
+            ru: 'Неудачные попытки за минуту отправить свой список в Fetcher. Повторы — новые позиции могут не получать стаканы.',
+          },
+        }),
+        metric('stream_outages', {
+          label: { en: 'Stream Outages', ru: 'Обрывы потока' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Outages that reached the 5-minute limit and made V4 cancel all its orders. Counted once per outage, not per cancel round.',
+            ru: 'Обрывы, дошедшие до 5-минутного лимита и заставившие V4 снять все ордера. Считается один раз на обрыв, не на раунд снятия.',
+          },
+        }),
+        metric('order_action_fraction', {
+          label: { en: 'Order Action Fraction', ru: 'Доля действий с ордерами' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          description: {
+            en: 'ORDER_ACTION_FRACTION: the share of tokens on which V4 may place or move orders during rollout (0.01 = 1%). Cancels are not limited. Blocked actions are counted in buy_blocked_action_fraction and sell_blocked_action_fraction.',
+            ru: 'ORDER_ACTION_FRACTION: доля токенов, где V4 может ставить и двигать ордера на время выкатки (0.01 = 1%). Отмены не ограничены. Заблокированные действия — buy_blocked_action_fraction и sell_blocked_action_fraction.',
+          },
+        }),
+      ],
+    },
+    {
+      id: 'reconcile-queue',
+      label: { en: 'Reconcile Queue', ru: 'Очередь reconcile' },
+      metrics: [
+        metric('reconcile_tokens', {
+          label: { en: 'Tokens Reconciled', ru: 'Токенов обработано' },
+          color: MetricColor.Blue600,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Token reconciles finished this minute. Each stream event (a changed book, a status change, an order event) queues its token; repeated events of one token coalesce.',
+            ru: 'Завершённых reconcile токенов за минуту. Каждое событие потока (новый стакан, смена статуса, событие ордера) ставит свой токен в очередь; повторы по одному токену схлопываются.',
+          },
+        }),
+        metric('reconcile_safety_sweeps', {
+          label: { en: 'Safety Sweeps', ru: 'Страховочные обходы' },
+          color: MetricColor.Slate500,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Periodic full sweeps that queue every known token (every 10 minutes). Decision counters spike at these minutes; that is expected.',
+            ru: 'Периодические полные обходы, ставящие в очередь все известные токены (раз в 10 минут). В эти минуты счётчики решений дают всплеск — это ожидаемо.',
+          },
+        }),
+        metric('reconcile_queue_waiting', {
+          label: { en: 'Queue Waiting', ru: 'Ждут в очереди' },
+          color: MetricColor.Amber600,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Tokens waiting for a worker at the moment of the snapshot. Should stay near zero.',
+            ru: 'Токены, ждущие воркера на момент снимка. Должно быть около нуля.',
+          },
+        }),
+        metric('reconcile_workers_busy', {
+          label: { en: 'Workers Busy', ru: 'Занято воркеров' },
+          color: MetricColor.Blue400,
+          aggregation: 'last',
+          integerValued: true,
+          description: {
+            en: 'Workers reconciling a token at the moment of the snapshot.',
+            ru: 'Воркеры, занятые reconcile токена на момент снимка.',
+          },
+        }),
+        metric('reconcile_queue_wait_ms_avg', {
+          label: { en: 'Queue Wait Avg (ms)', ru: 'Ожидание в очереди: средн. (мс)' },
+          color: MetricColor.Blue600,
+          aggregation: 'avg',
+          description: {
+            en: 'Average time a token waited in the queue before a worker took it, this minute.',
+            ru: 'Среднее время ожидания токена в очереди до воркера за минуту.',
+          },
+        }),
+        metric('reconcile_queue_wait_ms_max', {
+          label: { en: 'Queue Wait Peak (ms)', ru: 'Ожидание в очереди: пик (мс)' },
+          color: MetricColor.Red500,
+          aggregation: 'max',
+          description: {
+            en: 'Longest queue wait this minute. Seconds here mean reactions to book changes lag.',
+            ru: 'Самое долгое ожидание в очереди за минуту. Секунды здесь — реакция на изменения стаканов запаздывает.',
+          },
+        }),
+        metric('reconcile_token_ms_avg', {
+          label: { en: 'Token Reconcile Avg (ms)', ru: 'Reconcile токена: средн. (мс)' },
+          color: MetricColor.Teal700,
+          aggregation: 'avg',
+          description: {
+            en: 'Average time of one token reconcile this minute, exchange calls included.',
+            ru: 'Среднее время reconcile одного токена за минуту, с вызовами биржи.',
+          },
+        }),
+        metric('reconcile_token_ms_max', {
+          label: { en: 'Token Reconcile Peak (ms)', ru: 'Reconcile токена: пик (мс)' },
+          color: MetricColor.Teal500,
+          aggregation: 'max',
+          description: {
+            en: 'Slowest token reconcile this minute.',
+            ru: 'Самый долгий reconcile токена за минуту.',
+          },
+        }),
+        metric('reconcile_skipped_old_book', {
+          label: { en: 'Skipped: Book Older Than Action', ru: 'Пропуск: стакан старше действия' },
+          color: MetricColor.Slate500,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Reconciles skipped because the book predates our last action on the token, so it cannot show our own order yet. The next book reconciles it.',
+            ru: 'Reconcile пропущен: стакан старше нашего последнего действия по токену и ещё не может показать наш ордер. Следующий стакан его обработает.',
+          },
+        }),
+      ],
+    },
+    {
       id: 'performance',
       label: { en: 'Performance', ru: 'Производительность' },
       metrics: [
-        metric('cycle_duration_ms', {
-          label: { en: 'Cycle Duration (ms)', ru: 'Длительность цикла (мс)' },
-          color: MetricColor.Violet600,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds one full cyclic round-robin pass over the whole token universe (candidates ∪ own open orders ∪ inventory) took, from start to the last processed chunk (plans/44). Unlike the V3 cycle era, the pass length is no longer tied to a fixed timer and can vary from seconds to several minutes depending on the universe size and how many decisions actually needed a place/replace (hitting the exchange limit of 40/s). A growing value is not an incident by itself, but a useful direct measure of how stale the book for some token is right now, in the worst case.',
-            ru: 'Сколько миллисекунд занял один полный проход циклического round-robin обхода всей вселенной токенов (кандидаты ∪ свои открытые ордера ∪ инвентарь), от старта до последнего обработанного чанка (plans/44). В отличие от cycle-эпохи V3, длительность прохода теперь не привязана к фиксированному таймеру и может варьироваться от секунд до нескольких минут в зависимости от размера вселенной и того, сколько решений реально потребовало place/replace (упор в биржевой лимит 40/сек) — растущее значение само по себе не авария, а полезный прямой показатель «насколько устарела книга по какому-то токену прямо сейчас в худшем случае».',
-          },
-        }),
-        metric('cycle_chunk_ms_avg', {
-          label: { en: 'Cycle Chunk Duration: Avg (ms)', ru: 'Длительность чанка цикла: средн. (мс)' },
-          color: MetricColor.Violet600,
-          aggregation: 'avg',
-          description: {
-            en: "Average processing time of one REST chunk (≤500 tokens, see cycle_chunk_size_avg) of the round-robin pass this minute, from loading the books to executing the chunk's decisions (plans/44). A direct analog of hot_batch_ms from the event-driven era, but averaged in the process before publishing instead of being published as a raw gauge per chunk: there may be one chunk per minute or several dozen, depending on activity.",
-            ru: 'Средняя длительность обработки одного REST-чанка (≤500 токенов, см. cycle_chunk_size_avg) round-robin обхода за эту минуту — от загрузки стаканов до исполнения решений по чанку (plans/44). Прямой аналог hot_batch_ms из событийной эпохи, но усредняется в процессе перед публикацией, а не публикуется сырым гейджем на каждый чанк — чанков в минуту может быть как один, так и несколько десятков, в зависимости от активности.',
-          },
-        }),
-        metric('cycle_chunk_ms_max', {
-          label: { en: 'Cycle Chunk Duration: Max (ms)', ru: 'Длительность чанка цикла: макс. (мс)' },
-          color: MetricColor.Violet400,
-          aggregation: 'max',
-          description: {
-            en: 'The longest processing of one round-robin REST chunk this minute: the worst case next to the cycle_chunk_ms_avg average.',
-            ru: 'Самая долгая обработка одного REST-чанка round-robin обхода за эту минуту — худший случай рядом со средним cycle_chunk_ms_avg.',
-          },
-        }),
-        metric('cycle_chunk_books_ms_avg', {
-          label: { en: 'Cycle Chunk Books Duration: Avg (ms)', ru: 'Длительность стаканов чанка цикла: средн. (мс)' },
-          color: MetricColor.Violet600,
-          aggregation: 'avg',
-          description: {
-            en: 'Part of cycle_chunk_ms_avg: how long the REST /books request itself (loading books) took on average while processing one chunk this minute. Together with cycle_chunk_reconcile_ms_avg it shows where the time goes: the network request to the exchange or the decision computation itself.',
-            ru: 'Из cycle_chunk_ms_avg — сколько в среднем занял именно REST-запрос /books (загрузка стаканов) внутри обработки одного чанка за эту минуту. Вместе с cycle_chunk_reconcile_ms_avg показывает, на что уходит время: на сетевой запрос к бирже или на сам расчёт решений.',
-          },
-        }),
-        metric('cycle_chunk_books_ms_max', {
-          label: { en: 'Cycle Chunk Books Duration: Max (ms)', ru: 'Длительность стаканов чанка цикла: макс. (мс)' },
-          color: MetricColor.Violet400,
-          aggregation: 'max',
-          description: {
-            en: 'The longest REST /books request while processing one chunk this minute.',
-            ru: 'Самый долгий REST-запрос /books внутри обработки одного чанка за эту минуту.',
-          },
-        }),
-        metric('cycle_chunk_reconcile_ms_avg', {
-          label: { en: 'Cycle Chunk Reconcile Duration: Avg (ms)', ru: 'Длительность сверки чанка цикла: средн. (мс)' },
-          color: MetricColor.Violet600,
-          aggregation: 'avg',
-          description: {
-            en: 'Part of cycle_chunk_ms_avg: how long making and executing trading decisions (excluding loading books) for one chunk took on average this minute. Grows with real place/replace execution on the exchange (waiting in the limiter queue), not only from the computation itself.',
-            ru: 'Из cycle_chunk_ms_avg — сколько в среднем заняло принятие и исполнение торговых решений (без учёта загрузки стаканов) по одному чанку за эту минуту. Растёт при реальном исполнении place/replace на бирже (ожидание в очереди лимитера), не только от самого расчёта.',
-          },
-        }),
-        metric('cycle_chunk_reconcile_ms_max', {
-          label: { en: 'Cycle Chunk Reconcile Duration: Max (ms)', ru: 'Длительность сверки чанка цикла: макс. (мс)' },
-          color: MetricColor.Violet400,
-          aggregation: 'max',
-          description: {
-            en: 'The longest decision execution for one chunk this minute.',
-            ru: 'Самое долгое исполнение решений по одному чанку за эту минуту.',
-          },
-        }),
         metric('account_state_refresh_ms', {
           label: { en: 'Account State Refresh Duration (ms)', ru: 'Длительность обновления состояния счёта (мс)' },
           color: MetricColor.Violet600,
@@ -383,44 +486,6 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       id: 'event-layer',
       label: { en: 'Event Layer Health', ru: 'Здоровье слоя событий' },
       metrics: [
-        metric('reconcile_cycles', {
-          label: { en: 'Reconcile Cycles', ru: 'Циклы сверки' },
-          color: MetricColor.Blue600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: 'How many full cyclic round-robin passes over the whole token universe the bot completed this minute (plans/44): from one to many, depending on the universe size and how many decisions actually needed a place/replace on the exchange. A quiet, small universe gives several passes per minute; a large, active one may give less than one (see cycle_duration_ms). Before plans/44 the metric was marked as removed ("there is no cycle anymore"); with the return to a cyclic pass the concept came back, only the cycle is no longer tied to a fixed timer.',
-            ru: 'Сколько полных проходов циклического round-robin обхода всей вселенной токенов бот успел завершить за эту минуту (plans/44) — от одного до многих, в зависимости от размера вселенной и того, сколько решений реально требовали место/replace на бирже. Тихая вселенная и маленький размер — несколько проходов в минуту; большая активная — может быть меньше одного (см. cycle_duration_ms). До plans/44 метрика была помечена как убранная («понятия цикла больше нет») — с возвратом на цикличный обход понятие вернулось, просто цикл теперь не привязан к фиксированному таймеру.',
-          },
-        }),
-        metric('cycle_chunks_total', {
-          label: { en: 'Cycle Chunks', ru: 'Чанки цикла' },
-          color: MetricColor.Blue600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: 'How many REST chunks (≤500 tokens each, see cycle_chunk_size_avg) the round-robin pass processed this minute: a direct analog of hot_batches_total from the event-driven era, but the unit of work changed from an event-driven WS batch to a chunk of the cyclic pass (plans/44). It is now a fixed number per full pass (⌈universe_size / 500⌉), not driven by market activity.',
-            ru: 'Сколько REST-чанков (≤500 токенов каждый, см. cycle_chunk_size_avg) round-robin обход обработал за эту минуту — прямой аналог hot_batches_total из событийной эпохи, но единица работы сменилась с событийного WS-батча на чанк циклического обхода (plans/44): теперь считается фиксированным числом на каждый полный проход (⌈размер_вселенной / 500⌉), а не по факту рыночной активности.',
-          },
-        }),
-        metric('cycle_chunk_size_avg', {
-          label: { en: 'Cycle Chunk Size: Avg', ru: 'Размер чанка цикла: средн.' },
-          color: MetricColor.Blue600,
-          aggregation: 'avg',
-          description: {
-            en: 'Average REST chunk size of the round-robin pass this minute. Usually close to BOOKS_CHUNK_SIZE (500); it is smaller for the last, "tail" chunk of the pass, when the rest of the universe does not fill a full 500 tokens.',
-            ru: 'Средний размер REST-чанка round-robin обхода за эту минуту. Обычно близко к BOOKS_CHUNK_SIZE (500) — меньше бывает у последнего, «хвостового» чанка прохода, когда остаток вселенной не набирает полные 500 токенов.',
-          },
-        }),
-        metric('cycle_chunk_size_max', {
-          label: { en: 'Cycle Chunk Size: Max', ru: 'Размер чанка цикла: макс.' },
-          color: MetricColor.Blue400,
-          aggregation: 'max',
-          description: {
-            en: 'The largest REST chunk of the round-robin pass this minute; in practice almost always 500 (BOOKS_CHUNK_SIZE).',
-            ru: 'Самый большой REST-чанк round-robin обхода за эту минуту — на практике почти всегда 500 (BOOKS_CHUNK_SIZE).',
-          },
-        }),
         metric('account_state_refresh_total', {
           label: { en: 'Account State Refreshes', ru: 'Обновления состояния счёта' },
           color: MetricColor.Blue600,
@@ -574,161 +639,6 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       ],
     },
     {
-      id: 'discovery',
-      label: { en: 'Discovery', ru: 'Discovery' },
-      metrics: [
-        metric('catalog_markets_total', {
-          label: { en: 'Catalog Markets Total', ru: 'Всего рынков в каталоге' },
-          color: MetricColor.Cyan700,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many markets made it into the last successfully published local V4 catalog, already after dropping markets that "look like sports or dates" (discovery_dropped_date_like), but before the candidate filters (spread, volume, bid range and so on; see the Candidates and Worklist group). Updated only about every 30 minutes, together with the rest of the discovery cycle of the external Live Books Fetcher service.',
-            ru: 'Сколько всего рынков попало в последний успешно опубликованный локальный каталог V4 — уже после отсева «похоже на спорт/дату» рынков (discovery_dropped_date_like), но ещё до фильтров кандидатов (спред, объём, диапазон бида и т.д. — см. группу Candidates and Worklist). Обновляется только раз в ~30 минут, вместе с остальным discovery-циклом внешнего Live Books Fetcher-сервиса.',
-          },
-        }),
-        metric('discovery_dropped_date_like', {
-          label: { en: 'Discovery Dropped: Date-Like', ru: 'Отброшено discovery: похожие на дату' },
-          color: MetricColor.Cyan700,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many markets in this discovery cycle were thrown out by the "looks like a daily sports or dated market" heuristic (by the event or market slug and the question text); such markets never get into the local V4 catalog (catalog_markets_total), even before the candidate price filters are applied.',
-            ru: 'Сколько рынков в этом discovery-цикле выброшено эвристикой «похоже на ежедневный спортивный/датированный рынок» (по слагу события/рынка и тексту вопроса) — такие рынки вообще не попадают в локальный каталог V4 (catalog_markets_total), ещё до применения ценовых фильтров кандидатов.',
-          },
-        }),
-        metric('discovery_duration_ms', {
-          label: { en: 'Discovery Duration (ms)', ru: 'Длительность discovery (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds the whole discovery cycle took, from requesting Gamma events to publishing the new catalog snapshot. Runs about every 30 minutes, independently of the reconcile cycle. If it grows, check discovery_gamma_ms/discovery_collect_ms/discovery_prices_ms/discovery_merge_ms separately to see which step slowed down.',
-            ru: 'Сколько миллисекунд занял весь discovery-цикл целиком — от запроса Gamma-событий до публикации нового снепшота каталога. Выполняется раз в ~30 минут, независимо от reconcile-цикла. Если растёт, смотри discovery_gamma_ms/discovery_collect_ms/discovery_prices_ms/discovery_merge_ms по отдельности, чтобы понять, какой шаг замедлился.',
-          },
-        }),
-        metric('discovery_gamma_ms', {
-          label: { en: 'Discovery Gamma Duration (ms)', ru: 'Длительность discovery Gamma (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds loading all active events from the Gamma API took in this discovery cycle. Usually the heaviest step, most often dominating discovery_duration_ms.',
-            ru: 'Сколько миллисекунд заняла загрузка всех активных событий с Gamma API в этом discovery-цикле — обычно самый тяжёлый шаг, чаще всего доминирует в discovery_duration_ms.',
-          },
-        }),
-        metric('discovery_collect_ms', {
-          label: { en: 'Discovery Collect Duration (ms)', ru: 'Длительность сбора discovery (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds parsing the received Gamma events and building the market list (including dropping date-like sports markets) took in this discovery cycle.',
-            ru: 'Сколько миллисекунд заняли разбор полученных Gamma-событий и построение списка рынков (включая отсев date-like спортивных рынков) в этом discovery-цикле.',
-          },
-        }),
-        metric('discovery_prices_ms', {
-          label: { en: 'Discovery Prices Duration (ms)', ru: 'Длительность цен discovery (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds the first full quote pass (parallel batched price requests for all tokens of the new catalog) took in this discovery cycle of the Live Books Fetcher.',
-            ru: 'Сколько миллисекунд занял первый полный проход котировок (параллельные price-запросы батчами по всем токенам нового каталога) в этом discovery-цикле Live Books Fetcher-а.',
-          },
-        }),
-        metric('discovery_merge_ms', {
-          label: { en: 'Discovery Merge Duration (ms)', ru: 'Длительность слияния discovery (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds merging the received bid/ask prices with the market rows before publishing the new catalog snapshot took: the last step of the discovery cycle.',
-            ru: 'Сколько миллисекунд заняло слияние полученных цен bid/ask с рядами рынков перед публикацией нового снепшота каталога — последний шаг discovery-цикла.',
-          },
-        }),
-        metric('discovery_errors', {
-          label: { en: 'Discovery Errors', ru: 'Ошибки discovery' },
-          color: MetricColor.Red600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: 'How many new Live Books Fetcher discovery cycle failures happened since the previous candidate update: Gamma unavailable, the catalog could not be saved, or the first quote pass over the new catalog failed. This is a failure counter, not a streak. On a failure, trading continues from the last successful catalog; zero means discovery works fine.',
-            ru: 'Сколько новых сбоев discovery-цикла Live Books Fetcher-а произошло с прошлого обновления кандидатов: Gamma недоступна, не удалось сохранить каталог или первый проход котировок по новому каталогу сорвался. Это счётчик сбоев, а не серия подряд. При сбое торговля продолжается по последнему успешному каталогу — ноль означает, что discovery работает исправно.',
-          },
-        }),
-      ],
-    },
-    {
-      id: 'candidate-feed',
-      label: { en: 'Candidate Feed', ru: 'Лента кандидатов' },
-      metrics: [
-        metric('candidate_source_remote', {
-          label: { en: 'Candidate Source: Remote', ru: 'Источник кандидатов: удалённый' },
-          color: MetricColor.Cyan700,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'A mode flag: 1 if the bot takes candidates from the external Live Books Fetcher service (a candidates address is set), 0 if it computes them with local discovery. Always 1 in production.',
-            ru: 'Флаг режима: 1, если бот берёт кандидатов у внешнего Live Books Fetcher-сервиса (задан адрес кандидатов), и 0, если считает их локальным discovery. На боевом всегда 1.',
-          },
-        }),
-        metric('candidate_feed_refresh_ms', {
-          label: { en: 'Candidate Feed Refresh (ms)', ru: 'Обновление ленты кандидатов (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'How many milliseconds the last update of the candidate list from the Live Books Fetcher took: the HTTP request and parsing the response. Updates run about every 30 minutes.',
-            ru: 'Сколько миллисекунд заняло последнее обновление списка кандидатов от Live Books Fetcher-а — HTTP-запрос и разбор ответа. Обновление идёт раз в ~30 минут.',
-          },
-        }),
-        metric('candidate_feed_generation', {
-          label: { en: 'Candidate Feed Generation', ru: 'Поколение ленты кандидатов' },
-          color: MetricColor.Cyan700,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'The generation number of the Live Books Fetcher snapshot the current candidate list was built from. Changes when the fetcher gives the bot a new selection; stays the same on "not modified" responses.',
-            ru: 'Номер поколения (generation) снепшота Live Books Fetcher-а, по которому собран текущий список кандидатов. Меняется, когда fetcher отдаёт боту новый отбор; при ответах «не изменилось» остаётся прежним.',
-          },
-        }),
-        metric('candidate_feed_age_ms', {
-          label: { en: 'Candidate Feed Age (ms)', ru: 'Возраст ленты кандидатов (мс)' },
-          color: MetricColor.Cyan700,
-          aggregation: 'avg',
-          description: {
-            en: 'Age of the current candidate snapshot at update time: how many milliseconds have passed since the fetcher published it. On "not modified" responses it grows with time; a high value means the fetcher has not published a new selection for a long time and the bot trades on a stale one.',
-            ru: 'Возраст текущего снепшота кандидатов на момент обновления: сколько миллисекунд прошло с его публикации fetcher-ом. При ответах «не изменилось» растёт вместе со временем — высокое значение значит, что fetcher давно не публиковал новый отбор и бот торгует по устаревшему.',
-          },
-        }),
-        metric('candidate_feed_tokens', {
-          label: { en: 'Candidate Feed Tokens', ru: 'Токены ленты кандидатов' },
-          color: MetricColor.Cyan700,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many tokens (market sides) are in the candidate list the bot received from the Live Books Fetcher. Expected to match candidates_stage1_total (the same selection, counted by tokens actually received); a mismatch would indicate an out-of-sync fetcher response.',
-            ru: 'Сколько токенов (сторон рынков) в списке кандидатов, который бот получил от Live Books Fetcher-а. Ожидаемо совпадает с candidates_stage1_total (тот же отбор, но по числу реально полученных токенов) — расхождение указывало бы на рассинхрон ответа fetcher-а.',
-          },
-        }),
-        metric('candidate_feed_unchanged', {
-          label: { en: 'Candidate Feed Unchanged', ru: 'Лента кандидатов без изменений' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'A flag: 1 if at the last update the fetcher answered "not modified" (HTTP 304 by ETag) and the bot kept the previous candidate list, 0 if a new list arrived.',
-            ru: 'Флаг: 1, если при последнем обновлении fetcher ответил «не изменилось» (HTTP 304 по ETag) и бот оставил прежний список кандидатов, 0 — пришёл новый список.',
-          },
-        }),
-        metric('candidate_feed_errors', {
-          label: { en: 'Candidate Feed Errors', ru: 'Ошибки ленты кандидатов' },
-          color: MetricColor.Red600,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: 'How many times this minute updating the candidate list from the Live Books Fetcher ended with an error (service unavailable, timeout, invalid response). The bot keeps working from the last successfully received list, but it grows stale; see candidate_feed_age_ms.',
-            ru: 'Сколько раз за эту минуту обновление списка кандидатов от Live Books Fetcher-а закончилось ошибкой (сервис недоступен, таймаут, невалидный ответ). Бот при этом продолжает работать по последнему успешно полученному списку, но он стареет — смотри candidate_feed_age_ms.',
-          },
-        }),
-      ],
-    },
-    {
       id: 'redeem',
       label: { en: 'Redeem', ru: 'Погашение' },
       metrics: [
@@ -787,81 +697,13 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
       id: 'candidates',
       label: { en: 'Candidates and Worklist', ru: 'Кандидаты и рабочий список' },
       metrics: [
-        metric('candidates_stage1_total', {
-          label: { en: 'Candidates: Stage 1 Total', ru: 'Кандидаты: всего на этапе 1' },
-          color: MetricColor.Cyan600,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many "market+side" pairs (Yes and No counted separately) from the current catalog (catalog_markets_total) pass the rough stage 1 filter: bid range, naive top bid/top ask spread, volume, time to resolution and market age. Computed by the external Live Books Fetcher service on its own ~30-minute selection cycle; the bot only publishes the value it receives. The breakdown by drop reason is in the Drop Reasons group.',
-            ru: 'Сколько пар «рынок+сторона» (Yes и No считаются отдельно) из текущего каталога (catalog_markets_total) проходят грубый фильтр уровня 1 — диапазон бида, наивный спред топ-бид/топ-аск, объём, сроки до резолва и возраст рынка. Считается внешним Live Books Fetcher-сервисом на его собственном ~30-минутном цикле отбора, бот только публикует присланное значение. Разбивка по причинам отсева — в группе Drop Reasons.',
-          },
-        }),
-        metric('candidates_stage2_total', {
-          label: { en: 'Candidates: Stage 2 Total', ru: 'Кандидаты: всего на этапе 2' },
-          color: MetricColor.Cyan600,
-          aggregation: 'avg',
-          integerValued: true,
-          description: {
-            en: 'How many stage 1 candidates in the last full cyclic round-robin pass (plans/44) passed the live effective spread check: the real difference between the sell price and the buy price on the same book the bot uses to place orders, not the naive top bid/top ask. Before plans/44 it was counted per event-driven hot batch (a partial, unrepresentative sample); now it covers the whole token universe per pass and is published as one gauge when the pass completes.',
-            ru: 'Сколько кандидатов уровня 1 за последний полный проход циклического round-robin обхода (plans/44) прошли живую проверку эффективного спреда — реальную разницу между ценой продажи и ценой покупки на том же стакане, что бот использует для размещения ордеров, а не наивный топ-бид/топ-аск. До plans/44 считалось по одному событийному hot-batch (частичная, нерепрезентативная выборка); теперь — по всей вселенной токенов за проход целиком, публикуется одним гейджем по завершении прохода.',
-          },
-        }),
-        metric('candidates_stage2_effective_spread_avg_pts', {
-          label: { en: 'Effective Spread: Avg (pts)', ru: 'Эффективный спред: средн. (п.)' },
-          color: MetricColor.Cyan600,
-          aggregation: 'avg',
-          description: {
-            en: 'Average real (effective) spread in points across stage 1 candidates in the last full round-robin pass; diagnostics, does not affect trading decisions. Candidates whose spread cannot be measured (no book, or the queue ahead of the price is too deep) are not included in the average. Published only if the pass had at least one candidate with a measurable spread.',
-            ru: 'Средний реальный (эффективный) спред в пунктах по кандидатам уровня 1 за последний полный проход round-robin обхода — диагностика, не влияет на торговые решения. Кандидаты, у которых спред не измерить (нет стакана или очередь перед ценой слишком глубокая), в среднее не входят. Публикуется, только если в проходе был хотя бы один кандидат с измеримым спредом.',
-          },
-        }),
-        metric('candidates_stage2_effective_spread_min_pts', {
-          label: { en: 'Effective Spread: Min (pts)', ru: 'Эффективный спред: мин. (п.)' },
-          color: MetricColor.Cyan600,
-          aggregation: 'avg',
-          description: {
-            en: 'Minimum real (effective) spread in points across stage 1 candidates in the last full round-robin pass: the worst case for the pass. Candidates whose spread cannot be measured (no book or a too deep queue) are not counted. Published only if the pass had at least one candidate with a measurable spread.',
-            ru: 'Минимальный реальный (эффективный) спред в пунктах по кандидатам уровня 1 за последний полный проход round-robin обхода — худший случай за проход. Кандидаты, у которых спред не измерить (нет стакана или слишком глубокая очередь), не учитываются. Публикуется, только если в проходе был хотя бы один кандидат с измеримым спредом.',
-          },
-        }),
-        metric('legacy_positions', {
-          label: { en: 'Legacy Positions', ru: 'Унаследованные позиции' },
-          color: MetricColor.Cyan600,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many markets in the last full round-robin pass (plans/44) are NO longer stage 1 candidates (they fail the new entry filters), but the bot has an open position or an open order there, so they still need to be handled, for example by placing a sell to exit the position. This is normal and expected: the bot does not abandon what it already bought just because the market stopped being "attractive" for new buys.',
-            ru: 'Сколько рынков за последний полный проход round-robin обхода (plans/44) больше НЕ входят в кандидаты уровня 1 (не проходят фильтры на новый вход), но у бота там либо открытая позиция, либо открытый ордер — и поэтому их всё равно нужно сопровождать, например выставить продажу, чтобы выйти из позиции. Это нормально и ожидаемо: бот не бросает уже купленное только потому, что рынок перестал быть «привлекательным» для новых покупок.',
-          },
-        }),
-        metric('books_missing', {
-          label: { en: 'Missing Books', ru: 'Нет стаканов' },
-          color: MetricColor.Cyan600,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'For how many markets in the last full round-robin pass the "book" (the order book: current buy and sell prices of other participants) could not be fetched. Without a book the bot physically cannot make a decision for such a market; it is simply skipped in this pass. A large but STABLE value is not an incident (part of the markets in the worklist are already inactive or illiquid); only a sharp sudden rise deserves attention.',
-            ru: 'Сколько рынков за последний полный проход round-robin обхода не удалось получить «стакан» (книгу заявок — текущие цены покупки/продажи других участников). Без стакана бот физически не может принять решение по такому рынку — он просто пропускается в этом проходе. Большое, но СТАБИЛЬНОЕ значение — это не авария (часть рынков в рабочем списке уже неактивна или малоликвидна); внимания заслуживает только резкий внезапный рост.',
-          },
-        }),
-        metric('filtered_out', {
-          label: { en: 'Filtered Out', ru: 'Отфильтровано' },
-          color: MetricColor.Slate500,
-          aggregation: 'sum',
-          integerValued: true,
-          description: {
-            en: 'How many markets the bot skipped over the last minute because of a debug setting, turned on manually to temporarily run the bot on a few selected markets instead of the whole candidate list. Zero means the setting is off and the bot works as usual, on the whole list.',
-            ru: 'Сколько рынков за последнюю минуту бот пропустил из-за отладочной настройки — она включается вручную, чтобы временно погонять бота только на нескольких выбранных рынках, а не на всём списке кандидатов. Ноль означает, что настройка выключена и бот работает как обычно, по всему списку.',
-          },
-        }),
         metric('sell_coverage_covered_shares', {
           label: { en: 'Sell Coverage: Covered (shares)', ru: 'Покрытие продажами: покрыто (шер)' },
           color: MetricColor.Cyan600,
           aggregation: 'last',
           description: {
-            en: 'For the last full round-robin pass: how many bought contracts are actually protected by a live sell order right now (fully or partially covering the position size). Needs no book and costs no extra REST requests: computed from the already loaded order and position data.',
-            ru: 'За последний полный проход round-robin обхода: сколько купленных контрактов сейчас реально защищено живой заявкой на продажу (полностью или частично покрывает объём позиции). Не требует стакана и не стоит дополнительных REST-запросов — считается по уже загруженным данным об ордерах и позициях.',
+            en: 'For the last full round-robin pass: how many bought contracts are actually protected by a live sell order right now (fully or partially covering the position size). Needs no book and costs no extra REST requests: computed from the already loaded order and position data. On the stream it is computed every second from the order cache and inventory.',
+            ru: 'За последний полный проход round-robin обхода: сколько купленных контрактов сейчас реально защищено живой заявкой на продажу (полностью или частично покрывает объём позиции). Не требует стакана и не стоит дополнительных REST-запросов — считается по уже загруженным данным об ордерах и позициях. В режиме потока считается каждую секунду из кэша ордеров и инвентаря.',
           },
         }),
         metric('sell_coverage_uncovered_shares', {
@@ -869,84 +711,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           color: MetricColor.Amber600,
           aggregation: 'last',
           description: {
-            en: 'For the last full round-robin pass: how many bought contracts are NOT covered by a live sell order right now: either there is no order at all, or its size is smaller than the position. A steadily nonzero value is worth checking; usually it is a temporary state right after a buy, before the sell order is placed.',
-            ru: 'За последний полный проход round-robin обхода: сколько купленных контрактов сейчас НЕ покрыто живой заявкой на продажу — либо заявки нет вообще, либо её размер меньше объёма позиции. Устойчиво ненулевое значение стоит проверить — обычно это временное состояние сразу после покупки, до того как sell-заявка выставлена.',
-          },
-        }),
-      ],
-    },
-    {
-      id: 'drop-reasons',
-      label: { en: 'Drop Reasons', ru: 'Причины отсева' },
-      metrics: [
-        metric('candidates_stage1_dropped_no_price', {
-          label: { en: 'Dropped: No Price', ru: 'Отсеяно: нет цены' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because they have no valid price: the buy or sell price is missing, or the buy price turned out higher than the sell price. A market cannot be assessed without a correct price.',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что по ним нет валидной цены — цена покупки или продажи отсутствует, либо цена покупки оказалась выше цены продажи. Без корректной цены оценить рынок невозможно.',
-          },
-        }),
-        metric('candidates_stage1_dropped_bid_range', {
-          label: { en: 'Dropped: Bid Range', ru: 'Отсеяно: диапазон бида' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the current buy price is outside the allowed V4 entry range: the market is either too expensive or too cheap for the current strategy settings.',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что текущая цена покупки находится за пределами разрешённого диапазона входа V4 — рынок либо слишком дорогой, либо слишком дешёвый по текущим настройкам стратегии.',
-          },
-        }),
-        metric('candidates_stage1_dropped_spread', {
-          label: { en: 'Dropped: Spread', ru: 'Отсеяно: спред' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the naive spread (the difference between the top buy price and the top sell price) is below the minimum threshold. This is only a rough preliminary cut; the final decision is made by the live stage 2 effective spread check (candidates_stage2_total).',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что наивный спред (разница между топ-ценой покупки и топ-ценой продажи) меньше минимального порога. Это только грубая предварительная отсечка — окончательное решение по факту принимает живая проверка эффективного спреда уровня 2 (candidates_stage2_total).',
-          },
-        }),
-        metric('candidates_stage1_dropped_volume', {
-          label: { en: 'Dropped: Volume', ru: 'Отсеяно: объём' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because their trading volume is below the minimum allowed: the market is too quiet to enter and exit a position safely.',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что объём торгов по ним меньше минимально допустимого — слишком тихий рынок, чтобы безопасно входить и выходить из позиции.',
-          },
-        }),
-        metric('candidates_stage1_dropped_days_to_end', {
-          label: { en: 'Dropped: Days to End', ru: 'Отсеяно: дней до конца' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because fewer than the minimum required days remain until the event ends. Markets without an end date do not get here at all; they have a separate reason, candidates_stage1_dropped_missing_dates.',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что до завершения события осталось меньше минимально нужного количества дней. Рынки без даты завершения вообще сюда не попадают — для них отдельная причина, candidates_stage1_dropped_missing_dates.',
-          },
-        }),
-        metric('candidates_stage1_dropped_missing_dates', {
-          label: { en: 'Dropped: Missing Dates', ru: 'Отсеяно: нет дат' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the market has no start date or no end date at all. Such markets used to be silently mixed with "resolves too soon" under one label; now they are shown separately.',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что у рынка вообще нет даты начала или даты завершения. Раньше такие рынки тихо смешивались с «резолвится слишком скоро» под одной меткой — теперь видно отдельно.',
-          },
-        }),
-        metric('candidates_stage1_dropped_market_age', {
-          label: { en: 'Dropped: Market Age', ru: 'Отсеяно: возраст рынка' },
-          color: MetricColor.Slate500,
-          aggregation: 'last',
-          integerValued: true,
-          description: {
-            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the market itself is too young, created very recently. New markets usually still have unstable prices, and the bot waits for the market to "settle".',
-            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что сам рынок слишком молодой, создан совсем недавно — у новых рынков обычно ещё нестабильные цены, и бот выжидает, пока рынок «устоится».',
+            en: 'For the last full round-robin pass: how many bought contracts are NOT covered by a live sell order right now: either there is no order at all, or its size is smaller than the position. A steadily nonzero value is worth checking; usually it is a temporary state right after a buy, before the sell order is placed. On the stream it is computed every second from the order cache and inventory.',
+            ru: 'За последний полный проход round-robin обхода: сколько купленных контрактов сейчас НЕ покрыто живой заявкой на продажу — либо заявки нет вообще, либо её размер меньше объёма позиции. Устойчиво ненулевое значение стоит проверить — обычно это временное состояние сразу после покупки, до того как sell-заявка выставлена. В режиме потока считается каждую секунду из кэша ордеров и инвентаря.',
           },
         }),
       ],
@@ -1145,8 +911,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'How many times this minute the bot decided to place a new buy order in a market that had no open buy order. A decision counter: counted at decision time, even if the exchange then refused (actually placed ones are buy_place_confirmed). Zero is fine if all target positions are already built or there are no suitable new markets.',
-            ru: 'Сколько раз за эту минуту бот принял решение поставить новую заявку на покупку на рынке, где открытой заявки на покупку не было. Это счётчик решений: считается в момент решения, даже если биржа потом отказала (фактически выставленные — buy_place_confirmed). Ноль — нормально, если все целевые позиции уже набраны или подходящих новых рынков нет.',
+            en: 'How many times this minute the bot decided to place a new buy order in a market that had no open buy order. A decision counter: counted at decision time, even if the exchange then refused (actually placed ones are buy_place_confirmed). Zero is fine if all target positions are already built or there are no suitable new markets. On the stream decisions are counted per token event; the 10-minute safety sweep (reconcile_safety_sweeps) gives a spike.',
+            ru: 'Сколько раз за эту минуту бот принял решение поставить новую заявку на покупку на рынке, где открытой заявки на покупку не было. Это счётчик решений: считается в момент решения, даже если биржа потом отказала (фактически выставленные — buy_place_confirmed). Ноль — нормально, если все целевые позиции уже набраны или подходящих новых рынков нет. В режиме потока решения считаются на событие токена; страховочный обход раз в 10 минут (reconcile_safety_sweeps) даёт всплеск.',
           },
         }),
         metric('buy_keep', {
@@ -1175,8 +941,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'avg',
           integerValued: true,
           description: {
-            en: 'How many times this minute the bot wanted to place or keep a buy order but could not; the specific reason is in the Buy: Reasons group.',
-            ru: 'Сколько раз за эту минуту бот хотел поставить или поддержать заявку на покупку, но не смог — конкретная причина в группе Buy: Reasons.',
+            en: 'How many times this minute the bot wanted to place or keep a buy order but could not; the specific reason is in the Buy: Reasons group. On the stream it also includes action_fraction (buy_blocked_action_fraction).',
+            ru: 'Сколько раз за эту минуту бот хотел поставить или поддержать заявку на покупку, но не смог — конкретная причина в группе Buy: Reasons. В режиме потока включает и action_fraction (buy_blocked_action_fraction).',
           },
         }),
         metric('buy_stop', {
@@ -1278,8 +1044,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'How many buy orders the exchange confirmed as canceled by a separate cancel (a stop decision, including the cash-floor guard mass cancel). A cancel inside a re-placement does not count here; such a re-placement counts in buy_place_confirmed.',
-            ru: 'Сколько заявок на покупку биржа подтвердила отменёнными отдельной отменой (решение stop, в том числе массовая отмена cash-floor guard). Отмена внутри переустановки сюда не входит — такая переустановка считается в buy_place_confirmed.',
+            en: 'How many buy orders the exchange confirmed as canceled by a separate cancel (a stop decision, including the cash-floor guard mass cancel). A cancel inside a re-placement does not count here; such a re-placement counts in buy_place_confirmed. Includes the mass cancel after a 5-minute stream outage (stream_outages).',
+            ru: 'Сколько заявок на покупку биржа подтвердила отменёнными отдельной отменой (решение stop, в том числе массовая отмена cash-floor guard). Отмена внутри переустановки сюда не входит — такая переустановка считается в buy_place_confirmed. Включает массовое снятие после 5-минутного обрыва потока (stream_outages).',
           },
         }),
         metric('buy_cancel_transport_error', {
@@ -1468,6 +1234,16 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
             ru: 'Сколько раз за эту минуту решение о покупке по токену было остановлено cash-floor guard (capital_preservation_active): пока он включён, каждая проверка любого токена заканчивается этим решением, а стоящая заявка снимается. Значение пропорционально числу проверок, а не числу отменённых ордеров — реальные отмены массовой чисткой при обновлении account-state считаются в buy_cancel_confirmed.',
           },
         }),
+        metric('buy_blocked_action_fraction', {
+          label: { en: 'Buy Blocked: Action Fraction', ru: 'Покупка заблокирована: доля действий' },
+          color: MetricColor.Slate500,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Buy places or moves skipped because the token is outside ORDER_ACTION_FRACTION during rollout. Large at 1%; that is the rollout limit, not a fault.',
+            ru: 'Пропущенные постановки и перестановки покупок: токен вне ORDER_ACTION_FRACTION на время выкатки. При 1% большое значение — это лимит выкатки, не сбой.',
+          },
+        }),
       ],
     },
     {
@@ -1519,8 +1295,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'avg',
           integerValued: true,
           description: {
-            en: 'How many times this minute the bot wanted to place or keep a sell order but could not; the specific reason is in the Sell: Reasons group.',
-            ru: 'Сколько раз за эту минуту бот хотел поставить или поддержать заявку на продажу, но не смог — конкретная причина в группе Sell: Reasons.',
+            en: 'How many times this minute the bot wanted to place or keep a sell order but could not; the specific reason is in the Sell: Reasons group. On the stream it also includes action_fraction (sell_blocked_action_fraction).',
+            ru: 'Сколько раз за эту минуту бот хотел поставить или поддержать заявку на продажу, но не смог — конкретная причина в группе Sell: Reasons. В режиме потока включает и action_fraction (sell_blocked_action_fraction).',
           },
         }),
         metric('sell_stop', {
@@ -1622,8 +1398,8 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           aggregation: 'sum',
           integerValued: true,
           description: {
-            en: 'How many sell orders the exchange confirmed as canceled by a separate cancel (a stop decision). A cancel inside a re-placement does not count here; such a re-placement counts in sell_place_confirmed.',
-            ru: 'Сколько заявок на продажу биржа подтвердила отменёнными отдельной отменой (решение stop). Отмена внутри переустановки сюда не входит — такая переустановка считается в sell_place_confirmed.',
+            en: 'How many sell orders the exchange confirmed as canceled by a separate cancel (a stop decision). A cancel inside a re-placement does not count here; such a re-placement counts in sell_place_confirmed. Includes the mass cancel after a 5-minute stream outage (stream_outages).',
+            ru: 'Сколько заявок на продажу биржа подтвердила отменёнными отдельной отменой (решение stop). Отмена внутри переустановки сюда не входит — такая переустановка считается в sell_place_confirmed. Включает массовое снятие после 5-минутного обрыва потока (stream_outages).',
           },
         }),
         metric('sell_cancel_transport_error', {
@@ -1750,6 +1526,16 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           description: {
             en: 'How many times this minute the bot, while checking a token, decided not to sell because there is nothing to sell: there is no position in the market or it is fully sold out (a resting order, if any, is removed). Counted on every check of every token without a position, including buy candidates, so the value is large and expected. The rest of sell_stop, the tokens on the sell blacklist, has no separate metric.',
             ru: 'Сколько раз за эту минуту бот при проверке токена решил не продавать, потому что продавать нечего — позиции по рынку нет или она полностью распродана (стоящая заявка, если есть, снимается). Считается при каждой проверке каждого токена без позиции, включая кандидатов на покупку, поэтому значение большое и ожидаемое. Остальная часть sell_stop — токены из чёрного списка на продажу — отдельной метрики не имеет.',
+          },
+        }),
+        metric('sell_blocked_action_fraction', {
+          label: { en: 'Sell Blocked: Action Fraction', ru: 'Продажа заблокирована: доля действий' },
+          color: MetricColor.Slate500,
+          aggregation: 'sum',
+          integerValued: true,
+          description: {
+            en: 'Sell places or moves skipped because the token is outside ORDER_ACTION_FRACTION during rollout.',
+            ru: 'Пропущенные постановки и перестановки продаж: токен вне ORDER_ACTION_FRACTION на время выкатки.',
           },
         }),
       ],
@@ -2213,6 +1999,647 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
           description: {
             en: 'How many times this minute the whole pool of market WS connections was fully rebuilt because the desired token set changed.',
             ru: 'Сколько раз за эту минуту весь пул market WS-соединений был полностью пересобран из-за изменения желаемого множества токенов.',
+          },
+        }),
+        metric('reconcile_cycles', {
+          label: { en: 'Reconcile Cycles', ru: 'Циклы сверки' },
+          color: MetricColor.Blue600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'How many full cyclic round-robin passes over the whole token universe the bot completed this minute (plans/44): from one to many, depending on the universe size and how many decisions actually needed a place/replace on the exchange. A quiet, small universe gives several passes per minute; a large, active one may give less than one (see cycle_duration_ms). Before plans/44 the metric was marked as removed ("there is no cycle anymore"); with the return to a cyclic pass the concept came back, only the cycle is no longer tied to a fixed timer.',
+            ru: 'Сколько полных проходов циклического round-robin обхода всей вселенной токенов бот успел завершить за эту минуту (plans/44) — от одного до многих, в зависимости от размера вселенной и того, сколько решений реально требовали место/replace на бирже. Тихая вселенная и маленький размер — несколько проходов в минуту; большая активная — может быть меньше одного (см. cycle_duration_ms). До plans/44 метрика была помечена как убранная («понятия цикла больше нет») — с возвратом на цикличный обход понятие вернулось, просто цикл теперь не привязан к фиксированному таймеру.',
+          },
+        }),
+        metric('cycle_chunks_total', {
+          label: { en: 'Cycle Chunks', ru: 'Чанки цикла' },
+          color: MetricColor.Blue600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'How many REST chunks (≤500 tokens each, see cycle_chunk_size_avg) the round-robin pass processed this minute: a direct analog of hot_batches_total from the event-driven era, but the unit of work changed from an event-driven WS batch to a chunk of the cyclic pass (plans/44). It is now a fixed number per full pass (⌈universe_size / 500⌉), not driven by market activity.',
+            ru: 'Сколько REST-чанков (≤500 токенов каждый, см. cycle_chunk_size_avg) round-robin обход обработал за эту минуту — прямой аналог hot_batches_total из событийной эпохи, но единица работы сменилась с событийного WS-батча на чанк циклического обхода (plans/44): теперь считается фиксированным числом на каждый полный проход (⌈размер_вселенной / 500⌉), а не по факту рыночной активности.',
+          },
+        }),
+        metric('cycle_chunk_size_avg', {
+          label: { en: 'Cycle Chunk Size: Avg', ru: 'Размер чанка цикла: средн.' },
+          color: MetricColor.Blue600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'Average REST chunk size of the round-robin pass this minute. Usually close to BOOKS_CHUNK_SIZE (500); it is smaller for the last, "tail" chunk of the pass, when the rest of the universe does not fill a full 500 tokens.',
+            ru: 'Средний размер REST-чанка round-robin обхода за эту минуту. Обычно близко к BOOKS_CHUNK_SIZE (500) — меньше бывает у последнего, «хвостового» чанка прохода, когда остаток вселенной не набирает полные 500 токенов.',
+          },
+        }),
+        metric('cycle_chunk_size_max', {
+          label: { en: 'Cycle Chunk Size: Max', ru: 'Размер чанка цикла: макс.' },
+          color: MetricColor.Blue400,
+          aggregation: 'max',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'The largest REST chunk of the round-robin pass this minute; in practice almost always 500 (BOOKS_CHUNK_SIZE).',
+            ru: 'Самый большой REST-чанк round-robin обхода за эту минуту — на практике почти всегда 500 (BOOKS_CHUNK_SIZE).',
+          },
+        }),
+        metric('cycle_errors', {
+          label: { en: 'Cycle Errors', ru: 'Ошибки цикла' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: "Total error counter for this minute: every attempt to place, re-place or cancel an order that ended with an error or an exchange refusal (including no clear response), plus every failed reconcile (see reconcile_failures) and failed duplicate cancel. Zero means all attempts succeeded. The name dates from the bot's cycle era (plans/32): the metric is no longer tied to a fixed 60-second cycle and is counted as the bot works. The breakdown by outcome is in the *_refused, *_not_confirmed, *_transport_error and *_place_rejected metrics of the Buy Actions and Sell Actions groups.",
+            ru: 'Общий счётчик ошибок за эту минуту: любая попытка поставить, переставить или отменить ордер, закончившаяся ошибкой или отказом биржи (в том числе без внятного ответа), плюс каждый сорвавшийся reconcile (см. reconcile_failures) и неудачная отмена дубля. Ноль — все попытки прошли успешно. Название осталось с cycle-эпохи бота (plans/32): метрика больше не привязана к фиксированному 60-секундному циклу, а считается по мере активности бота. Разбивка по исходам — в метриках *_refused, *_not_confirmed, *_transport_error и *_place_rejected групп Buy Actions и Sell Actions.',
+          },
+        }),
+        metric('reconcile_failures_cycle_chunk', {
+          label: { en: 'Reconcile Failures: Cycle Chunk', ru: 'Сбои сверки: чанк цикла' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: "Part of reconcile_failures: how many times processing one REST chunk (≤500 tokens) of the cyclic round-robin pass over the whole universe (plans/44) failed: loading the chunk's books and the reconcile that follows. Before plans/44 it was called reconcile_failures_hot_batch_reconcile, with the same meaning (whether the reconcile failed); only the trigger changed (event-driven WS dirty set → cyclic REST pass).",
+            ru: 'Из reconcile_failures — сколько раз сорвалась попытка обработать один REST-чанк (≤500 токенов) циклического round-robin обхода всей вселенной (plans/44) — загрузка стаканов по чанку и последующий reconcile. До plans/44 называлась reconcile_failures_hot_batch_reconcile — тот же смысл (сорвался ли reconcile), сменился только триггер (событийный WS dirty-set → циклический REST-обход).',
+          },
+        }),
+        metric('cycle_duration_ms', {
+          label: { en: 'Cycle Duration (ms)', ru: 'Длительность цикла (мс)' },
+          color: MetricColor.Violet600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'How many milliseconds one full cyclic round-robin pass over the whole token universe (candidates ∪ own open orders ∪ inventory) took, from start to the last processed chunk (plans/44). Unlike the V3 cycle era, the pass length is no longer tied to a fixed timer and can vary from seconds to several minutes depending on the universe size and how many decisions actually needed a place/replace (hitting the exchange limit of 40/s). A growing value is not an incident by itself, but a useful direct measure of how stale the book for some token is right now, in the worst case.',
+            ru: 'Сколько миллисекунд занял один полный проход циклического round-robin обхода всей вселенной токенов (кандидаты ∪ свои открытые ордера ∪ инвентарь), от старта до последнего обработанного чанка (plans/44). В отличие от cycle-эпохи V3, длительность прохода теперь не привязана к фиксированному таймеру и может варьироваться от секунд до нескольких минут в зависимости от размера вселенной и того, сколько решений реально потребовало place/replace (упор в биржевой лимит 40/сек) — растущее значение само по себе не авария, а полезный прямой показатель «насколько устарела книга по какому-то токену прямо сейчас в худшем случае».',
+          },
+        }),
+        metric('cycle_chunk_ms_avg', {
+          label: { en: 'Cycle Chunk Duration: Avg (ms)', ru: 'Длительность чанка цикла: средн. (мс)' },
+          color: MetricColor.Violet600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: "Average processing time of one REST chunk (≤500 tokens, see cycle_chunk_size_avg) of the round-robin pass this minute, from loading the books to executing the chunk's decisions (plans/44). A direct analog of hot_batch_ms from the event-driven era, but averaged in the process before publishing instead of being published as a raw gauge per chunk: there may be one chunk per minute or several dozen, depending on activity.",
+            ru: 'Средняя длительность обработки одного REST-чанка (≤500 токенов, см. cycle_chunk_size_avg) round-robin обхода за эту минуту — от загрузки стаканов до исполнения решений по чанку (plans/44). Прямой аналог hot_batch_ms из событийной эпохи, но усредняется в процессе перед публикацией, а не публикуется сырым гейджем на каждый чанк — чанков в минуту может быть как один, так и несколько десятков, в зависимости от активности.',
+          },
+        }),
+        metric('cycle_chunk_ms_max', {
+          label: { en: 'Cycle Chunk Duration: Max (ms)', ru: 'Длительность чанка цикла: макс. (мс)' },
+          color: MetricColor.Violet400,
+          aggregation: 'max',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'The longest processing of one round-robin REST chunk this minute: the worst case next to the cycle_chunk_ms_avg average.',
+            ru: 'Самая долгая обработка одного REST-чанка round-robin обхода за эту минуту — худший случай рядом со средним cycle_chunk_ms_avg.',
+          },
+        }),
+        metric('cycle_chunk_books_ms_avg', {
+          label: { en: 'Cycle Chunk Books Duration: Avg (ms)', ru: 'Длительность стаканов чанка цикла: средн. (мс)' },
+          color: MetricColor.Violet600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'Part of cycle_chunk_ms_avg: how long the REST /books request itself (loading books) took on average while processing one chunk this minute. Together with cycle_chunk_reconcile_ms_avg it shows where the time goes: the network request to the exchange or the decision computation itself.',
+            ru: 'Из cycle_chunk_ms_avg — сколько в среднем занял именно REST-запрос /books (загрузка стаканов) внутри обработки одного чанка за эту минуту. Вместе с cycle_chunk_reconcile_ms_avg показывает, на что уходит время: на сетевой запрос к бирже или на сам расчёт решений.',
+          },
+        }),
+        metric('cycle_chunk_books_ms_max', {
+          label: { en: 'Cycle Chunk Books Duration: Max (ms)', ru: 'Длительность стаканов чанка цикла: макс. (мс)' },
+          color: MetricColor.Violet400,
+          aggregation: 'max',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'The longest REST /books request while processing one chunk this minute.',
+            ru: 'Самый долгий REST-запрос /books внутри обработки одного чанка за эту минуту.',
+          },
+        }),
+        metric('cycle_chunk_reconcile_ms_avg', {
+          label: { en: 'Cycle Chunk Reconcile Duration: Avg (ms)', ru: 'Длительность сверки чанка цикла: средн. (мс)' },
+          color: MetricColor.Violet600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'Part of cycle_chunk_ms_avg: how long making and executing trading decisions (excluding loading books) for one chunk took on average this minute. Grows with real place/replace execution on the exchange (waiting in the limiter queue), not only from the computation itself.',
+            ru: 'Из cycle_chunk_ms_avg — сколько в среднем заняло принятие и исполнение торговых решений (без учёта загрузки стаканов) по одному чанку за эту минуту. Растёт при реальном исполнении place/replace на бирже (ожидание в очереди лимитера), не только от самого расчёта.',
+          },
+        }),
+        metric('cycle_chunk_reconcile_ms_max', {
+          label: { en: 'Cycle Chunk Reconcile Duration: Max (ms)', ru: 'Длительность сверки чанка цикла: макс. (мс)' },
+          color: MetricColor.Violet400,
+          aggregation: 'max',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: the round-robin /books pass is gone; reconcile runs per stream event, see the Reconcile Queue group',
+            ru: 'Замены нет: проход /books по кругу убран, reconcile идёт по событиям потока, см. группу «Очередь reconcile»',
+          },
+          description: {
+            en: 'The longest decision execution for one chunk this minute.',
+            ru: 'Самое долгое исполнение решений по одному чанку за эту минуту.',
+          },
+        }),
+        metric('catalog_markets_total', {
+          label: { en: 'Catalog Markets Total', ru: 'Всего рынков в каталоге' },
+          color: MetricColor.Cyan700,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many markets made it into the last successfully published local V4 catalog, already after dropping markets that "look like sports or dates" (discovery_dropped_date_like), but before the candidate filters (spread, volume, bid range and so on; see the Candidates and Worklist group). Updated only about every 30 minutes, together with the rest of the discovery cycle of the external Live Books Fetcher service.',
+            ru: 'Сколько всего рынков попало в последний успешно опубликованный локальный каталог V4 — уже после отсева «похоже на спорт/дату» рынков (discovery_dropped_date_like), но ещё до фильтров кандидатов (спред, объём, диапазон бида и т.д. — см. группу Candidates and Worklist). Обновляется только раз в ~30 минут, вместе с остальным discovery-циклом внешнего Live Books Fetcher-сервиса.',
+          },
+        }),
+        metric('discovery_dropped_date_like', {
+          label: { en: 'Discovery Dropped: Date-Like', ru: 'Отброшено discovery: похожие на дату' },
+          color: MetricColor.Cyan700,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many markets in this discovery cycle were thrown out by the "looks like a daily sports or dated market" heuristic (by the event or market slug and the question text); such markets never get into the local V4 catalog (catalog_markets_total), even before the candidate price filters are applied.',
+            ru: 'Сколько рынков в этом discovery-цикле выброшено эвристикой «похоже на ежедневный спортивный/датированный рынок» (по слагу события/рынка и тексту вопроса) — такие рынки вообще не попадают в локальный каталог V4 (catalog_markets_total), ещё до применения ценовых фильтров кандидатов.',
+          },
+        }),
+        metric('discovery_duration_ms', {
+          label: { en: 'Discovery Duration (ms)', ru: 'Длительность discovery (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many milliseconds the whole discovery cycle took, from requesting Gamma events to publishing the new catalog snapshot. Runs about every 30 minutes, independently of the reconcile cycle. If it grows, check discovery_gamma_ms/discovery_collect_ms/discovery_prices_ms/discovery_merge_ms separately to see which step slowed down.',
+            ru: 'Сколько миллисекунд занял весь discovery-цикл целиком — от запроса Gamma-событий до публикации нового снепшота каталога. Выполняется раз в ~30 минут, независимо от reconcile-цикла. Если растёт, смотри discovery_gamma_ms/discovery_collect_ms/discovery_prices_ms/discovery_merge_ms по отдельности, чтобы понять, какой шаг замедлился.',
+          },
+        }),
+        metric('discovery_gamma_ms', {
+          label: { en: 'Discovery Gamma Duration (ms)', ru: 'Длительность discovery Gamma (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many milliseconds loading all active events from the Gamma API took in this discovery cycle. Usually the heaviest step, most often dominating discovery_duration_ms.',
+            ru: 'Сколько миллисекунд заняла загрузка всех активных событий с Gamma API в этом discovery-цикле — обычно самый тяжёлый шаг, чаще всего доминирует в discovery_duration_ms.',
+          },
+        }),
+        metric('discovery_collect_ms', {
+          label: { en: 'Discovery Collect Duration (ms)', ru: 'Длительность сбора discovery (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many milliseconds parsing the received Gamma events and building the market list (including dropping date-like sports markets) took in this discovery cycle.',
+            ru: 'Сколько миллисекунд заняли разбор полученных Gamma-событий и построение списка рынков (включая отсев date-like спортивных рынков) в этом discovery-цикле.',
+          },
+        }),
+        metric('discovery_prices_ms', {
+          label: { en: 'Discovery Prices Duration (ms)', ru: 'Длительность цен discovery (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many milliseconds the first full quote pass (parallel batched price requests for all tokens of the new catalog) took in this discovery cycle of the Live Books Fetcher.',
+            ru: 'Сколько миллисекунд занял первый полный проход котировок (параллельные price-запросы батчами по всем токенам нового каталога) в этом discovery-цикле Live Books Fetcher-а.',
+          },
+        }),
+        metric('discovery_merge_ms', {
+          label: { en: 'Discovery Merge Duration (ms)', ru: 'Длительность слияния discovery (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many milliseconds merging the received bid/ask prices with the market rows before publishing the new catalog snapshot took: the last step of the discovery cycle.',
+            ru: 'Сколько миллисекунд заняло слияние полученных цен bid/ask с рядами рынков перед публикацией нового снепшота каталога — последний шаг discovery-цикла.',
+          },
+        }),
+        metric('discovery_errors', {
+          label: { en: 'Discovery Errors', ru: 'Ошибки discovery' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Discovery moved to live-books-fetcher-bot (Discovery group there)',
+            ru: 'Discovery переехал в live-books-fetcher-bot (группа Discovery там)',
+          },
+          description: {
+            en: 'How many new Live Books Fetcher discovery cycle failures happened since the previous candidate update: Gamma unavailable, the catalog could not be saved, or the first quote pass over the new catalog failed. This is a failure counter, not a streak. On a failure, trading continues from the last successful catalog; zero means discovery works fine.',
+            ru: 'Сколько новых сбоев discovery-цикла Live Books Fetcher-а произошло с прошлого обновления кандидатов: Gamma недоступна, не удалось сохранить каталог или первый проход котировок по новому каталогу сорвался. Это счётчик сбоев, а не серия подряд. При сбое торговля продолжается по последнему успешному каталогу — ноль означает, что discovery работает исправно.',
+          },
+        }),
+        metric('candidate_source_remote', {
+          label: { en: 'Candidate Source: Remote', ru: 'Источник кандидатов: удалённый' },
+          color: MetricColor.Cyan700,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'A mode flag: 1 if the bot takes candidates from the external Live Books Fetcher service (a candidates address is set), 0 if it computes them with local discovery. Always 1 in production.',
+            ru: 'Флаг режима: 1, если бот берёт кандидатов у внешнего Live Books Fetcher-сервиса (задан адрес кандидатов), и 0, если считает их локальным discovery. На боевом всегда 1.',
+          },
+        }),
+        metric('candidate_feed_refresh_ms', {
+          label: { en: 'Candidate Feed Refresh (ms)', ru: 'Обновление ленты кандидатов (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'How many milliseconds the last update of the candidate list from the Live Books Fetcher took: the HTTP request and parsing the response. Updates run about every 30 minutes.',
+            ru: 'Сколько миллисекунд заняло последнее обновление списка кандидатов от Live Books Fetcher-а — HTTP-запрос и разбор ответа. Обновление идёт раз в ~30 минут.',
+          },
+        }),
+        metric('candidate_feed_generation', {
+          label: { en: 'Candidate Feed Generation', ru: 'Поколение ленты кандидатов' },
+          color: MetricColor.Cyan700,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'The generation number of the Live Books Fetcher snapshot the current candidate list was built from. Changes when the fetcher gives the bot a new selection; stays the same on "not modified" responses.',
+            ru: 'Номер поколения (generation) снепшота Live Books Fetcher-а, по которому собран текущий список кандидатов. Меняется, когда fetcher отдаёт боту новый отбор; при ответах «не изменилось» остаётся прежним.',
+          },
+        }),
+        metric('candidate_feed_age_ms', {
+          label: { en: 'Candidate Feed Age (ms)', ru: 'Возраст ленты кандидатов (мс)' },
+          color: MetricColor.Cyan700,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'Age of the current candidate snapshot at update time: how many milliseconds have passed since the fetcher published it. On "not modified" responses it grows with time; a high value means the fetcher has not published a new selection for a long time and the bot trades on a stale one.',
+            ru: 'Возраст текущего снепшота кандидатов на момент обновления: сколько миллисекунд прошло с его публикации fetcher-ом. При ответах «не изменилось» растёт вместе со временем — высокое значение значит, что fetcher давно не публиковал новый отбор и бот торгует по устаревшему.',
+          },
+        }),
+        metric('candidate_feed_tokens', {
+          label: { en: 'Candidate Feed Tokens', ru: 'Токены ленты кандидатов' },
+          color: MetricColor.Cyan700,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'How many tokens (market sides) are in the candidate list the bot received from the Live Books Fetcher. Expected to match candidates_stage1_total (the same selection, counted by tokens actually received); a mismatch would indicate an out-of-sync fetcher response.',
+            ru: 'Сколько токенов (сторон рынков) в списке кандидатов, который бот получил от Live Books Fetcher-а. Ожидаемо совпадает с candidates_stage1_total (тот же отбор, но по числу реально полученных токенов) — расхождение указывало бы на рассинхрон ответа fetcher-а.',
+          },
+        }),
+        metric('candidate_feed_unchanged', {
+          label: { en: 'Candidate Feed Unchanged', ru: 'Лента кандидатов без изменений' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'A flag: 1 if at the last update the fetcher answered "not modified" (HTTP 304 by ETag) and the bot kept the previous candidate list, 0 if a new list arrived.',
+            ru: 'Флаг: 1, если при последнем обновлении fetcher ответил «не изменилось» (HTTP 304 по ETag) и бот оставил прежний список кандидатов, 0 — пришёл новый список.',
+          },
+        }),
+        metric('candidate_feed_errors', {
+          label: { en: 'Candidate Feed Errors', ru: 'Ошибки ленты кандидатов' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates arrive with the book stream from live-books-fetcher-bot',
+            ru: 'Замены нет: кандидаты приходят в потоке стаканов от live-books-fetcher-bot',
+          },
+          description: {
+            en: 'How many times this minute updating the candidate list from the Live Books Fetcher ended with an error (service unavailable, timeout, invalid response). The bot keeps working from the last successfully received list, but it grows stale; see candidate_feed_age_ms.',
+            ru: 'Сколько раз за эту минуту обновление списка кандидатов от Live Books Fetcher-а закончилось ошибкой (сервис недоступен, таймаут, невалидный ответ). Бот при этом продолжает работать по последнему успешно полученному списку, но он стареет — смотри candidate_feed_age_ms.',
+          },
+        }),
+        metric('candidates_stage1_total', {
+          label: { en: 'Candidates: Stage 1 Total', ru: 'Кандидаты: всего на этапе 1' },
+          color: MetricColor.Cyan600,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many "market+side" pairs (Yes and No counted separately) from the current catalog (catalog_markets_total) pass the rough stage 1 filter: bid range, naive top bid/top ask spread, volume, time to resolution and market age. Computed by the external Live Books Fetcher service on its own ~30-minute selection cycle; the bot only publishes the value it receives. The breakdown by drop reason is in the Drop Reasons group.',
+            ru: 'Сколько пар «рынок+сторона» (Yes и No считаются отдельно) из текущего каталога (catalog_markets_total) проходят грубый фильтр уровня 1 — диапазон бида, наивный спред топ-бид/топ-аск, объём, сроки до резолва и возраст рынка. Считается внешним Live Books Fetcher-сервисом на его собственном ~30-минутном цикле отбора, бот только публикует присланное значение. Разбивка по причинам отсева — в группе Drop Reasons.',
+          },
+        }),
+        metric('candidates_stage1_dropped_no_price', {
+          label: { en: 'Dropped: No Price', ru: 'Отсеяно: нет цены' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because they have no valid price: the buy or sell price is missing, or the buy price turned out higher than the sell price. A market cannot be assessed without a correct price.',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что по ним нет валидной цены — цена покупки или продажи отсутствует, либо цена покупки оказалась выше цены продажи. Без корректной цены оценить рынок невозможно.',
+          },
+        }),
+        metric('candidates_stage1_dropped_bid_range', {
+          label: { en: 'Dropped: Bid Range', ru: 'Отсеяно: диапазон бида' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the current buy price is outside the allowed V4 entry range: the market is either too expensive or too cheap for the current strategy settings.',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что текущая цена покупки находится за пределами разрешённого диапазона входа V4 — рынок либо слишком дорогой, либо слишком дешёвый по текущим настройкам стратегии.',
+          },
+        }),
+        metric('candidates_stage1_dropped_spread', {
+          label: { en: 'Dropped: Spread', ru: 'Отсеяно: спред' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the naive spread (the difference between the top buy price and the top sell price) is below the minimum threshold. This is only a rough preliminary cut; the final decision is made by the live stage 2 effective spread check (candidates_stage2_total).',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что наивный спред (разница между топ-ценой покупки и топ-ценой продажи) меньше минимального порога. Это только грубая предварительная отсечка — окончательное решение по факту принимает живая проверка эффективного спреда уровня 2 (candidates_stage2_total).',
+          },
+        }),
+        metric('candidates_stage1_dropped_volume', {
+          label: { en: 'Dropped: Volume', ru: 'Отсеяно: объём' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because their trading volume is below the minimum allowed: the market is too quiet to enter and exit a position safely.',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что объём торгов по ним меньше минимально допустимого — слишком тихий рынок, чтобы безопасно входить и выходить из позиции.',
+          },
+        }),
+        metric('candidates_stage1_dropped_days_to_end', {
+          label: { en: 'Dropped: Days to End', ru: 'Отсеяно: дней до конца' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because fewer than the minimum required days remain until the event ends. Markets without an end date do not get here at all; they have a separate reason, candidates_stage1_dropped_missing_dates.',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что до завершения события осталось меньше минимально нужного количества дней. Рынки без даты завершения вообще сюда не попадают — для них отдельная причина, candidates_stage1_dropped_missing_dates.',
+          },
+        }),
+        metric('candidates_stage1_dropped_missing_dates', {
+          label: { en: 'Dropped: Missing Dates', ru: 'Отсеяно: нет дат' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the market has no start date or no end date at all. Such markets used to be silently mixed with "resolves too soon" under one label; now they are shown separately.',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что у рынка вообще нет даты начала или даты завершения. Раньше такие рынки тихо смешивались с «резолвится слишком скоро» под одной меткой — теперь видно отдельно.',
+          },
+        }),
+        metric('candidates_stage1_dropped_market_age', {
+          label: { en: 'Dropped: Market Age', ru: 'Отсеяно: возраст рынка' },
+          color: MetricColor.Slate500,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Now counted by live-books-fetcher-bot: stream_condition_* in its Candidate Condition group',
+            ru: 'Теперь считает live-books-fetcher-bot: stream_condition_* в группе «Условие отбора»',
+          },
+          description: {
+            en: 'How many market sides were dropped at stage 1 in the last selection cycle (~30 minutes) because the market itself is too young, created very recently. New markets usually still have unstable prices, and the bot waits for the market to "settle".',
+            ru: 'Сколько сторон рынка было отброшено уровнем 1 в последнем цикле отбора (~30 минут), потому что сам рынок слишком молодой, создан совсем недавно — у новых рынков обычно ещё нестабильные цены, и бот выжидает, пока рынок «устоится».',
+          },
+        }),
+        metric('candidates_stage2_total', {
+          label: { en: 'Candidates: Stage 2 Total', ru: 'Кандидаты: всего на этапе 2' },
+          color: MetricColor.Cyan600,
+          aggregation: 'avg',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates come from the stream; stream_candidates counts them',
+            ru: 'Замены нет: кандидаты приходят из потока, их число — stream_candidates',
+          },
+          description: {
+            en: 'How many stage 1 candidates in the last full cyclic round-robin pass (plans/44) passed the live effective spread check: the real difference between the sell price and the buy price on the same book the bot uses to place orders, not the naive top bid/top ask. Before plans/44 it was counted per event-driven hot batch (a partial, unrepresentative sample); now it covers the whole token universe per pass and is published as one gauge when the pass completes.',
+            ru: 'Сколько кандидатов уровня 1 за последний полный проход циклического round-robin обхода (plans/44) прошли живую проверку эффективного спреда — реальную разницу между ценой продажи и ценой покупки на том же стакане, что бот использует для размещения ордеров, а не наивный топ-бид/топ-аск. До plans/44 считалось по одному событийному hot-batch (частичная, нерепрезентативная выборка); теперь — по всей вселенной токенов за проход целиком, публикуется одним гейджем по завершении прохода.',
+          },
+        }),
+        metric('candidates_stage2_effective_spread_avg_pts', {
+          label: { en: 'Effective Spread: Avg (pts)', ru: 'Эффективный спред: средн. (п.)' },
+          color: MetricColor.Cyan600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates come from the stream; stream_candidates counts them',
+            ru: 'Замены нет: кандидаты приходят из потока, их число — stream_candidates',
+          },
+          description: {
+            en: 'Average real (effective) spread in points across stage 1 candidates in the last full round-robin pass; diagnostics, does not affect trading decisions. Candidates whose spread cannot be measured (no book, or the queue ahead of the price is too deep) are not included in the average. Published only if the pass had at least one candidate with a measurable spread.',
+            ru: 'Средний реальный (эффективный) спред в пунктах по кандидатам уровня 1 за последний полный проход round-robin обхода — диагностика, не влияет на торговые решения. Кандидаты, у которых спред не измерить (нет стакана или очередь перед ценой слишком глубокая), в среднее не входят. Публикуется, только если в проходе был хотя бы один кандидат с измеримым спредом.',
+          },
+        }),
+        metric('candidates_stage2_effective_spread_min_pts', {
+          label: { en: 'Effective Spread: Min (pts)', ru: 'Эффективный спред: мин. (п.)' },
+          color: MetricColor.Cyan600,
+          aggregation: 'avg',
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates come from the stream; stream_candidates counts them',
+            ru: 'Замены нет: кандидаты приходят из потока, их число — stream_candidates',
+          },
+          description: {
+            en: 'Minimum real (effective) spread in points across stage 1 candidates in the last full round-robin pass: the worst case for the pass. Candidates whose spread cannot be measured (no book or a too deep queue) are not counted. Published only if the pass had at least one candidate with a measurable spread.',
+            ru: 'Минимальный реальный (эффективный) спред в пунктах по кандидатам уровня 1 за последний полный проход round-robin обхода — худший случай за проход. Кандидаты, у которых спред не измерить (нет стакана или слишком глубокая очередь), не учитываются. Публикуется, только если в проходе был хотя бы один кандидат с измеримым спредом.',
+          },
+        }),
+        metric('legacy_positions', {
+          label: { en: 'Legacy Positions', ru: 'Унаследованные позиции' },
+          color: MetricColor.Cyan600,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates come from the stream; stream_candidates counts them',
+            ru: 'Замены нет: кандидаты приходят из потока, их число — stream_candidates',
+          },
+          description: {
+            en: 'How many markets in the last full round-robin pass (plans/44) are NO longer stage 1 candidates (they fail the new entry filters), but the bot has an open position or an open order there, so they still need to be handled, for example by placing a sell to exit the position. This is normal and expected: the bot does not abandon what it already bought just because the market stopped being "attractive" for new buys.',
+            ru: 'Сколько рынков за последний полный проход round-robin обхода (plans/44) больше НЕ входят в кандидаты уровня 1 (не проходят фильтры на новый вход), но у бота там либо открытая позиция, либо открытый ордер — и поэтому их всё равно нужно сопровождать, например выставить продажу, чтобы выйти из позиции. Это нормально и ожидаемо: бот не бросает уже купленное только потому, что рынок перестал быть «привлекательным» для новых покупок.',
+          },
+        }),
+        metric('filtered_out', {
+          label: { en: 'Filtered Out', ru: 'Отфильтровано' },
+          color: MetricColor.Slate500,
+          aggregation: 'sum',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: candidates come from the stream; stream_candidates counts them',
+            ru: 'Замены нет: кандидаты приходят из потока, их число — stream_candidates',
+          },
+          description: {
+            en: 'How many markets the bot skipped over the last minute because of a debug setting, turned on manually to temporarily run the bot on a few selected markets instead of the whole candidate list. Zero means the setting is off and the bot works as usual, on the whole list.',
+            ru: 'Сколько рынков за последнюю минуту бот пропустил из-за отладочной настройки — она включается вручную, чтобы временно погонять бота только на нескольких выбранных рынках, а не на всём списке кандидатов. Ноль означает, что настройка выключена и бот работает как обычно, по всему списку.',
+          },
+        }),
+        metric('books_missing', {
+          label: { en: 'Missing Books', ru: 'Нет стаканов' },
+          color: MetricColor.Cyan600,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'No replacement: books come from the stream; positions without a book are open_positions_no_book_count, stale own books stream_own_books_age_s',
+            ru: 'Замены нет: стаканы приходят из потока; позиции без стакана — open_positions_no_book_count, старые свои стаканы — stream_own_books_age_s',
+          },
+          description: {
+            en: 'For how many markets in the last full round-robin pass the "book" (the order book: current buy and sell prices of other participants) could not be fetched. Without a book the bot physically cannot make a decision for such a market; it is simply skipped in this pass. A large but STABLE value is not an incident (part of the markets in the worklist are already inactive or illiquid); only a sharp sudden rise deserves attention.',
+            ru: 'Сколько рынков за последний полный проход round-robin обхода не удалось получить «стакан» (книгу заявок — текущие цены покупки/продажи других участников). Без стакана бот физически не может принять решение по такому рынку — он просто пропускается в этом проходе. Большое, но СТАБИЛЬНОЕ значение — это не авария (часть рынков в рабочем списке уже неактивна или малоликвидна); внимания заслуживает только резкий внезапный рост.',
+          },
+        }),
+        metric('open_positions_stale_book_count', {
+          label: { en: 'Open Positions: Stale Book', ru: 'Открытые позиции: устаревший стакан' },
+          color: MetricColor.Amber600,
+          aggregation: 'last',
+          integerValued: true,
+          removed: true,
+          removedNote: {
+            en: 'Not sent on the stream: a book is cached only when it changes, so the age measured quiet markets, not staleness; see stream_own_books_age_s',
+            ru: 'В режиме потока не шлётся: стакан кешируется только при изменении, возраст мерил тихие рынки, а не устаревание; см. stream_own_books_age_s',
+          },
+          description: {
+            en: "How many positions are valued from a stale book: the token's cache has not been updated for longer than three valuation-sweep intervals (3 minutes with a one-minute interval). It means the token dropped out of the pass or loading its books fails, and its valuation may lag the market.",
+            ru: 'Сколько позиций оценены по устаревшему стакану: кэш по токену не обновлялся дольше трёх интервалов valuation-sweep (при минутном интервале — 3 минуты). Значит, токен выпал из обхода или загрузка его стаканов падает, и оценка по нему может отставать от рынка.',
+          },
+        }),
+        metric('open_positions_book_age_max_s', {
+          label: { en: 'Open Positions: Oldest Book (s)', ru: 'Открытые позиции: самый старый стакан (с)' },
+          color: MetricColor.Amber600,
+          aggregation: 'last',
+          removed: true,
+          removedNote: {
+            en: 'Not sent on the stream: a book is cached only when it changes, so the age measured quiet markets, not staleness; see stream_own_books_age_s',
+            ru: 'В режиме потока не шлётся: стакан кешируется только при изменении, возраст мерил тихие рынки, а не устаревание; см. stream_own_books_age_s',
+          },
+          description: {
+            en: 'Age in seconds of the oldest book among valued positions. Grows if some token has not been in the pass for a long time, so its valuation gets stale.',
+            ru: 'Возраст в секундах самого старого стакана среди оценённых позиций. Растёт, если какой-то токен давно не попадал в обход, — оценка по нему устаревает.',
           },
         }),
       ],
