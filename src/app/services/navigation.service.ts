@@ -61,20 +61,20 @@ export class NavigationService {
       bgClass: 'food-bg',
     },
     {
-      id: MenuButtonId.Money,
-      place: MenuPlace.Both,
-      link: '/money',
-      chapterSettingName: 'selectedChapterMoney',
-      iconName: IconName.MoneyBag,
-      bgClass: 'money-bg',
-    },
-    {
       id: MenuButtonId.Time,
       place: MenuPlace.Both,
       link: '/time',
       chapterSettingName: 'selectedChapterTime',
       iconName: IconName.WatchScreentime,
       bgClass: 'time-bg',
+    },
+    {
+      id: MenuButtonId.Money,
+      place: MenuPlace.Both,
+      link: '/money',
+      chapterSettingName: 'selectedChapterMoney',
+      iconName: IconName.MoneyBag,
+      bgClass: 'money-bg',
     },
     {
       id: MenuButtonId.Metrics,

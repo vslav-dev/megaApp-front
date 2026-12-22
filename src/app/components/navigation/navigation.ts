@@ -22,8 +22,8 @@ import { map, merge } from 'rxjs';
 
 const SectionShortcuts = {
   Digit1: MenuButtonId.Food,
-  Digit2: MenuButtonId.Money,
-  Digit3: MenuButtonId.Time,
+  Digit2: MenuButtonId.Time,
+  Digit3: MenuButtonId.Money,
   Digit4: MenuButtonId.Metrics,
   Digit0: MenuButtonId.Settings,
   Digit5: null,

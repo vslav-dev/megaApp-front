@@ -59,8 +59,8 @@ describe('Navigation shortcuts', () => {
 
   it.each([
     ['Digit1', '¡', '/food'],
-    ['Digit2', '™', '/money'],
-    ['Digit3', '£', '/time'],
+    ['Digit2', '™', '/time'],
+    ['Digit3', '£', '/money'],
     ['Digit4', '¢', '/metrics'],
     ['Digit0', 'º', '/settings'],
   ])('opens %s by physical key and consumes repeats', async (code, key, url) => {
@@ -82,7 +82,7 @@ describe('Navigation shortcuts', () => {
 
     expect(press(input, 'Digit5', '∞').defaultPrevented).toBe(true);
     expect(press(input, 'Digit4', '¢').defaultPrevented).toBe(true);
-    expect(press(input, 'Digit2', '™').defaultPrevented).toBe(true);
+    expect(press(input, 'Digit3', '£').defaultPrevented).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
   });
 
