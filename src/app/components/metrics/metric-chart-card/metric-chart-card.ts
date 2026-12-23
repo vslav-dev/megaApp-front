@@ -23,7 +23,7 @@ import {
 import { ChartColors } from '@app/shared/chart-colors';
 import { DateTimeFormats } from '@app/shared/i18n/date-time';
 import { formatMetricUnitValue, MetricUnit, MetricUnitTexts } from '@app/shared/metric-units';
-import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
+import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   buildIntermediateYTicks,
   buildPaddedTickBuckets,
@@ -280,7 +280,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
   }
 
   protected toggleChartMode(): void {
-    const next = this.chartModeInput() === 'bar' ? DEFAULT_METRIC_CHART_MODE : 'bar';
+    const next = this.chartModeInput() === 'bar' ? 'sparse-line' : 'bar';
     this.chartModeChangeOutput.emit(next);
   }
 

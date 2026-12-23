@@ -66,6 +66,14 @@ describe('formatMetricUnitValue', () => {
     });
   });
 
+  describe('durationSeconds', () => {
+    it('formats seconds by the durationMs rules', () => {
+      expect(format('durationSeconds', 0.2)).toBe('200 мс');
+      expect(format('durationSeconds', 12)).toBe('12 с');
+      expect(format('durationSeconds', 90)).toBe('1 м 30 с');
+    });
+  });
+
   describe('humanDuration', () => {
     it('formats minutes only under an hour', () => {
       expect(format('humanDuration', 90, en.metrics.units)).toBe('1m');

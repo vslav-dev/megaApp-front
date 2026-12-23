@@ -3,7 +3,7 @@ import { groupNumberText } from './number-format';
 
 export type MetricUnitTexts = Dictionary['metrics']['units'];
 
-export type MetricUnit = 'ratio' | 'bytes' | 'durationMs' | 'humanDuration' | 'money' | 'count';
+export type MetricUnit = 'ratio' | 'bytes' | 'durationMs' | 'durationSeconds' | 'humanDuration' | 'money' | 'count';
 
 const BYTE_UNIT_SUFFIXES = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
 
@@ -72,6 +72,8 @@ export function formatMetricUnitValue(unit: MetricUnit, value: number, units: Me
       return formatBytesValue(value);
     case 'durationMs':
       return formatDurationMsValue(value, units);
+    case 'durationSeconds':
+      return formatDurationMsValue(value * 1000, units);
     case 'humanDuration':
       return formatHumanDurationValue(value, units);
     case 'money':

@@ -183,6 +183,7 @@ export const SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION: MetricsServiceDefinition
         metric('kalshi_ms_since_last_mutation', {
           label: { en: 'Time Since Last Mutation (ms)', ru: 'Время с последней мутации (мс)' },
           color: MetricColor.Amber600,
+          unit: 'durationMs',
           aggregation: 'last',
           description: {
             en: 'How many milliseconds have passed since the last order change confirmed by the exchange (placement, amend, cancel). Published at the end of a pass. Steady growth means the bot has not changed anything on the exchange for a long time.',

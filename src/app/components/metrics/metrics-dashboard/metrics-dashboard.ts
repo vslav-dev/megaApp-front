@@ -25,6 +25,7 @@ import { MetricAggregation } from '@app/shared/metrics-aggregation';
 import {
   metricAggregation,
   metricColor,
+  metricDefaultChartMode,
   metricDescription,
   metricIntegerValued,
   metricLabel,
@@ -33,7 +34,7 @@ import {
   metricsServiceDefinitions,
   metricUnit,
 } from '@app/shared/metrics-catalog';
-import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
+import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   isSameMetricWindow,
   METRIC_GRANULARITIES,
@@ -1030,7 +1031,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected setMetricChartMode(service: string, name: string, mode: MetricChartMode): void {
     const current = this.metricsSettingsService.metricChartModeOverrides$$();
     const serviceOverrides = { ...current[service] };
-    if (mode === DEFAULT_METRIC_CHART_MODE) {
+    if (mode === metricDefaultChartMode(service, name)) {
       delete serviceOverrides[name];
     } else {
       serviceOverrides[name] = mode;

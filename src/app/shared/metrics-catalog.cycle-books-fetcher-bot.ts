@@ -31,7 +31,6 @@ export const CYCLE_BOOKS_FETCHER_BOT_METRICS_DEFINITION: MetricsServiceDefinitio
         metric('max_quote_staleness_seconds', {
           label: { en: 'Max Quote Staleness (s)', ru: 'Макс. устаревание котировок (с)' },
           color: MetricColor.Amber600,
-          unit: 'count',
           aggregation: 'max',
           description: {
             en: 'Worst case among all currently tracked tokens: how many seconds have passed since the last price update was received. One number catches a stuck quote on any of the ~20 subscribed tokens at once, with no per-token metric. Tokens that have had no quote yet (just subscribed) are not counted. A steadily growing number means the WS is formally alive (ws_connected=1), but real price updates have stopped arriving.',

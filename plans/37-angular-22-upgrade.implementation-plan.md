@@ -16,7 +16,7 @@
 
 ## `angular-ui-kit` — где используется и что с ним
 
-Сабмодуль (`git@github.com:VanVakarian/angular-ui-kit.git`) подключён в 5 проектах, каждый закреплён на своём коммите:
+Сабмодуль (`git@github.com:vslav-dev/angular-ui-kit.git`) подключён в 5 проектах, каждый закреплён на своём коммите:
 
 | Проект | Angular | Commit ui-kit |
 |---|---|---|

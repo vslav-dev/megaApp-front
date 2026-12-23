@@ -1,7 +1,8 @@
 import { computed, Service, Signal, WritableSignal } from '@angular/core';
 import { NamespaceSettingsStore } from '@app/services/settings/namespace-settings-store';
 import { persistedSignal } from '@app/services/settings/persisted-signal';
-import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
+import { metricDefaultChartMode } from '@app/shared/metrics-catalog';
+import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import { MAX_SNAP_TOLERANCE_RATIO } from '@app/shared/metrics-series';
 import { SeverityThresholds } from '@app/shared/metrics-severity';
 import { MetricGranularity } from '@app/shared/types';
@@ -244,7 +245,7 @@ export class MetricsSettingsService {
   }
 
   public metricChartMode(service: string, name: string): MetricChartMode {
-    return this.metricChartModeOverrides$$()[service]?.[name] ?? DEFAULT_METRIC_CHART_MODE;
+    return this.metricChartModeOverrides$$()[service]?.[name] ?? metricDefaultChartMode(service, name);
   }
 
   public setSeverityThresholdOverrides(value: SeverityThresholdsOverrides): void {

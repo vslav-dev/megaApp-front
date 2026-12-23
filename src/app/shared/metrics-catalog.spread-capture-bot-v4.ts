@@ -227,6 +227,7 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
         metric('ms_since_last_mutation', {
           label: { en: 'Time Since Last Mutation (ms)', ru: 'Время с последней мутации (мс)' },
           color: MetricColor.Amber600,
+          unit: 'durationMs',
           aggregation: 'last',
           description: {
             en: 'How many milliseconds have passed since the last real order change on the exchange (a successful placement or cancel); published regardless of round-robin pass boundaries, every 10 seconds (plans/44). Replaces no_mutation_streak, which counted "cycles in a row without mutations" and stopped making sense once the cycle became variable in length. A steadily growing value (hours) means the bot has not changed anything on the exchange for a long time, however many round-robin passes completed meanwhile.',
@@ -358,6 +359,7 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
         metric('order_action_fraction', {
           label: { en: 'Order Action Fraction', ru: 'Доля действий с ордерами' },
           color: MetricColor.Slate500,
+          unit: 'ratio',
           aggregation: 'last',
           description: {
             en: 'ORDER_ACTION_FRACTION: the share of tokens on which V4 may place or move orders during rollout (0.01 = 1%). Cancels are not limited. Blocked actions are counted in buy_blocked_action_fraction and sell_blocked_action_fraction.',

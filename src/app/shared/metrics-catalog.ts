@@ -17,6 +17,7 @@ import { SPREAD_CAPTURE_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catal
 import { SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4';
 import { SPREAD_CAPTURE_BOT_V4K_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4k';
 import { TG_TRANSCRIBER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.tg-transcriber-bot';
+import { DEFAULT_METRIC_CHART_MODE, MetricChartMode } from '@app/shared/metrics-chart-mode';
 
 export type { MetricsGroupDefinition, MetricsServiceDefinition } from '@app/shared/metrics-catalog-metric';
 
@@ -25,6 +26,7 @@ const UNCATALOGUED_DEFAULTS = {
   integerValued: true,
   unit: 'count' as MetricUnit,
   color: DEFAULT_METRIC_COLOR,
+  chartMode: DEFAULT_METRIC_CHART_MODE,
 };
 
 interface ResolvedCatalog {
@@ -150,4 +152,8 @@ export function metricUnit(service: string, name: string): MetricUnit {
 
 export function metricColor(service: string, name: string): string {
   return lookupMetric(service, name)?.color ?? UNCATALOGUED_DEFAULTS.color;
+}
+
+export function metricDefaultChartMode(service: string, name: string): MetricChartMode {
+  return lookupMetric(service, name)?.chartMode ?? UNCATALOGUED_DEFAULTS.chartMode;
 }
