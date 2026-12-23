@@ -5,7 +5,7 @@ const SERVICE = 'polyprices-paper-bot-v2';
 describe('paper bot v2 catalog', () => {
   const groups = metricsServiceDefinition(SERVICE)?.groups ?? [];
 
-  it('shows one card per strategy with the same six money charts', () => {
+  it('shows one card per strategy with the same five money charts', () => {
     expect(groups.length).toBe(12);
     for (const { id, metrics } of groups) {
       const prefix = `paper_${id.replaceAll('-', '_')}_`;
@@ -15,7 +15,6 @@ describe('paper bot v2 catalog', () => {
         `${prefix}realized_pnl_usd`,
         `${prefix}unrealized_pnl_usd`,
         `${prefix}roi_ratio`,
-        `${prefix}open_positions`,
       ]);
     }
   });

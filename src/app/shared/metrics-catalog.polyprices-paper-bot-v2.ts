@@ -128,7 +128,7 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
     ru: string,
     descEn: string,
     descRu: string,
-    options: { color: MetricColor; unit: MetricConfig['unit']; integerValued?: boolean },
+    options: { color: MetricColor; unit: MetricConfig['unit'] },
   ): MetricConfig =>
     metric(`paper_${id.replaceAll('-', '_')}_${what}`, {
       label: { en, ru },
@@ -178,24 +178,14 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
       'Результат всех сделок, закрытых и открытых, делённый на вложенные в них деньги. Это число и сравнивается с лабораторией.',
       { color: MetricColor.Violet600, unit: 'ratio' },
     ),
-    m(
-      'open_positions',
-      'Open Positions',
-      'Открытые позиции',
-      'Trades open right now. One market — one position.',
-      'Сколько сделок открыто сейчас. Один рынок — одна позиция.',
-      { color: MetricColor.Slate500, unit: 'count', integerValued: true },
-    ),
   ];
 }
 
 export const POLYPRICES_PAPER_BOT_V2_METRICS_DEFINITION: MetricsServiceDefinition = {
   service: 'polyprices-paper-bot-v2',
-  groups: STRATEGIES.map(
-    (strategy): MetricsGroupDefinition => ({
-      id: strategy.id,
-      label: strategy.label,
-      metrics: strategyMetrics(strategy),
-    }),
-  ),
+  groups: STRATEGIES.map((strategy): MetricsGroupDefinition => ({
+    id: strategy.id,
+    label: strategy.label,
+    metrics: strategyMetrics(strategy),
+  })),
 };
