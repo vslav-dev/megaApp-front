@@ -11,6 +11,7 @@ import { MEGAAPP_METRICS_DEFINITION } from '@app/shared/metrics-catalog.megaapp'
 import { MM_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.mm-bot';
 import { PAPER_SERVICE_PREFIX, paperInstanceDefinition, paperInstanceKind } from '@app/shared/metrics-catalog.paper';
 import { POLYPRICES_PAPER_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot';
+import { POLYPRICES_PAPER_BOT_V2_METRICS_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
 import { SOZVON_KONSPEKT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.sozvon-konspekt';
 import { SPREAD_CAPTURE_BOT_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot';
 import { SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION } from '@app/shared/metrics-catalog.spread-capture-bot-v4';
@@ -56,6 +57,7 @@ const STATIC_CATALOGS: ResolvedCatalog[] = [
   buildCatalog(LIVE_BOOKS_FETCHER_BOT_METRICS_DEFINITION),
   buildCatalog(TG_TRANSCRIBER_BOT_METRICS_DEFINITION),
   buildCatalog(POLYPRICES_PAPER_BOT_METRICS_DEFINITION),
+  buildCatalog(POLYPRICES_PAPER_BOT_V2_METRICS_DEFINITION),
 ];
 
 const STATIC_CATALOG_BY_SERVICE = new Map<string, ResolvedCatalog>(
