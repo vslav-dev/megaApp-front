@@ -150,8 +150,8 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
       'cash_usd',
       'Free Cash',
       'Свободные деньги',
-      'Money not tied up in positions. Each trade takes up to $50.',
-      'Деньги, не занятые в позициях. Одна сделка берёт до $50.',
+      'Money not tied up in positions. Each trade takes up to $50 plus the fee.',
+      'Деньги, не занятые в позициях. Одна сделка берёт до $50 и комиссию.',
       { color: MetricColor.Blue600, unit: 'money' },
     ),
     m(
@@ -174,8 +174,8 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
       'roi_ratio',
       'Return per Dollar',
       'Доход на доллар',
-      'Result of all trades, closed and open, divided by the money put into them. This is the number to compare with the lab.',
-      'Результат всех сделок, закрытых и открытых, делённый на вложенные в них деньги. Это число и сравнивается с лабораторией.',
+      'Result of all trades, closed and open, divided by the money put into them. Close to the lab number, but the lab gives every trade the same weight, whatever its size.',
+      'Результат всех сделок, закрытых и открытых, делённый на вложенные в них деньги. Близко к числу лаборатории, но там все сделки весят одинаково, независимо от размера.',
       { color: MetricColor.Violet600, unit: 'ratio' },
     ),
   ];
