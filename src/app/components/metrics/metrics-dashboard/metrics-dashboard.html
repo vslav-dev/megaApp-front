@@ -530,8 +530,10 @@
                               [yTickSnapTolerancePercentInput]="yTickSnapTolerancePercent$$()"
                               [tooltipModeInput]="activeTooltipMode$$()"
                               [isEditModeInput]="isCardEditMode$$()"
-                              [hideDashboardControlsInput]="true"
-                              [isSelectionDisabledInput]="isSavingSettings$$()" />
+                              [isSelectionDisabledInput]="isSavingSettings$$()"
+                              (cardDashboardEnabledChangeOutput)="toggleDashboardMetric(compositeServiceKey, $event.technicalName, $event.enabled)"
+                              (cardDashboardOrderChangeOutput)="setDashboardMetricOrder(compositeServiceKey, $event.technicalName, $event.order)"
+                              (cardChartModeChangeOutput)="setMetricChartMode(compositeServiceKey, $event.technicalName, $event.chartMode)" />
           </div>
         </v-card>
       } @empty {

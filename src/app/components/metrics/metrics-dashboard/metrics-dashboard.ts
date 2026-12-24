@@ -54,6 +54,7 @@ import { clearMetricSyncCrosshair } from '@app/shared/metrics-sync-crosshair';
 import {
   COMPOSITE_SERVICE_KEY,
   CompositeMetricDefinition,
+  CompositeMetricSource,
   MetricGranularity,
   MetricPoint,
   MetricsScopeEntry,
@@ -103,6 +104,11 @@ function spreadCaptureSum(metricName: string): CompositeMetricDefinition {
       { service: 'spread-capture-bot-v4', metricName },
     ],
   };
+}
+
+// The metrics to load for the sums that match.
+function compositeSources(matches: (definition: CompositeMetricDefinition) => boolean): CompositeMetricSource[] {
+  return COMPOSITE_METRIC_DEFINITIONS.filter(matches).flatMap(({ sources }) => sources);
 }
 
 // Step correction for money moved in/out of the account that isn't trading P&L (a withdrawal,
@@ -569,7 +575,10 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private compositeCardData(definition: CompositeMetricDefinition): MetricChartCardData {
+  private compositeCardData(
+    definition: CompositeMetricDefinition,
+    dashboardOrder: number | undefined,
+  ): MetricChartCardData {
     const language = this.i18nService.language$$();
     const [{ service, metricName }] = definition.sources;
     const aggregation = metricAggregation(service, metricName);
@@ -590,15 +599,9 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
         this.t$$().metrics.compositeDescription(metricName, definition.sources.map((source) => source.service)),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
-      // No per-card dashboard toggle for composite metrics — the whole section is one
-      // on/off switch (Show in dashboard, above), so every defined sum is always part of it.
-      isDashboardEnabled: true,
-      dashboardOrder: 0,
+      isDashboardEnabled: dashboardOrder !== undefined,
+      dashboardOrder: dashboardOrder ?? 0,
     };
-  }
-
-  private compositeCards(): MetricChartCardData[] {
-    return COMPOSITE_METRIC_DEFINITIONS.map((definition) => this.compositeCardData(definition));
   }
 
   // Only the currently-expanded single-service settings panel needs its full catalog
@@ -635,8 +638,20 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
 
   protected readonly compositeGroups$$ = computed<MetricGroupData[]>(() => {
     if (this.expandedPanel$$() !== COMPOSITE_SERVICE_KEY) return [];
-    return [{ id: 'composite', label: this.t$$().metrics.composite, cards: this.compositeCards() }];
+    const dashboardSelection = this.dashboardSelection$$()[COMPOSITE_SERVICE_KEY] ?? {};
+    const cards = COMPOSITE_METRIC_DEFINITIONS.map((definition) =>
+      this.compositeCardData(definition, dashboardSelection[definition.id]),
+    );
+    return [{ id: 'composite', label: this.t$$().metrics.composite, cards }];
   });
+
+  // A saved selection can still name a sum that is no longer defined — it has no card.
+  private dashboardCards(service: string, name: string, order: number): MetricChartCardData[] {
+    if (service !== COMPOSITE_SERVICE_KEY) return [this.regularCardData(service, name, order)];
+    return COMPOSITE_METRIC_DEFINITIONS.filter(({ id }) => id === name).map((definition) =>
+      this.compositeCardData(definition, order),
+    );
+  }
 
   // Every dashboard-selected metric across every service — genuinely wide by design
   // (a dashboard-wide overview), unlike expandedServiceGroups$$ above. Narrowing this
@@ -654,7 +669,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       if (selectedMetrics.length === 0) continue;
       result.set(
         service,
-        selectedMetrics.map(([name, order]) => this.regularCardData(service, name, order)),
+        selectedMetrics.flatMap(([name, order]) => this.dashboardCards(service, name, order)),
       );
     }
     return result;
@@ -664,28 +679,17 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     const cardsByService = this.dashboardCardsByService$$();
     const serviceSelection = this.dashboardServiceSelection$$();
     const rows: { id: string; label: string; shortLabel: string; order: number; cards: MetricChartCardData[] }[] = [];
-    for (const option of this.serviceOptions$$()) {
-      const order = serviceSelection[option.service];
+    for (const service of [COMPOSITE_SERVICE_KEY, ...this.serviceOptions$$().map((option) => option.service)]) {
+      const order = serviceSelection[service];
       if (order === undefined) continue;
-      const cards = cardsByService.get(option.service) ?? [];
+      const cards = cardsByService.get(service) ?? [];
       if (cards.length === 0) continue;
       rows.push({
-        id: option.service,
-        label: this.resolvedServiceLabel(option.service),
-        shortLabel: this.resolvedServiceShortLabel(option.service),
+        id: service,
+        label: this.resolvedServiceLabel(service),
+        shortLabel: this.resolvedServiceShortLabel(service),
         order,
         cards,
-      });
-    }
-    const compositeOrder = serviceSelection[COMPOSITE_SERVICE_KEY];
-    const compositeCards = this.compositeCards();
-    if (compositeOrder !== undefined && compositeCards.length > 0) {
-      rows.push({
-        id: COMPOSITE_SERVICE_KEY,
-        label: this.resolvedServiceLabel(COMPOSITE_SERVICE_KEY),
-        shortLabel: this.resolvedServiceShortLabel(COMPOSITE_SERVICE_KEY),
-        order: compositeOrder,
-        cards: compositeCards,
       });
     }
     rows.sort((left, right) => left.order - right.order || left.label.localeCompare(right.label));
@@ -698,7 +702,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private readonly metricsScope$$ = computed<MetricsScopeEntry[]>(() => {
     const panel = this.resolvedExpandedPanel();
     if (panel === DASHBOARD_PANEL_KEY) return this.dashboardScopeEntries();
-    if (panel === COMPOSITE_SERVICE_KEY) return this.compositeScopeEntries();
+    if (panel === COMPOSITE_SERVICE_KEY) return this.scopeEntries(compositeSources(() => true));
     const metricNames = Array.from(metricsCatalogKnownNames(panel));
     return metricNames.length > 0 ? [{ service: panel, metricNames }] : [];
   });
@@ -1104,36 +1108,24 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     return DASHBOARD_PANEL_KEY;
   }
 
-  // Union of every metric COMPOSITE_METRIC_DEFINITIONS references — the same set
-  // whether reached via the Dashboard rows or the standalone composite panel,
-  // since composite cards have no per-card dashboard toggle (see the comment
-  // on isDashboardEnabled in buildCompositeCard above).
-  private compositeScopeEntries(): MetricsScopeEntry[] {
-    const namesByService = new Map<string, Set<string>>();
-    for (const definition of COMPOSITE_METRIC_DEFINITIONS) {
-      for (const { service, metricName } of definition.sources) {
-        const names = namesByService.get(service) ?? new Set<string>();
-        names.add(metricName);
-        namesByService.set(service, names);
-      }
-    }
-    return Array.from(namesByService, ([service, names]) => ({ service, metricNames: Array.from(names) }));
+  private dashboardScopeEntries(): MetricsScopeEntry[] {
+    const sources = Object.entries(this.dashboardSelection$$())
+      .filter(([service]) => this.isDashboardServiceEnabled(service))
+      .flatMap(([service, selection]) =>
+        service === COMPOSITE_SERVICE_KEY
+          ? compositeSources(({ id }) => selection[id] !== undefined)
+          : Object.keys(selection).map((metricName) => ({ service, metricName })),
+      );
+    return this.scopeEntries(sources);
   }
 
-  private dashboardScopeEntries(): MetricsScopeEntry[] {
+  // Groups by service; a metric named twice (its own card and a part of a sum) is requested once.
+  private scopeEntries(sources: CompositeMetricSource[]): MetricsScopeEntry[] {
     const namesByService = new Map<string, Set<string>>();
-    const addNames = (service: string, names: Iterable<string>): void => {
-      const set = namesByService.get(service) ?? new Set<string>();
-      for (const name of names) set.add(name);
-      namesByService.set(service, set);
-    };
-
-    for (const [service, selection] of Object.entries(this.dashboardSelection$$())) {
-      if (!this.isDashboardServiceEnabled(service)) continue;
-      addNames(service, Object.keys(selection));
-    }
-    for (const entry of this.compositeScopeEntries()) {
-      addNames(entry.service, entry.metricNames);
+    for (const { service, metricName } of sources) {
+      const names = namesByService.get(service) ?? new Set<string>();
+      names.add(metricName);
+      namesByService.set(service, names);
     }
     return Array.from(namesByService, ([service, names]) => ({ service, metricNames: Array.from(names) }));
   }
