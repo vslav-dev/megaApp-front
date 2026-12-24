@@ -590,7 +590,6 @@ export const ru: Dictionary = {
     title: 'Основные настройки',
     sections: 'Выбор разделов:',
     darkTheme: 'Тёмная тема:',
-    fullscreen: 'На весь экран:',
     holidayDecorations: 'Праздничное оформление:',
     account: (name: string) => `Аккаунт: ${name}`,
     logout: 'Выйти',
