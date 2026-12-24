@@ -13,7 +13,8 @@
 }
 
 @if (deviceInfoService.isCompact$$()) {
-  <fab [layerInput]="FoodFabLayer.ModeToggle"
+  <fab holidayAnchor="button-stats"
+       [layerInput]="FoodFabLayer.ModeToggle"
        [iconInput]="modeToggleIcon$$()"
        (clickOutput)="foodScreenModeService.toggleMobileTab()" />
 }

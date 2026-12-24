@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { HolidayAnchorDirective } from '@app/holidays/core/holiday-anchor.directive';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { KeyboardService } from '@app/services/keyboard.service';
@@ -33,7 +34,7 @@ const SectionShortcuts = {
   selector: 'navigation',
   templateUrl: './navigation.html',
   styleUrl: './navigation.scss',
-  imports: [VButton, VIcon, DarkSwitch, Fab],
+  imports: [VButton, VIcon, DarkSwitch, Fab, HolidayAnchorDirective],
 })
 export class Navigation {
   protected readonly desktopNav = viewChild<ElementRef<HTMLElement>>('desktopNav');

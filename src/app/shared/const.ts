@@ -78,6 +78,7 @@ export const CACHE_KEY_VERSIONS = {
   food_sync_checkpoint: 1,
   navbar_collapsed: 1,
   dark_theme: 1,
+  holiday_decorations: 1,
   language: 1,
   time_entries: 1,
   time_catalogue: 1,

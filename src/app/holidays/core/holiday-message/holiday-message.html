@@ -1,0 +1,10 @@
+<span class="own"
+      [class.away]="isMessageShown$$()">
+  <ng-content />
+</span>
+
+@if (message$$(); as message) {
+  <span class="message"
+        aria-hidden="true"
+        [class.away]="!isMessageShown$$()">{{ message }}</span>
+}

@@ -1,0 +1,13 @@
+<canvas #backElem
+        class="fixed-layer back"></canvas>
+
+<div #middleAreaElem
+     class="middle-area">
+  <canvas #middleElem
+          class="middle"></canvas>
+</div>
+
+<canvas #frontElem
+        class="fixed-layer front"></canvas>
+
+<ng-container [ngComponentOutlet]="themeInput().styles ?? null" />

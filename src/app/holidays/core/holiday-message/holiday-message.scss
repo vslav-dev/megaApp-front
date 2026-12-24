@@ -1,0 +1,27 @@
+// Both texts share one grid cell, so the turn never changes the size of the card.
+:host {
+  display: inline-grid;
+  position: relative;
+}
+
+.own,
+.message {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--animation-duration-slow) ease,
+    transform var(--animation-duration-slow) ease;
+}
+
+.message {
+  justify-self: center;
+  white-space: nowrap;
+}
+
+.away {
+  opacity: 0;
+  transform: translateY(-40%);
+}
+
+.message.away {
+  transform: translateY(40%);
+}

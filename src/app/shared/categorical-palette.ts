@@ -1,6 +1,7 @@
 import type { ChartColors } from '@app/shared/chart-colors';
 import { maxChroma } from '@app/shared/oklch-gamut';
 import type { PaletteTuning } from '@app/shared/types';
+import { clamp } from '@app/shared/utils';
 
 // Golden angle: the standard way to place N points around a circle so they stay maximally
 // spread regardless of N — no clustering, no fixed palette-length ceiling to wrap around.
@@ -69,10 +70,6 @@ export const PALETTE_LIMITS = {
 // Alpha for a muted (non-hovered) category segment when another category is highlighted across
 // a stacked-bar chart (see category-hover-highlight.ts).
 export const CATEGORY_DIM_ALPHA = 0.25;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 // One chart series' color. null lightness/saturation follow the palette default in ChartColors.
 export interface SeriesColor {

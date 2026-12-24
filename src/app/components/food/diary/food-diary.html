@@ -15,6 +15,7 @@
 
 <v-accordion groupId="food-diary-section">
   <v-expand class="BMI mb-3"
+            holidayAnchor="day-card"
             (openedOutput)="onBMIExpandOpened($event)">
     <div v-header
          class="v-header v-theme-transition day-progress w-full p-2 text-center">
@@ -28,10 +29,14 @@
         </div>
       }
 
-      @if (selectedDaysConsumedPercentText$$(); as percentText) {
-        <span class="day-progress-label font-normal">{{ t$$().food.diary.eatenBefore }} <v-rolling-number [textInput]="`${percentText}%`" />
-          {{ t$$().food.diary.eatenAfter }}</span>
-      }
+      <holiday-message class="day-progress-label font-normal"
+                       [ownTextInput]="selectedDaysConsumedPercentText$$()"
+                       [isOwnTextPinnedInput]="isAnyAccordionOpen$$()">
+        @if (selectedDaysConsumedPercentText$$(); as percentText) {
+          <span>{{ t$$().food.diary.eatenBefore }} <v-rolling-number [textInput]="`${percentText}%`" />
+            {{ t$$().food.diary.eatenAfter }}</span>
+        }
+      </holiday-message>
     </div>
 
     <div v-body
@@ -43,7 +48,8 @@
   </v-expand>
 </v-accordion>
 
-<v-accordion groupId="food-diary-section">
+<v-accordion groupId="food-diary-section"
+             holidayAnchor="entry-list">
   @for (food of selectedDayDiaryEntries$$(); track food.id) {
     <v-expand class="item"
               (openedOutput)="onVExpandOpened($event, food.id)">
@@ -140,6 +146,13 @@
 
 <div bottomSpacer
      (click)="closeAllAccordions()"></div>
+
+@defer (when holidayTheme$$()) {
+  @if (holidayTheme$$(); as holidayTheme) {
+    <holiday-stage [themeInput]="holidayTheme"
+                   [screenInput]="holidayScreenState$$()" />
+  }
+}
 
 <v-modal [isOpen]="isDeleteDayConfirmOpen$$()"
          width="min(100vw, 320px)"

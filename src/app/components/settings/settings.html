@@ -35,6 +35,16 @@
         {{ t$$().settings.darkTheme }}
       </v-checkbox>
 
+      @if (holidayService.isAvailable$$()) {
+        <v-checkbox class="mt-4"
+                    mode="switch"
+                    labelPosition="left"
+                    [value]="holidayService.isEnabled$$()"
+                    (valueChange)="holidayService.isEnabled$$.set($event)">
+          {{ t$$().settings.holidayDecorations }}
+        </v-checkbox>
+      }
+
       <div class="flex flex-col gap-2 mt-4">
         {{ t$$().settings.language }}
         <v-toggle [items]="languageToggleItems$$()"

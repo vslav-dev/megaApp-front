@@ -16,6 +16,12 @@ body {
   height: 100%;
 }
 
+// A page never scrolls sideways: a horizontal swipe does not move it and goes to the element under the finger.
+// Containers with their own scrolling (chips, modals) still scroll both ways.
+html {
+  touch-action: pan-y pinch-zoom;
+}
+
 // scrollbar styling: only with a mouse. On a touch screen a styled scrollbar turns from an overlay into a
 // classic one that takes 8px of width from every scroll container, e.g. a modal once the keyboard shrinks it.
 @media (hover: hover) {

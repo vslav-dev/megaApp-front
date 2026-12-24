@@ -1,0 +1,93 @@
+// Turns the round buttons into glass tree balls. The button stays the same: its color comes through the
+// ui-kit variables, the glass and the cap with a loop are drawn over it.
+
+[data-holiday-anchor^='button-'] {
+  --ball-color: #345eb2;
+
+  // A default button is filled with the surface color, a primary one with the primary color.
+  --v-color-surface: var(--ball-color);
+  --v-color-primary: var(--ball-color);
+  --v-color-text: #ffffff;
+  --v-outline: 1px solid transparent;
+  --v-outline-hover: transparent;
+}
+
+// The ball is the ui-kit button, whether it carries the mark itself or stands inside the marked element. The
+// marked element may have its own motion (a round button slides away from the keyboard): it is left alone.
+v-button[data-holiday-anchor^='button-'],
+[data-holiday-anchor^='button-'] v-button {
+  position: relative;
+  transform-origin: 50% -5px;
+  // Let go, the ball swings on its loop until it calms down.
+  transition: rotate 1.4s linear(0, 1.35 14%, 0.76 30%, 1.16 46%, 0.9 62%, 1.05 78%, 1);
+
+  &:active {
+    rotate: 7deg;
+    transition: rotate 0.1s ease-out;
+  }
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+
+  // The glass: a highlight at the top left, a shade at the bottom right.
+  &::after {
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 22%, rgb(255 255 255 / 90%) 0 4%, rgb(255 255 255 / 28%) 11%, transparent 30%),
+      radial-gradient(circle at 42% 36%, transparent 52%, rgb(18 6 28 / 45%) 100%);
+  }
+
+  // The cap and the loop.
+  &::before {
+    top: -12px;
+    left: calc(50% - 7px);
+    z-index: 1;
+    width: 14px;
+    height: 15px;
+    background:
+      linear-gradient(90deg, #9b7430, #ffe9ac 35%, #a87d35) 0 100% / 100% 8px no-repeat,
+      radial-gradient(circle at 50% 4px, transparent 2.4px, #c9a050 2.9px 4px, transparent 4.5px);
+    border-radius: 0 0 2px 2px;
+  }
+}
+
+// White on each of these colors has a contrast of at least 3:1.
+[data-holiday-anchor='button-add'] {
+  --ball-color: #c9303a;
+}
+
+[data-holiday-anchor='button-stats'] {
+  --ball-color: #b77a14;
+}
+
+[data-holiday-anchor='button-menu'] {
+  --ball-color: #22744f;
+}
+
+[data-holiday-anchor='button-next-day'] {
+  --ball-color: #3465b8;
+}
+
+[data-holiday-anchor='button-previous-day'] {
+  --ball-color: #a2386c;
+}
+
+[data-holiday-anchor='button-calendar'] {
+  --ball-color: #c25a16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  v-button[data-holiday-anchor^='button-'],
+  [data-holiday-anchor^='button-'] v-button {
+    transition: none;
+
+    &:active {
+      rotate: none;
+    }
+  }
+}

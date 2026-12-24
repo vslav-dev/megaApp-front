@@ -1,0 +1,38 @@
+// The layers never catch a finger: the screen under them works as usual.
+:host {
+  display: contents;
+  pointer-events: none;
+}
+
+.fixed-layer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  // The largest viewport: a mobile browser hiding its bars does not resize the scene.
+  height: 100lvh;
+}
+
+// Over the page background, under everything on the page.
+.back {
+  z-index: -1;
+}
+
+// Over the content, under the round buttons (z-index 10 and up).
+.front {
+  z-index: 6;
+}
+
+// Covers the decorated screen with its side paddings, so that lights on a card's edge are not cut.
+.middle-area {
+  position: absolute;
+  inset: -8px -8px 0;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.middle {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}

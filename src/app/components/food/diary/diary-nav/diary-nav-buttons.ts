@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FOOD_DIARY_ACCORDION_GROUP_ID } from '@app/components/food/diary/food-diary-accordion';
+import { HolidayAnchorDirective } from '@app/holidays/core/holiday-anchor.directive';
 import { AuthService } from '@app/services/auth.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
@@ -26,7 +27,7 @@ import { AccordionGroupService } from '@ui-kit/services/accordion-group.service'
   selector: 'diary-nav-buttons',
   templateUrl: './diary-nav-buttons.html',
   styleUrl: './diary-nav-buttons.scss',
-  imports: [CommonModule, FitTextOnOverflowDirective, VButton, VIcon, Fab],
+  imports: [CommonModule, FitTextOnOverflowDirective, VButton, VIcon, Fab, HolidayAnchorDirective],
 })
 export class DiaryNavButtons {
   private readonly accordionGroupService = inject(AccordionGroupService);

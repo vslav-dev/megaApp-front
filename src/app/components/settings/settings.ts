@@ -1,5 +1,6 @@
 import { Component, computed, inject, linkedSignal, WritableSignal } from '@angular/core';
 
+import { HolidayService } from '@app/holidays/core/holiday.service';
 import { AuthService } from '@app/services/auth.service';
 import { I18nService } from '@app/services/i18n.service';
 import { SettingsService } from '@app/services/settings.service';
@@ -27,6 +28,7 @@ export class Settings {
 
   protected readonly authService = inject(AuthService);
   protected readonly settingsService = inject(SettingsService);
+  protected readonly holidayService = inject(HolidayService);
   private readonly i18nService = inject(I18nService);
 
   protected readonly t$$ = this.i18nService.t$$;

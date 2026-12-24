@@ -6,6 +6,7 @@ import { FoodDiary } from '@app/components/food/diary/food-diary';
 import { FoodSearch } from '@app/components/food/diary/food-search/food-search';
 import { FoodStatsAccordion } from '@app/components/food/stats/food-stats-accordion/food-stats-accordion';
 import { FoodStatsColumns } from '@app/components/food/stats/food-stats-columns/food-stats-columns';
+import { HolidayAnchorDirective } from '@app/holidays/core/holiday-anchor.directive';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
@@ -24,6 +25,7 @@ import { VModal } from '@ui-kit/components/v-modal/v-modal';
     FoodStatsAccordion,
     FoodStatsColumns,
     Fab,
+    HolidayAnchorDirective,
     VModal,
     FoodSearch,
     CameraPreview,

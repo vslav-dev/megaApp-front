@@ -1,5 +1,6 @@
 import { signal, untracked } from '@angular/core';
 import { drawChartCrosshair } from '@app/shared/chart-crosshair';
+import { clamp } from '@app/shared/utils';
 import { Chart, ChartType, Plugin } from 'chart.js';
 
 export interface MetricSyncCrosshairOptions {
@@ -45,10 +46,6 @@ function requestCrosshairRedraw(): void {
       chart.draw();
     }
   });
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function readMetricSyncCrosshairOptions(options: unknown): MetricSyncCrosshairOptions | null {

@@ -2,6 +2,11 @@
 import angular from 'angular-eslint';
 import tseslint from 'typescript-eslint';
 
+const PARENT_RELATIVE_IMPORT = {
+  group: ['../*'],
+  message: 'Use the @app/* or @ui-kit/* alias instead of a parent-relative import.',
+};
+
 export default tseslint.config(
   { ignores: ['dist/', '.angular/', 'out-tsc/', 'node_modules/', 'del/', '*.js', '*.mjs'] },
   {
@@ -40,7 +45,7 @@ export default tseslint.config(
       // Going above the current folder uses the @app/* and @ui-kit/* aliases; './' stays for files of the same folder.
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['../*'], message: 'Use the @app/* or @ui-kit/* alias instead of a parent-relative import.' }] },
+        { patterns: [PARENT_RELATIVE_IMPORT] },
       ],
       // crypto.randomUUID() is missing on plain http (the dev server opened from a phone); use randomUuid().
       'no-restricted-properties': [
@@ -56,6 +61,48 @@ export default tseslint.config(
       '@typescript-eslint/require-await': 'off',
       // A leading underscore marks a deliberately unused parameter (used in specs).
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    // The holiday core works with any theme and any screen.
+    files: ['src/app/holidays/core/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_RELATIVE_IMPORT,
+            {
+              group: ['@app/holidays/themes/*', '@app/components/*'],
+              message: 'The holiday core must not know themes or screens.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // A holiday theme only draws. It may use the contract (core/theme), the drawing tools (core/canvas) and the
+    // app's pure helpers (@app/shared).
+    files: ['src/app/holidays/themes/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_RELATIVE_IMPORT,
+            {
+              group: ['@app/components/*', '@app/services/*', '@ui-kit/*'],
+              message: 'A holiday theme must not know the app: use the contract in @app/holidays/core/theme.',
+            },
+            {
+              group: ['@app/holidays/core/*', '!@app/holidays/core/theme', '!@app/holidays/core/canvas'],
+              message: 'A holiday theme may use only the contract and the drawing tools of the core.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

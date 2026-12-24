@@ -15,6 +15,11 @@ import { BodyWeight } from '@app/components/food/diary/body-weight/body-weight';
 import { DiaryEntryEditForm } from '@app/components/food/diary/diary-entry-edit-form/diary-entry-edit-form';
 import { DiaryNavButtons } from '@app/components/food/diary/diary-nav/diary-nav-buttons';
 import { FOOD_DIARY_ACCORDION_GROUP_ID } from '@app/components/food/diary/food-diary-accordion';
+import { HolidayAnchorDirective } from '@app/holidays/core/holiday-anchor.directive';
+import { HolidayMessage } from '@app/holidays/core/holiday-message/holiday-message';
+import { HolidayScreenState } from '@app/holidays/core/holiday-screen-state';
+import { HolidayStage } from '@app/holidays/core/holiday-stage/holiday-stage';
+import { HolidayService } from '@app/holidays/core/holiday.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
@@ -36,6 +41,7 @@ import { NutritionSummary } from './nutrition-summary/nutrition-summary';
   selector: 'food-diary',
   templateUrl: './food-diary.html',
   styleUrl: './food-diary.scss',
+  host: { class: 'relative' },
   imports: [
     DiaryNavButtons,
     DiaryEntryEditForm,
@@ -49,6 +55,9 @@ import { NutritionSummary } from './nutrition-summary/nutrition-summary';
     VIcon,
     VRollingNumber,
     BottomSpacerDirective,
+    HolidayAnchorDirective,
+    HolidayMessage,
+    HolidayStage,
   ],
 })
 export class FoodDiary {
@@ -134,6 +143,20 @@ export class FoodDiary {
   );
 
   protected readonly isDeleteDayConfirmOpen$$ = signal(false);
+
+  protected readonly holidayTheme$$ = inject(HolidayService).theme$$;
+  protected readonly holidayScreenState$$ = computed((): HolidayScreenState => {
+    const dayIso = this.foodDiaryService.selectedDayIso$$();
+    const day = this.foodDiaryService.diary$$()[dayIso];
+    return {
+      dayIso,
+      entryCount: day?.food.length ?? null,
+      goalPercent: day?.totals.kcalsPercent ?? 0,
+      isSectionOpen: this.isAnyAccordionOpen$$(),
+      isCovered: this.isDeleteDayConfirmOpen$$() || this.foodAddModalService.currentState$$() !== ModalState.CLOSED,
+    };
+  });
+
   protected readonly Icon = IconName;
 
   private static readonly DAY_PROGRESS_STEP = 25;

@@ -19,6 +19,7 @@ import { KeyboardService } from '@app/services/keyboard.service';
 import { TimeCatalogueService } from '@app/services/time/time-catalogue.service';
 import { DEFAULT_SNAP_MINUTES, TimeDisplayPrefsService } from '@app/services/time/time-display-prefs.service';
 import { isConfirmedEntry, TimeEntriesService } from '@app/services/time/time-entries.service';
+import { localNow } from '@app/shared/local-now';
 import { TimeEntry, TimeEntryCreateInput, TimeEntrySelection } from '@app/shared/time-types';
 import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
 import { ActivityPicker, PickerAnchor } from '@app/components/time/activity-picker/activity-picker';
@@ -32,7 +33,6 @@ import {
   toAbsoluteMinutes,
 } from './timeline-segments';
 import { PreviewSlot, TimelineRow } from './timeline-row/timeline-row';
-import { localNow } from './local-now';
 import { rowWindow, sameRowRange } from './row-window';
 import {
   cursorAt,
