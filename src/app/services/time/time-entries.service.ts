@@ -4,7 +4,6 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
 import { SyncEngineService, SyncOperationMode, SyncOperationType } from '@app/services/sync-engine.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeEntry, TimeEntryCreateInput, TimeEntrySelection, TimeEntryTime } from '@app/shared/time-types';
 import { firstValueFrom } from 'rxjs';
 
@@ -22,7 +21,6 @@ export class TimeEntriesService {
   private readonly indexedDbCache = inject(IndexedDbCacheService);
   private readonly syncEngine = inject(SyncEngineService);
   private readonly authService = inject(AuthService);
-  private readonly telemetry = inject(TelemetryService);
   private readonly t$$ = inject(I18nService).t$$;
 
   public readonly entries$$: WritableSignal<TimeEntry[]> = signal([]);
@@ -62,16 +60,11 @@ export class TimeEntriesService {
       return;
     }
 
-    this.telemetry.measure(
-      'time.entries_apply',
-      () => this.applyEntries(cached),
-      () => ({ source: 'cache', entries: cached.length }),
-    );
+    this.applyEntries(cached);
     void this.fetchEntries(this.buildTailCutoff());
   }
 
   private async fetchEntries(tailCutoff: string | null): Promise<void> {
-    const startedAt = performance.now();
     const query = tailCutoff === null ? '' : `?start=${encodeURIComponent(tailCutoff)}`;
     try {
       const response = await firstValueFrom(this.http.get<DataResponse<TimeEntry[]>>(`/api/time/entries${query}`));
@@ -85,10 +78,6 @@ export class TimeEntriesService {
         this.applyEntries(merged);
         this.writeCache();
       }
-      void this.telemetry.recordAfterPaint('time.entries_apply', startedAt, {
-        source: tailCutoff === null ? 'server' : 'server_tail',
-        entries: response.data.length,
-      });
     } catch (error) {
       console.error('Failed loading time entries:', error);
       this.isLoaded$$.set(true);

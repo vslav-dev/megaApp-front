@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VExpand } from '@ui-kit/components/v-expand/v-expand';
@@ -10,7 +10,6 @@ import { I18nService } from '@app/services/i18n.service';
 import { MoneyComputeService } from '@app/services/money-compute.service';
 import { MoneyLayoutPrefsService } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { Fab } from '@app/shared/components/fab/fab';
 import { BottomSpacerDirective } from '@app/shared/directives/bottom-spacer.directive';
 import { parseIsoParts } from '@app/shared/utils';
@@ -62,9 +61,6 @@ export class MoneyScreen implements OnInit {
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly i18nService = inject(I18nService);
   protected readonly t$$ = this.i18nService.t$$;
-  private readonly telemetry = inject(TelemetryService);
-  private readonly screenStartedAt = performance.now();
-  private screenReadyRecorded = false;
 
   protected readonly isDataReady$$ = this.moneyService.isDataReady$$;
   protected readonly isCompact$$ = inject(DeviceInfoService).isCompact$$;
@@ -74,15 +70,6 @@ export class MoneyScreen implements OnInit {
   protected readonly expensePlaceholderHeightPx$$ = computed(() => this.layoutPrefs.expenseChartHeightPx$$() + 100);
   protected readonly incomePlaceholderHeightPx$$ = computed(() => this.layoutPrefs.incomeChartHeightPx$$() + 96);
   protected readonly balancesPlaceholderHeightPx$$ = computed(() => this.layoutPrefs.balancesChartHeightPx$$() + 104);
-
-  private readonly screenReadyEffect$$ = effect(() => {
-    if (!this.isDataReady$$() || this.screenReadyRecorded) return;
-    this.screenReadyRecorded = true;
-    void this.telemetry.recordAfterPaint('money.screen_ready', this.screenStartedAt, {
-      tab: this.activeTab$$(),
-      transactions: this.moneyService.transactions$$().length,
-    });
-  });
 
   protected readonly displayCurrency$$ = computed(() => this.moneyService.displayCurrency$$());
   protected readonly displayCurrencySymbol$$ = computed(() => {
@@ -203,7 +190,6 @@ export class MoneyScreen implements OnInit {
   });
 
   protected onChartRangeChange(range: VSliderRangeValue): void {
-    const startedAt = performance.now();
     const months = this.allChartMonths$$();
     const [startIdx, endIdx] = range;
     const maxIdx = months.length - 1;
@@ -211,15 +197,11 @@ export class MoneyScreen implements OnInit {
       startIdx <= 0 ? null : (months[startIdx] ?? null),
       endIdx >= maxIdx ? null : (months[endIdx] ?? null),
     );
-    void this.telemetry.recordAfterPaint('money.range_change', startedAt, { months: endIdx - startIdx + 1 });
   }
 
   protected setDisplayCurrency(id: string): void {
     if (!id || id === this.moneyService.displayCurrency$$()) return;
-    const startedAt = performance.now();
-    const previous = this.moneyService.displayCurrency$$();
     this.moneyService.setDisplayCurrency(id);
-    void this.telemetry.recordAfterPaint('money.currency_change', startedAt, { from: previous, to: id });
   }
 
   protected toggleConvertToUnifiedCurrency(): void {
@@ -236,10 +218,7 @@ export class MoneyScreen implements OnInit {
 
   protected setActiveTab(tab: MoneyTab): void {
     if (MONEY_SETUP_TABS.includes(tab)) this.lastSetupTab = tab;
-    const startedAt = performance.now();
-    const previous = this.activeTab$$();
     this.activeTab$$.set(tab);
-    void this.telemetry.recordAfterPaint('money.tab_change', startedAt, { from: previous, to: tab });
   }
 
   // Compact layout: switches between the transactions and the setup screens.

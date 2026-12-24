@@ -66,14 +66,18 @@ export class FoodSyncCoordinatorService {
   // advanced once today's data has actually, verifiably landed.
   public async loadInitialFoodData(): Promise<void> {
     const startedAt = performance.now();
-    await Promise.all([
+    const [diaryLoaded, ...othersLoaded] = await Promise.all([
       this.foodDiaryService.ensureTodaySegmentLoaded(),
       this.foodCatalogueService.getCatalogueEntries(),
       this.foodPersonalKcalsService.getPersonalKcals(),
       this.foodStatsService.getStats(),
     ]);
 
-    if (!this.getCheckpoint()) this.setCheckpoint(foodTodayIso());
+    if (diaryLoaded && !this.getCheckpoint()) this.setCheckpoint(foodTodayIso());
+    if (!diaryLoaded || othersLoaded.includes(false)) {
+      this.telemetry.record('food.initial_load', performance.now() - startedAt, undefined, 'error');
+      return;
+    }
     this.lastSyncTs = Date.now();
 
     void this.telemetry.recordAfterPaint('food.initial_load', startedAt, {
@@ -106,7 +110,6 @@ export class FoodSyncCoordinatorService {
       return;
     }
 
-    const startedAt = performance.now();
     const gapDays = this.daysBetween(checkpoint, today);
     // Ignore the segment cache on purpose — after the DB index (§2.1) this is a cheap query, and
     // trusting a segment's "already confirmed this session" flag across a reconnect is exactly
@@ -114,11 +117,12 @@ export class FoodSyncCoordinatorService {
     const sessionGenerationAtStart = this.authService.sessionGeneration$$();
 
     try {
-      await Promise.all([
+      const [, kcalsLoaded, statsLoaded] = await Promise.all([
         this.foodDiaryService.getFoodDiaryFullUpdateRange(today, gapDays),
         this.foodPersonalKcalsService.getPersonalKcals(),
         this.foodStatsService.getStats(),
       ]);
+      if (!kcalsLoaded || !statsLoaded) return; // the checkpoint stays, so the next SYNC_STATUS tries again
     } catch (error) {
       console.error('Failed to catch up food data after reconnect:', error);
       return;
@@ -130,7 +134,6 @@ export class FoodSyncCoordinatorService {
 
     this.setCheckpoint(today);
     this.lastSyncTs = Date.now();
-    void this.telemetry.recordAfterPaint('food.reconnect_catchup', startedAt, { gapDays });
   }
 
   private async ensureCatalogueFreshness(): Promise<void> {

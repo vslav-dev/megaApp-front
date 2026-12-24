@@ -1,10 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { afterNextRender, DestroyRef, ErrorHandler, inject, Injector, Service, untracked } from '@angular/core';
+import { afterNextRender, DestroyRef, ErrorHandler, inject, Injector, Service } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { IngestEvent, IngestRequest, IngestResponse, TelemetryEvent } from '@app/shared/types';
 import { randomUuid } from '@app/shared/uuid';
+// Compiled into the bundle, unlike the fetch in shared/build-info.ts: a tab left open across a deploy keeps
+// reporting the build it actually runs.
+import buildInfo from '@assets/build-info.json';
 
 type TelemetryAttributes = Record<string, string | number | boolean>;
 
@@ -20,7 +23,10 @@ interface ConnectionInformationLike {
 }
 
 const STORAGE_KEY = 'telemetry_queue';
-const MAX_QUEUE_BYTES = 1024 * 1024;
+// localStorage is shared with the data caches: even a queue of nothing but errors with long stacks stays around 1 MB.
+const MAX_QUEUE_EVENTS = 300;
+// Shorter stalls go unnoticed by the user and would make up most of the events.
+const NOTICEABLE_DELAY_MS = 200;
 const BATCH_WINDOW_MS = 60 * 1000;
 const PERSIST_DELAY_MS = 1000;
 const ERROR_RATE_LIMIT_WINDOW_MS = 10 * 1000;
@@ -57,6 +63,9 @@ export class TelemetryService {
   private sending = false;
   private readonly routeStarts = new Map<number, number>();
   private lastNavigatedRoute: string | null = null;
+  private lastInteractionId = 0;
+  // performance.now() of the moment the tab last became visible, null while it is hidden
+  private visibleSince: number | null = document.visibilityState === 'visible' ? 0 : null;
   private readonly suppressedErrorCounts = new Map<string, number>();
   private readonly errorSignatureLastSentAt = new Map<string, number>();
 
@@ -85,34 +94,6 @@ export class TelemetryService {
     return this.injector.get(Router);
   }
 
-  public measure<T>(operation: string, work: () => T, attributes?: (result: T) => TelemetryAttributes): T {
-    const startedAt = performance.now();
-    try {
-      const result = work();
-      untracked(() => this.record(operation, performance.now() - startedAt, attributes?.(result)));
-      return result;
-    } catch (error) {
-      untracked(() => this.record(operation, performance.now() - startedAt, undefined, 'error'));
-      throw error;
-    }
-  }
-
-  public async measureAsync<T>(
-    operation: string,
-    work: () => Promise<T>,
-    attributes?: (result: T) => TelemetryAttributes,
-  ): Promise<T> {
-    const startedAt = performance.now();
-    try {
-      const result = await work();
-      untracked(() => this.record(operation, performance.now() - startedAt, attributes?.(result)));
-      return result;
-    } catch (error) {
-      untracked(() => this.record(operation, performance.now() - startedAt, undefined, 'error'));
-      throw error;
-    }
-  }
-
   public record(
     operation: string,
     elapsedMs: number,
@@ -124,6 +105,7 @@ export class TelemetryService {
       eventId: `${this.sessionId}:${this.queue.nextSequence++}`,
       timestampMs: Date.now(),
       sessionId: this.sessionId,
+      build: buildInfo.commitHash,
       operation,
       elapsedMs: Math.max(0, Math.round(elapsedMs)),
       ...(renderMs === undefined ? {} : { renderMs: Math.max(0, Math.round(renderMs)) }),
@@ -134,34 +116,17 @@ export class TelemetryService {
     });
   }
 
-  public async recordAfterPaint(
-    operation: string,
-    startedAt: number,
-    attributes?: TelemetryAttributes,
-    outcome: TelemetryEvent['outcome'] = 'success',
-  ): Promise<void> {
+  // A hidden tab paints nothing, so a measurement that overlaps one times the wait, not the work: it is dropped.
+  public async recordAfterPaint(operation: string, startedAt: number, attributes?: TelemetryAttributes): Promise<void> {
     const beforePaint = performance.now();
     await this.nextPaint();
-    this.record(operation, performance.now() - startedAt, attributes, outcome, performance.now() - beforePaint);
+    if (this.visibleSince === null || this.visibleSince > startedAt) return;
+    this.record(operation, performance.now() - startedAt, attributes, 'success', performance.now() - beforePaint);
   }
 
   /** Manual entry point for places with an existing try/catch that want to attach context. */
   public logError(error: unknown, context?: TelemetryAttributes): void {
     this.recordError('error.manual', error, context);
-  }
-
-  /** Reserved structured-log primitive: no call sites yet, kept as a namespace for future use. */
-  public log(name: string, message: string, attributes?: TelemetryAttributes): void {
-    this.enqueue({
-      eventId: `${this.sessionId}:${this.queue.nextSequence++}`,
-      timestampMs: Date.now(),
-      sessionId: this.sessionId,
-      operation: `log.${name}`,
-      route: routePath(this.router.url),
-      message,
-      ...(attributes && Object.keys(attributes).length > 0 ? { attributes } : {}),
-      device: this.deviceContext(),
-    });
   }
 
   /** @internal wired up from ErrorHandler/unhandledrejection below, not called directly by app code. */
@@ -183,6 +148,7 @@ export class TelemetryService {
       eventId: `${this.sessionId}:${this.queue.nextSequence++}`,
       timestampMs: now,
       sessionId: this.sessionId,
+      build: buildInfo.commitHash,
       operation,
       route: routePath(this.router.url),
       outcome: 'error',
@@ -300,33 +266,34 @@ export class TelemetryService {
   }
 
   private observeBrowserPerformance(): void {
-    const navigation = performance.getEntriesByType('navigation')[0];
-    if (navigation) {
-      this.record('app.navigation_timing', navigation.duration, {
-        domContentLoadedMs: Math.round((navigation as PerformanceNavigationTiming).domContentLoadedEventEnd),
-        loadMs: Math.round((navigation as PerformanceNavigationTiming).loadEventEnd),
-      });
-    }
-
     if (!('PerformanceObserver' in window)) return;
     try {
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
+          if (entry.duration < NOTICEABLE_DELAY_MS) continue;
           if (entry.entryType === 'longtask') {
             this.record('app.long_task', entry.duration, { startMs: Math.round(entry.startTime) });
           }
-          if (entry.entryType === 'event' && entry.duration >= 40) {
-            this.record('app.interaction_delay', entry.duration, { name: entry.name });
-          }
+          if (entry.entryType === 'event') this.recordInteractionDelay(entry as PerformanceEventTiming);
         }
       });
       observer.observe({ type: 'longtask', buffered: true });
-      observer.observe({ type: 'event', buffered: true, durationThreshold: 40 } as PerformanceObserverInit & {
-        durationThreshold: number;
-      });
+      observer.observe({
+        type: 'event',
+        buffered: true,
+        durationThreshold: NOTICEABLE_DELAY_MS,
+      } as PerformanceObserverInit & { durationThreshold: number });
     } catch {
       // Safari and older browsers expose neither longtask nor event timing.
     }
+  }
+
+  // Only clicks, taps and key presses have an interaction id (hovering has 0). One of them produces several
+  // entries with the same id (pointerdown, pointerup, click): the first one stands for all.
+  private recordInteractionDelay(entry: PerformanceEventTiming): void {
+    if (!entry.interactionId || entry.interactionId === this.lastInteractionId) return;
+    this.lastInteractionId = entry.interactionId;
+    this.record('app.interaction_delay', entry.duration, { name: entry.name });
   }
 
   private readonly onUnhandledRejection = (event: PromiseRejectionEvent): void => {
@@ -338,10 +305,10 @@ export class TelemetryService {
   };
 
   private trimQueue(): void {
-    while (this.queue.events.length > 0 && JSON.stringify(this.queue).length > MAX_QUEUE_BYTES) {
-      this.queue.events.shift();
-      this.queue.dropped += 1;
-    }
+    const excess = this.queue.events.length - MAX_QUEUE_EVENTS;
+    if (excess <= 0) return;
+    this.queue.events.splice(0, excess);
+    this.queue.dropped += excess;
   }
 
   private readQueue(): TelemetryQueue {
@@ -362,7 +329,9 @@ export class TelemetryService {
   }
 
   private readonly onVisibilityChange = (): void => {
-    if (document.visibilityState === 'visible') {
+    const isVisible = document.visibilityState === 'visible';
+    this.visibleSince = isVisible ? performance.now() : null;
+    if (isVisible) {
       if (this.queue.events.length > 0) this.maybeStartCycle();
     } else {
       this.flushQueue();
@@ -447,7 +416,7 @@ function isClientErrorStatus(error: unknown): boolean {
   return status !== undefined && status >= 400 && status < 500;
 }
 
-/** The stream is the operation's namespace (`app`, `money`, `error`, `log`, ...): the same convention the
+/** The stream is the operation's namespace (`app`, `money`, `error`, ...): the same convention the
  *  operations already follow, and a label the intake can filter by without opening the data. */
 function streamOf(operation: string): string {
   const namespace = operation.split('.')[0] ?? '';

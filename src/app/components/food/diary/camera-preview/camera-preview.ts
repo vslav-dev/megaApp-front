@@ -12,7 +12,6 @@ import {
 import { FoodAddModalService } from '@app/services/food/food-add-modal.service';
 import { I18nService } from '@app/services/i18n.service';
 import { PhotoCaptureService } from '@app/services/photo-capture.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { CapturedPhoto } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -41,7 +40,6 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
   private cameraStream: MediaStream | null = null;
 
   private readonly photoCaptureService = inject(PhotoCaptureService);
-  private readonly telemetry = inject(TelemetryService);
   private readonly foodAddModalService = inject(FoodAddModalService);
 
   private readonly confirmPhotoButtonCooldownEffect$$ = effect(() => {
@@ -60,7 +58,6 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
   }
 
   public async startCamera(): Promise<void> {
-    const startedAt = performance.now();
     try {
       this.isLoading$$.set(true);
       this.error$$.set('');
@@ -78,18 +75,15 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
         video.srcObject = this.cameraStream;
         await video.play();
       }
-      this.telemetry.record('food.photo_camera_start', performance.now() - startedAt);
     } catch (error) {
       console.error('Error accessing camera:', error);
       this.error$$.set(this.t$$().food.camera.accessDenied);
-      this.telemetry.record('food.photo_camera_start', performance.now() - startedAt, undefined, 'error');
     } finally {
       this.isLoading$$.set(false);
     }
   }
 
   public takePhoto(): void {
-    const startedAt = performance.now();
     const video = this.videoElem()?.nativeElement;
     const canvas = this.canvasElem()?.nativeElement;
     if (!video || !canvas) {
@@ -114,12 +108,8 @@ export class CameraPreview implements AfterViewInit, OnDestroy {
           this.capturedFile$$.set(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
           this.photoDataUrl$$.set(canvas.toDataURL('image/jpeg', 0.8));
           this.stopCamera();
-          this.telemetry.record('food.photo_capture', performance.now() - startedAt, {
-            imageBytes: blob.size,
-          });
         } else {
           this.error$$.set(this.t$$().food.camera.photoFailed);
-          this.telemetry.record('food.photo_capture', performance.now() - startedAt, undefined, 'error');
         }
       },
       'image/jpeg',

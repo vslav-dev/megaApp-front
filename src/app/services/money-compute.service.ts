@@ -39,7 +39,6 @@ import {
 } from '@app/shared/types';
 import { itemAt, parseIsoParts } from '@app/shared/utils';
 import { MoneyService } from './money.service';
-import { TelemetryService } from './telemetry.service';
 
 // Native-currency monthly sums. income/expense are keyed month → account → series id (see money-series.ts);
 // dividends sit in the income buckets under their virtual series.
@@ -77,7 +76,6 @@ export class MoneyComputeService {
   private readonly t$$ = inject(I18nService).t$$;
 
   private readonly moneyService = inject(MoneyService);
-  private readonly telemetry = inject(TelemetryService);
   private readonly fxTickers = new Set(['USD', 'EUR']);
 
   private readonly accountTickers$$: Signal<Map<number, string>> = computed(() => {
@@ -109,19 +107,14 @@ export class MoneyComputeService {
   );
 
   private readonly positionLots$$ = computed(() =>
-    this.telemetry.measure(
-      'money.position_lots',
-      () =>
-        buildPositionLots({
-          transactions: this.tradeTransactions$$(),
-          assetById: this.assetById$$(),
-          accountTickers: this.accountTickers$$(),
-          targetTicker: this.moneyService.displayCurrency$$(),
-          getRatesForDate: (dateISO) => this.moneyService.getRatesForDate(dateISO),
-          now: new Date(),
-        }),
-      (result) => ({ lots: result.length }),
-    ),
+    buildPositionLots({
+      transactions: this.tradeTransactions$$(),
+      assetById: this.assetById$$(),
+      accountTickers: this.accountTickers$$(),
+      targetTicker: this.moneyService.displayCurrency$$(),
+      getRatesForDate: (dateISO) => this.moneyService.getRatesForDate(dateISO),
+      now: new Date(),
+    }),
   );
 
   private readonly tradeSeriesIndex$$ = computed(() => buildTradeSeriesIndex(this.positionLots$$()));
@@ -171,54 +164,19 @@ export class MoneyComputeService {
   }
 
   private readonly monthlyBuckets$$: Signal<MonthlyBuckets> = computed(() =>
-    this.telemetry.measure(
-      'money.monthly_buckets',
-      () =>
-        this.buildBuckets(
-          this.moneyService.transactions$$(),
-          this.moneyService.accounts$$(),
-          this.moneyService.currencies$$(),
-          this.seriesResolver$$(),
-        ),
-      (result) => ({
-        transactions: this.moneyService.transactions$$().length,
-        months: Object.keys(result.accountDelta).length,
-      }),
+    this.buildBuckets(
+      this.moneyService.transactions$$(),
+      this.moneyService.accounts$$(),
+      this.moneyService.currencies$$(),
+      this.seriesResolver$$(),
     ),
   );
 
-  public readonly balanceChartData$$: Signal<BalanceChartData> = computed(() =>
-    this.telemetry.measure(
-      'money.balance_model',
-      () => this.buildBalanceChartData(),
-      (result) => ({
-        months: result.dates.length,
-        series: result.accountSeries.length,
-      }),
-    ),
-  );
+  public readonly balanceChartData$$: Signal<BalanceChartData> = computed(() => this.buildBalanceChartData());
 
-  public readonly incomeChartData$$: Signal<IncomeChartData> = computed(() =>
-    this.telemetry.measure(
-      'money.income_model',
-      () => this.buildIncomeChartData(),
-      (result) => ({
-        months: result.months.length,
-        series: result.categorySeries.length,
-      }),
-    ),
-  );
+  public readonly incomeChartData$$: Signal<IncomeChartData> = computed(() => this.buildIncomeChartData());
 
-  public readonly expenseChartData$$: Signal<ExpenseChartData> = computed(() =>
-    this.telemetry.measure(
-      'money.expense_model',
-      () => this.buildExpenseChartData(),
-      (result) => ({
-        months: result.monthRows.length,
-        categories: result.categories.length,
-      }),
-    ),
-  );
+  public readonly expenseChartData$$: Signal<ExpenseChartData> = computed(() => this.buildExpenseChartData());
 
   // ── Bucket builder ────────────────────────────────────────────────────────
 

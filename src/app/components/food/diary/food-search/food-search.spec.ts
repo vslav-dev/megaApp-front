@@ -80,6 +80,19 @@ describe('FoodSearch passing the query of the pick', () => {
     expect(modal.selectedProductQuery$$()).toBe('конфеты');
   });
 
+  it('does not count a pick made for anything other than a diary entry', async () => {
+    const { fixture, modal, foodCatalogueFake } = setup();
+    const onSelected = vi.fn();
+    modal.closeModal();
+    modal.openForProductSelection(onSelected);
+    await typeQuery(fixture, modal, 'конфеты');
+
+    await clickFirstCard(fixture);
+
+    expect(onSelected).toHaveBeenCalledWith(lollipops);
+    expect(foodCatalogueFake.pickProduct).not.toHaveBeenCalled();
+  });
+
   it('sends no query for a pick in the legacy search', async () => {
     const { fixture, modal, createDiaryEntry } = setup(null);
     await typeQuery(fixture, modal, 'конфеты 40');

@@ -19,7 +19,6 @@ import {
   MoneyLayoutPrefsService,
 } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/categorical-palette';
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
@@ -71,7 +70,6 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly moneyService = inject(MoneyService);
   private readonly moneyComputeService = inject(MoneyComputeService);
-  private readonly telemetry = inject(TelemetryService);
   // Chart.js caches a scale's resolved grid/border/ticks color internally — mutating
   // chart.data and calling chart.update('none') doesn't reliably repaint it after a theme
   // toggle (see the identical comment/fix in food-stats-charts.ts). Recreating the chart
@@ -104,21 +102,15 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
     const colors = this.chartColors$$();
-    this.telemetry.measure(
-      'money.income_chart_render',
-      () => {
-        let chart = this.chart$$();
-        if (chart && colors.isDark !== this.lastColors?.isDark) {
-          chart.destroy();
-          chart = this.createChart(colors);
-          this.chart$$.set(chart);
-        }
-        this.lastColors = colors;
-        if (!chart) return;
-        this.rebuildChartDatasets(chart, data, activeSeries, yearly, monthRange, colors, seriesColors);
-      },
-      () => ({ months: data.months.length, series: activeSeries.length, yearly }),
-    );
+    let chart = this.chart$$();
+    if (chart && colors.isDark !== this.lastColors?.isDark) {
+      chart.destroy();
+      chart = this.createChart(colors);
+      this.chart$$.set(chart);
+    }
+    this.lastColors = colors;
+    if (!chart) return;
+    this.rebuildChartDatasets(chart, data, activeSeries, yearly, monthRange, colors, seriesColors);
   });
 
   private readonly yearSeparatorPlugin: Plugin = {

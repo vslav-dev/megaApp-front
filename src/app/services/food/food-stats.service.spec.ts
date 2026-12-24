@@ -5,10 +5,8 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NetworkService } from '@app/services/network.service';
 import { SyncEngineService } from '@app/services/sync-engine.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { DayStats, DayTotals, FoodStatsResponse, Stats, UnifiedDiary } from '@app/shared/types';
 import { parseIsoParts } from '@app/shared/utils';
-import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { Subject } from 'rxjs';
 import { FoodDiaryService } from './food-diary.service';
 import { FoodProductHistoryStateService } from './food-product-history-state.service';
@@ -69,7 +67,6 @@ function setup(
       { provide: FoodSettingsService, useValue: settingsServiceFake },
       { provide: AuthService, useValue: authServiceFake },
       { provide: FoodProductHistoryStateService, useValue: { selectedKcalByDate$$: signal(selectedKcalByDate) } },
-      { provide: TelemetryService, useValue: createTelemetryFake() },
     ],
   });
   return TestBed.inject(FoodStatsService);

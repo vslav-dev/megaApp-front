@@ -21,7 +21,6 @@ import {
   MoneyLayoutPrefsService,
 } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import { DefaultModal } from '@app/shared/components/default-modal/default-modal';
 import { Fab, FabTone } from '@app/shared/components/fab/fab';
@@ -86,7 +85,6 @@ export class TransactionsList {
   private readonly i18nService = inject(I18nService);
   protected readonly t$$ = this.i18nService.t$$;
   private readonly keyboardService = inject(KeyboardService);
-  private readonly telemetry = inject(TelemetryService);
 
   private readonly shortcutSubscription = this.keyboardService
     .shortcut$({
@@ -144,16 +142,7 @@ export class TransactionsList {
     untracked(() => this.scrollContainerElem()?.nativeElement.scrollTo({ top: 0 }));
   });
 
-  protected readonly groupedTransactions$$ = computed(() =>
-    this.telemetry.measure(
-      'money.transaction_list_model',
-      () => this.groupTransactionsByDate(),
-      (groups) => ({
-        groups: groups.length,
-        transactions: groups.reduce((total, group) => total + group.transactions.length, 0),
-      }),
-    ),
-  );
+  protected readonly groupedTransactions$$ = computed(() => this.groupTransactionsByDate());
   protected readonly isDeleteConfirmOpen$$ = signal(false);
 
   private readonly pendingDeleteId$$ = signal<number | null>(null);

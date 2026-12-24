@@ -4,7 +4,6 @@ import {
   effect,
   inject,
   input,
-  OnDestroy,
   output,
   signal,
   viewChild,
@@ -48,7 +47,7 @@ const EMPTY_WEIGHTS = { foodWeightNew: '', foodWeightChange: '' };
     NutritionSummary,
   ],
 })
-export class DiaryEntryEditForm implements OnDestroy {
+export class DiaryEntryEditForm {
   public readonly diaryEntryInput = input.required<DiaryEntry>();
 
   // Fires after the entry was saved or deleted on the server.
@@ -149,16 +148,19 @@ export class DiaryEntryEditForm implements OnDestroy {
     }, 50); // Waiting for the panel to close, otherwise the reset is visually janky
   });
 
+  // Not in ngOnDestroy: the form is created by a @defer block and may be destroyed before it gets its entry,
+  // when reading the required input throws. An effect that never ran has nothing to clean up.
+  private readonly draftCleanupEffect$$ = effect((onCleanup) => {
+    const entryId = this.diaryEntryId$$();
+    onCleanup(() => this.foodDiaryService.clearDraftEntryWeight(entryId));
+  });
+
   protected get selectedFoodName() {
     return this.foodCatalogueService.catalogue$$()?.[this.diaryEntryInput().foodCatalogueId]?.name;
   }
 
   private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodCatalogueService = inject(FoodCatalogueService);
-
-  public ngOnDestroy(): void {
-    this.foodDiaryService.clearDraftEntryWeight(this.diaryEntryId$$());
-  }
 
   protected isFormValid(): boolean {
     if (this.diaryEntryForm().invalid() || this.diaryEntryForm().submitting() || this.isDeleting$$()) return false;

@@ -253,14 +253,15 @@ export interface MetricsUnsubscribeWsMessage {
 
 //                                                                     TELEMETRY
 
-// Single unified shape for performance/error/log events, queued here and sent to the `telemetry` source of
+// Single unified shape for performance and error events, queued here and sent to the `telemetry` source of
 // the backend's event intake (POST /api/ingest/telemetry, see IngestRequest).
 // No discriminant field: the event's kind is read off the `operation` namespace prefix
-// (`app.*`/`money.*`/... for performance, `error.*` for errors, `log.*` for structured logs).
+// (`app.*`/`money.*`/... for performance, `error.*` for errors).
 export interface TelemetryEvent {
   eventId: string;
   timestampMs: number;
   sessionId: string;
+  build: string; // short commit hash of the running bundle, "dev" locally
   operation: string;
   elapsedMs?: number;
   renderMs?: number;

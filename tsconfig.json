@@ -29,6 +29,9 @@
       ],
       "@ui-kit/*": [
         "./src/ui-kit/*"
+      ],
+      "@assets/*": [
+        "./src/assets/*"
       ]
     }
   },

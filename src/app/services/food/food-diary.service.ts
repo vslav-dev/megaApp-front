@@ -32,7 +32,6 @@ import { dateToIsoNoTimeNoTZ } from '@app/shared/utils';
 import { firstValueFrom, Subject } from 'rxjs';
 import { NotificationService } from '@app/services/notification.service';
 import { SyncOperationMode, SyncOperationType } from '@app/services/sync-engine.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { BaseFoodService } from './food-base.service';
 import { FoodCatalogueService } from './food-catalogue.service';
 import { FoodPersonalKcalsService } from './food-personal-kcals.service';
@@ -51,6 +50,10 @@ const DEFAULT_NUTRIENTS = {
   consumedFiber: 0,
 };
 
+interface PendingDiarySegment extends DiarySegment {
+  settled: Promise<void>; // resolves once the fetch is over, whether it succeeded or not
+}
+
 @Service()
 export class FoodDiaryService extends BaseFoodService {
   private readonly t$$ = inject(I18nService).t$$;
@@ -58,16 +61,7 @@ export class FoodDiaryService extends BaseFoodService {
   private readonly diaryRaw$$: WritableSignal<Diary> = signal({});
   private readonly deletedDaySnapshot$$: WritableSignal<DeletedDiaryDaySnapshot | null> = signal(null);
 
-  public readonly diary$$: Signal<UnifiedDiary> = computed(() =>
-    this.telemetry.measure(
-      'food.diary_unified_model',
-      () => this.prepUnifiedDiary(),
-      (result) => ({
-        days: Object.keys(result).length,
-        entries: Object.values(result).reduce((total, day) => total + day.food.length, 0),
-      }),
-    ),
-  );
+  public readonly diary$$: Signal<UnifiedDiary> = computed(() => this.prepUnifiedDiary());
 
   public readonly selectedDayIso$$: WritableSignal<string> = signal(foodTodayIso());
   public readonly selectedDayDeletedSnapshot$$: Signal<DeletedDiaryDaySnapshot | null> = computed(() => {
@@ -139,7 +133,7 @@ export class FoodDiaryService extends BaseFoodService {
   // pending reads as "not covered" and fires another, overlapping request on every navigation
   // step until the first one finally lands (request-chain bug on slow networks). Moved into
   // `segments` on success; dropped (not confirmed) on failure so the date is retried later.
-  private pendingSegments: DiarySegment[] = [];
+  private pendingSegments: PendingDiarySegment[] = [];
 
   // Entry IDs with an edit/delete sitting in the sync queue, not yet confirmed or rolled back.
   // A background refetch (SYNC_STATUS reload, periodic reload) can legitimately return
@@ -152,7 +146,6 @@ export class FoodDiaryService extends BaseFoodService {
   private readonly foodSettingsService = inject(FoodSettingsService);
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
-  private readonly telemetry = inject(TelemetryService);
   private readonly indexedDbCache = inject(IndexedDbCacheService);
 
   private readonly ensureDiarySegmentEffect$$ = effect(() => {
@@ -228,7 +221,6 @@ export class FoodDiaryService extends BaseFoodService {
   }
 
   public async getFoodDiaryFullUpdateRange(dateIso?: string, offset?: number): Promise<Diary> {
-    const startedAt = performance.now();
     const date = dateIso ?? foodTodayIso();
     const paramsStr = `date=${date}&offset=${offset ?? this.FIRST_SEGMENT_OFFSET_DAYS}`;
 
@@ -236,11 +228,6 @@ export class FoodDiaryService extends BaseFoodService {
 
     this.diaryRaw$$.update((diary) => this.mergeServerDiaryResponse(diary, response));
     Object.keys(response).forEach((responseDateIso) => this.persistDay(responseDateIso));
-    void this.telemetry.recordAfterPaint('food.diary_segment_load', startedAt, {
-      offsetDays: offset ?? this.FIRST_SEGMENT_OFFSET_DAYS,
-      days: Object.keys(response).length,
-      entries: Object.values(response).reduce((total, day) => total + Object.keys(day.food).length, 0),
-    });
     return response;
   }
 
@@ -257,7 +244,6 @@ export class FoodDiaryService extends BaseFoodService {
       return { result: false, diaryId: 0 };
     }
 
-    const startedAt = performance.now();
     const tempId = Date.now();
     const originalDiary = { ...this.diaryRaw$$() };
 
@@ -270,13 +256,6 @@ export class FoodDiaryService extends BaseFoodService {
     this.updateDiaryEntryWithNewValues(entryWithTempId);
     this.updateNutrientsOptimistically(selectedDay, nutrientsDelta, kcalsDelta);
     this.persistDay(selectedDay);
-    // TODO(plan 48 debug): remove hasQuery and queryLength after the search personalization is accepted. They show a create that
-    // carried no query (a tab opened before the deploy, or a pick with no results on screen).
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, {
-      mutationType: 'create',
-      hasQuery: !!searchQuery,
-      queryLength: searchQuery?.length ?? 0,
-    });
 
     const successCallback = (response: ServerResponseWithDiaryId) => {
       if (response.result && response.diaryId) {
@@ -314,7 +293,6 @@ export class FoodDiaryService extends BaseFoodService {
       return false;
     }
 
-    const startedAt = performance.now();
     const originalDiary = { ...this.diaryRaw$$() };
     const selectedDay = this.selectedDayIso$$();
     const originalEntry = originalDiary[selectedDay]?.food[diaryEntry.id];
@@ -349,7 +327,6 @@ export class FoodDiaryService extends BaseFoodService {
     this.updateDiaryEntryWithNewValues({ ...diaryEntry, kcals: newKcals });
     this.updateNutrientsOptimistically(selectedDay, nutrientsDelta, kcalsDelta);
     this.persistDay(selectedDay);
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, { mutationType: 'edit' });
 
     this.pendingDiaryEntryIds.add(diaryEntry.id);
 
@@ -404,7 +381,6 @@ export class FoodDiaryService extends BaseFoodService {
       return false;
     }
 
-    const startedAt = performance.now();
     const selectedDay = this.selectedDayIso$$();
     const originalDiary = { ...this.diaryRaw$$() };
     const deletedEntry = originalDiary[selectedDay]?.food[diaryEntryId];
@@ -428,7 +404,6 @@ export class FoodDiaryService extends BaseFoodService {
     this.removeDiaryEntry(diaryEntryId);
     this.updateNutrientsOptimistically(selectedDay, nutrientsDelta, kcalsDelta);
     this.persistDay(selectedDay);
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, { mutationType: 'delete' });
 
     this.pendingDiaryEntryIds.add(diaryEntryId);
 
@@ -465,7 +440,6 @@ export class FoodDiaryService extends BaseFoodService {
       return false;
     }
 
-    const startedAt = performance.now();
     const selectedDay = this.selectedDayIso$$();
     const originalDiary = { ...this.diaryRaw$$() };
     const deletedEntries = Object.values(originalDiary[selectedDay]?.food || {});
@@ -482,7 +456,6 @@ export class FoodDiaryService extends BaseFoodService {
     this.clearDiaryEntriesForDay(selectedDay);
     this.updateNutrientsOptimistically(selectedDay, nutrientsDelta, kcalsDelta);
     this.persistDay(selectedDay);
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, { mutationType: 'delete_day' });
 
     const rollbackFunction = () => {
       this.diaryRaw$$.set(originalDiary);
@@ -521,7 +494,6 @@ export class FoodDiaryService extends BaseFoodService {
       return false;
     }
 
-    const startedAt = performance.now();
     const originalDiary = { ...this.diaryRaw$$() };
     const restoredEntries = this.cloneDiaryEntries(snapshot.entries);
     const tempEntries = restoredEntries.map((entry, index) => ({
@@ -535,7 +507,6 @@ export class FoodDiaryService extends BaseFoodService {
     this.addDiaryEntriesForDay(snapshot.dateISO, tempEntries);
     this.updateNutrientsOptimistically(snapshot.dateISO, nutrientsDelta, kcalsDelta);
     this.persistDay(snapshot.dateISO);
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, { mutationType: 'restore_day' });
 
     const successCallback = (response: ServerResponseWithDiaryEntries) => {
       if (response.result && response.diaryEntries?.length) {
@@ -586,7 +557,6 @@ export class FoodDiaryService extends BaseFoodService {
       return false;
     }
 
-    const startedAt = performance.now();
     const originalDiary = { ...this.diaryRaw$$() };
     const dateISO = bodyWeight.dateISO;
 
@@ -604,7 +574,6 @@ export class FoodDiaryService extends BaseFoodService {
       };
     });
     this.persistDay(dateISO);
-    void this.telemetry.recordAfterPaint('food.diary_mutation', startedAt, { mutationType: 'body_weight' });
 
     const rollbackFunction = () => {
       this.diaryRaw$$.set(originalDiary);
@@ -1050,8 +1019,7 @@ export class FoodDiaryService extends BaseFoodService {
   // Single entry point for both "just landed on a date nowhere near anything loaded" (calendar
   // jump) and "walking day by day, approaching the edge of what's already loaded" — both reduce
   // to the same question: is this date, or the next one just past it, covered by a segment yet.
-  // Returns once every fetch this call kicked off (there can be up to two, one per edge) settles —
-  // used by ensureTodaySegmentLoaded() so the reconnect coordinator can await the initial paint.
+  // Returns once every fetch this call kicked off (there can be up to two, one per edge) settles.
   private async ensureSegmentCoverage(dateISO: string): Promise<void> {
     const containingSegment = this.findContainingSegment(dateISO);
     const pending: Promise<void>[] = [];
@@ -1079,9 +1047,15 @@ export class FoodDiaryService extends BaseFoodService {
   // Diary's own share of the reconnect coordinator's initial-load sequence (§2.4) — piggybacks on
   // the same segment-coverage/dedup logic the reactive selectedDayIso$$ effect already uses (see
   // ensureDiarySegmentEffect$$), so calling this never double-fetches even if that effect already
-  // kicked off the same first segment moments earlier.
-  public ensureTodaySegmentLoaded(): Promise<void> {
-    return this.ensureSegmentCoverage(foodTodayIso());
+  // kicked off the same first segment moments earlier — that fetch is awaited instead.
+  // Resolves with whether the server's data for today has landed.
+  public async ensureTodaySegmentLoaded(): Promise<boolean> {
+    const today = foodTodayIso();
+    const coversToday = (segment: DiarySegment) => today >= segment.start && today <= segment.end;
+
+    await this.ensureSegmentCoverage(today);
+    await Promise.all(this.pendingSegments.filter(coversToday).map((segment) => segment.settled));
+    return this.segments.some(coversToday);
   }
 
   // First segment of the session is small (the common case), every subsequent one is large (see
@@ -1099,14 +1073,14 @@ export class FoodDiaryService extends BaseFoodService {
       end: this.addDaysToIso(centerDate, offsetDays),
     };
 
-    this.pendingSegments.push(window);
-
-    return this.getFoodDiaryFullUpdateRange(centerDate, offsetDays)
+    const settled = this.getFoodDiaryFullUpdateRange(centerDate, offsetDays)
       .then(() => this.addSegment(window))
       .catch((error) => console.error('Failed fetching diary segment:', error))
       .finally(() => {
-        this.pendingSegments = this.pendingSegments.filter((segment) => segment !== window);
+        this.pendingSegments = this.pendingSegments.filter((segment) => segment.settled !== settled);
       });
+    this.pendingSegments.push({ ...window, settled });
+    return settled;
   }
 
   private persistDay(dateISO: string): void {

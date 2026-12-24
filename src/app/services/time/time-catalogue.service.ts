@@ -4,7 +4,6 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NotificationService, NotificationText } from '@app/services/notification.service';
 import { ApiErrorCode } from '@app/services/sync-engine.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { TimeActivity, TimeActivityInput, TimeCatalog, TimeVariant, TimeVariantInput } from '@app/shared/time-types';
 import { firstValueFrom, Observable } from 'rxjs';
 
@@ -29,7 +28,6 @@ export class TimeCatalogueService {
   private readonly localStorageService = inject(LocalStorageService);
   private readonly notificationService = inject(NotificationService);
   private readonly authService = inject(AuthService);
-  private readonly telemetry = inject(TelemetryService);
 
   public readonly activities$$: WritableSignal<TimeActivity[]> = signal([]);
   public readonly variants$$: WritableSignal<TimeVariant[]> = signal([]);
@@ -73,27 +71,16 @@ export class TimeCatalogueService {
   // Called on every entry to the screen: shows the cached catalogue at once, then refreshes it.
   public loadData(): void {
     const cached = this.localStorageService.getUserScoped<TimeCatalog>(CATALOGUE_STORAGE_KEY);
-    if (cached) {
-      this.telemetry.measure(
-        'time.catalogue_apply',
-        () => this.applyCatalog(cached),
-        () => ({ source: 'cache', activities: cached.activities.length }),
-      );
-    }
+    if (cached) this.applyCatalog(cached);
 
     void this.fetchCatalog();
   }
 
   private async fetchCatalog(): Promise<void> {
-    const startedAt = performance.now();
     try {
       const response = await firstValueFrom(this.http.get<DataResponse<TimeCatalog>>('/api/time/catalog'));
       this.applyCatalog(response.data);
       this.writeCache();
-      void this.telemetry.recordAfterPaint('time.catalogue_apply', startedAt, {
-        source: 'server',
-        activities: response.data.activities.length,
-      });
     } catch (error) {
       console.error('Failed loading time catalog:', error);
     }

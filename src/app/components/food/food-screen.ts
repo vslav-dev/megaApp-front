@@ -12,7 +12,6 @@ import { FoodCatalogueService } from '@app/services/food/food-catalogue.service'
 import { syncProductHistoryWithUrl } from '@app/services/food/food-product-history-url';
 import { FoodFabLayer, FoodScreenMobileTab, FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
 import { FoodSyncCoordinatorService } from '@app/services/food/food-sync-coordinator.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { Fab } from '@app/shared/components/fab/fab';
 import { IconName } from '@ui-kit/components/v-icon/v-icon';
 import { VModal } from '@ui-kit/components/v-modal/v-modal';
@@ -43,7 +42,6 @@ import { VModal } from '@ui-kit/components/v-modal/v-modal';
 export class FoodScreen implements OnInit {
   private readonly foodSyncCoordinatorService = inject(FoodSyncCoordinatorService);
   protected readonly deviceInfoService = inject(DeviceInfoService);
-  private readonly telemetry = inject(TelemetryService);
   private readonly foodCatalogueService = inject(FoodCatalogueService);
   protected readonly foodScreenModeService = inject(FoodScreenModeService);
   protected readonly foodAddModalService = inject(FoodAddModalService);
@@ -92,12 +90,7 @@ export class FoodScreen implements OnInit {
   }
 
   public ngOnInit(): void {
-    const startedAt = performance.now();
-    void this.foodSyncCoordinatorService.loadInitialFoodData().then(() =>
-      this.telemetry.recordAfterPaint('food.screen_ready', startedAt, {
-        columns: this.totalColumnCount$$(),
-      }),
-    );
+    void this.foodSyncCoordinatorService.loadInitialFoodData();
   }
 
   protected closeAddFoodModal(): void {

@@ -121,6 +121,23 @@ export const MEGAAPP_METRICS_DEFINITION: MetricsServiceDefinition = {
       ],
     },
     {
+      id: 'frontend',
+      label: { en: 'Web App', ru: 'Веб-приложение' },
+      metrics: [
+        metric('frontend_errors', {
+          label: { en: 'Web App Errors', ru: 'Ошибки веб-приложения' },
+          color: MetricColor.Red600,
+          aggregation: 'sum',
+          integerValued: true,
+          chartMode: 'bar',
+          description: {
+            en: 'How many errors the MegaApp web app reported from browsers this minute: crashes in the interface, failed page loads and unhandled background failures. The same error repeating within 10 seconds is counted once. The minute is when the report reached the server, so errors from an offline device arrive later. No data means no errors. The texts are in the telemetry files on the server, stream "error".',
+            ru: 'Сколько ошибок веб-приложение MegaApp прислало из браузеров за эту минуту: сбои интерфейса, неудачные загрузки страниц и необработанные фоновые ошибки. Одинаковая ошибка, повторившаяся в течение 10 секунд, считается один раз. Минута — это время прихода на сервер, поэтому ошибки с устройства без сети появятся позже. Нет данных — ошибок не было. Тексты лежат в файлах телеметрии на сервере, поток «error».',
+          },
+        }),
+      ],
+    },
+    {
       id: 'offload',
       label: { en: 'Archive Offload', ru: 'Перенос архивов' },
       metrics: [

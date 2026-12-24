@@ -4,6 +4,7 @@ import {
   ProductPickerSelection,
 } from '@app/components/food/diary/food-product-picker/food-product-picker';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
+import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
 import { FoodDiaryService } from '@app/services/food/food-diary.service';
 import { CatalogueEntry, DiaryEntry, HistoryEntryAction } from '@app/shared/types';
 
@@ -19,6 +20,7 @@ import { CatalogueEntry, DiaryEntry, HistoryEntryAction } from '@app/shared/type
 export class FoodSearch {
   protected readonly foodAddModalService = inject(FoodAddModalService);
   private readonly foodDiaryService = inject(FoodDiaryService);
+  private readonly foodCatalogueService = inject(FoodCatalogueService);
 
   private readonly pickerElem = viewChild(FoodProductPicker);
 
@@ -35,7 +37,7 @@ export class FoodSearch {
   });
 
   protected async onProductSelected(selection: ProductPickerSelection): Promise<void> {
-    const { product, weight, query } = selection;
+    const { product, weight } = selection;
 
     const selectionCallback = this.foodAddModalService.productSelectionCallback$$();
     if (selectionCallback) {
@@ -43,6 +45,10 @@ export class FoodSearch {
       this.foodAddModalService.closeModal();
       return;
     }
+
+    // The query of the results the product was picked from (null in the legacy search); the server learns from
+    // it which product is picked for which query.
+    const query = this.foodCatalogueService.pickProduct(product);
 
     // An archived product can't get a diary entry: it opens the add form (with the button disabled).
     if (weight !== null && weight > 0 && !product.archived) {

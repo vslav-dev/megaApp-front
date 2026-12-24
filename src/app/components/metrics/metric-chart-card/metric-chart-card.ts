@@ -14,7 +14,6 @@ import {
 import { ChartThemeService } from '@app/services/chart-theme.service';
 import { I18nService } from '@app/services/i18n.service';
 import { TooltipMode } from '@app/services/metrics-settings.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import {
   createMetricBarConfig,
   createMetricSparseLineConfig,
@@ -297,7 +296,6 @@ export class MetricChartCard implements OnInit, OnDestroy {
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly chartColors$$ = this.chartThemeService.colors$$;
   private readonly i18nService = inject(I18nService);
-  private readonly telemetry = inject(TelemetryService);
 
   // Off-screen cards keep their Chart.js instance (once created) but stop receiving
   // updates — recreating it on every scroll back into view would cost more than the
@@ -413,34 +411,14 @@ export class MetricChartCard implements OnInit, OnDestroy {
       return;
     }
 
-    this.telemetry.measure(
-      'metrics.chart_create',
-      () => {
-        this.chart = new Chart(ctx, this.createChartConfig(chartMode, color, unit, granularity, formats, tooltipMode, colors));
-      },
-      () => ({
-        mode: chartMode,
-        granularity,
-        width: Math.round(this.cardWidthPx$$()),
-      }),
-    );
+    this.chart = new Chart(ctx, this.createChartConfig(chartMode, color, unit, granularity, formats, tooltipMode, colors));
     this.chartSignature = signature;
   }
 
   private updateChart(series: MetricSeriesPoint[]): void {
     if (!this.chart) return;
-    this.telemetry.measure(
-      'metrics.chart_update',
-      () => {
-        this.updateSparseChart(series);
-        this.chart!.update('none');
-      },
-      () => ({
-        points: series.length,
-        mode: this.chartModeInput(),
-        width: Math.round(this.cardWidthPx$$()),
-      }),
-    );
+    this.updateSparseChart(series);
+    this.chart.update('none');
   }
 
   private buildTickBuckets(windowStart: number, windowEnd: number): number[] {

@@ -21,7 +21,6 @@ import { FoodProductHistoryStateService } from '@app/services/food/food-product-
 import { FoodSettingsService } from '@app/services/food/food-settings.service';
 import { FoodStatsService } from '@app/services/food/food-stats.service';
 import { I18nService } from '@app/services/i18n.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { ANIMATION_DURATION_MS } from '@app/shared/animations';
 import { BmiBand, buildBmiBands } from '@app/shared/bmi-bands';
 import {
@@ -276,7 +275,6 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodSettingsService = inject(FoodSettingsService);
   protected readonly chartTooltipsEnabled$$ = this.foodSettingsService.chartTooltipsEnabled$$;
-  private readonly telemetry = inject(TelemetryService);
   private readonly rangeAnimationDurationMs = ANIMATION_DURATION_MS.MEDIUM;
   private rangeAnimationFrameId: number | null = null;
   private rangeRequestId = 0;
@@ -313,18 +311,12 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     const data = this.foodStatsService.statsChartDataClipped$$();
     const colors = this.chartColors$$();
     const bmiBands = this.bmiBands$$();
-    this.telemetry.measure(
-      'food.stats_charts_render',
-      () => {
-        if (colors !== this.lastChartColors) {
-          this.lastChartColors = colors;
-          this.recreateCharts(colors);
-        }
-        this.updateWeightChart(data, colors, bmiBands);
-        this.updateKcalsChart(data, colors);
-      },
-      () => ({ points: data.dates.length }),
-    );
+    if (colors !== this.lastChartColors) {
+      this.lastChartColors = colors;
+      this.recreateCharts(colors);
+    }
+    this.updateWeightChart(data, colors, bmiBands);
+    this.updateKcalsChart(data, colors);
   });
 
   public constructor() {

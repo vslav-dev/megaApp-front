@@ -29,7 +29,8 @@ export class FoodPersonalKcalsService extends BaseFoodService {
   }
 
   @exhaustRequest()
-  public async getPersonalKcals(): Promise<PersonalKcals> {
+  // Resolves with whether the server's data has landed.
+  public async getPersonalKcals(): Promise<boolean> {
     try {
       const response = await firstValueFrom(
         this.http.get<ServerResponseWithData<PersonalKcals>>('/api/food/personal-kcals'),
@@ -37,10 +38,10 @@ export class FoodPersonalKcalsService extends BaseFoodService {
 
       this.personalKcals$$.set(response.data);
       this.localStorageService.setUserScoped(this.PERSONAL_KCALS_STORAGE_KEY, response.data);
-      return response.data;
+      return true;
     } catch (error) {
       console.error('Failed fetching personal kcals:', error);
-      return {};
+      return false;
     }
   }
 

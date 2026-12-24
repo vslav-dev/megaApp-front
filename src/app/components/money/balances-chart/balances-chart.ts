@@ -18,7 +18,6 @@ import {
   MoneyLayoutPrefsService,
 } from '@app/services/money-layout-prefs.service';
 import { MoneyService, SuspensionFilter } from '@app/services/money.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
 import {
   balanceCategoricalPalette,
@@ -72,7 +71,6 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   private readonly chartFormat = createMoneyChartFormat(this.i18nService, () => this.currencySymbolInput());
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly chartColors$$ = this.chartThemeService.colors$$;
-  private readonly telemetry = inject(TelemetryService);
 
   // Chart.js caches a scale's resolved grid/border/ticks color internally — mutating
   // chart.data and calling chart.update('none') doesn't reliably repaint it after a theme
@@ -176,21 +174,15 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     const activeSeries = this.activeAccountSeries$$();
     const suspensionFilter = this.suspensionFilter$$();
     const colors = this.chartColors$$();
-    this.telemetry.measure(
-      'money.balance_chart_render',
-      () => {
-        let chart = this.chart$$();
-        if (chart && colors.isDark !== this.lastColors?.isDark) {
-          chart.destroy();
-          chart = this.createChart(colors);
-          this.chart$$.set(chart);
-        }
-        this.lastColors = colors;
-        if (!chart) return;
-        this.rebuildChartDatasets(chart, data, showByAccount, activeSeries, suspensionFilter, colors);
-      },
-      () => ({ months: data.dates.length, series: activeSeries.length }),
-    );
+    let chart = this.chart$$();
+    if (chart && colors.isDark !== this.lastColors?.isDark) {
+      chart.destroy();
+      chart = this.createChart(colors);
+      this.chart$$.set(chart);
+    }
+    this.lastColors = colors;
+    if (!chart) return;
+    this.rebuildChartDatasets(chart, data, showByAccount, activeSeries, suspensionFilter, colors);
   });
 
   private createChart(colors: ChartColors): Chart | null {

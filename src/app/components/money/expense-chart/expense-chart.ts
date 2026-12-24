@@ -19,7 +19,6 @@ import {
   MoneyLayoutPrefsService,
 } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { CATEGORY_DIM_ALPHA, SeriesColor, seriesColorById } from '@app/shared/categorical-palette';
 import { createCategoryHoverHighlight } from '@app/shared/category-hover-highlight';
 import { BlockTitle } from '@app/shared/components/block-title/block-title';
@@ -83,7 +82,6 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   private readonly moneyComputeService = inject(MoneyComputeService);
   private readonly chartThemeService = inject(ChartThemeService);
   private readonly chartColors$$ = this.chartThemeService.colors$$;
-  private readonly telemetry = inject(TelemetryService);
   private readonly today = new Date().toISOString().substring(0, 10);
   private readonly latestRates$$ = computed(() => this.moneyService.getRatesForDate(this.today) ?? {});
 
@@ -161,21 +159,15 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
     const colors = this.chartColors$$();
-    this.telemetry.measure(
-      'money.expense_chart_render',
-      () => {
-        let chart = this.chart$$();
-        if (chart && colors.isDark !== this.lastColors?.isDark) {
-          chart.destroy();
-          chart = this.createChart(colors);
-          this.chart$$.set(chart);
-        }
-        this.lastColors = colors;
-        if (!chart) return;
-        this.rebuildChartDatasets(chart, data, activeSeries, yearly, ymax, monthRange, colors, seriesColors);
-      },
-      () => ({ months: data.monthRows.length, series: activeSeries.length, yearly }),
-    );
+    let chart = this.chart$$();
+    if (chart && colors.isDark !== this.lastColors?.isDark) {
+      chart.destroy();
+      chart = this.createChart(colors);
+      this.chart$$.set(chart);
+    }
+    this.lastColors = colors;
+    if (!chart) return;
+    this.rebuildChartDatasets(chart, data, activeSeries, yearly, ymax, monthRange, colors, seriesColors);
   });
 
   private readonly yearSeparatorPlugin: Plugin = {

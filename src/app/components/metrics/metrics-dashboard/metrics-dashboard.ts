@@ -17,7 +17,6 @@ import { MetricCardExpansionService } from '@app/services/metric-card-expansion.
 import { MetricsHealthService } from '@app/services/metrics-health.service';
 import { CardLayoutMode, MetricsSettingsService, TooltipMode } from '@app/services/metrics-settings.service';
 import { MetricsService } from '@app/services/metrics.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { ToolbarGroup } from '@app/shared/components/toolbar-group/toolbar-group';
 import { FitTextOnOverflowDirective } from '@app/shared/directives/fit-text-on-overflow.directive';
 import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
@@ -258,7 +257,6 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private readonly metricsSettingsService = inject(MetricsSettingsService);
   private readonly i18nService = inject(I18nService);
   protected readonly t$$ = this.i18nService.t$$;
-  private readonly telemetry = inject(TelemetryService);
 
   private readonly now$$ = signal(Date.now());
   protected readonly targetWidthPx$$ = computed(() => this.metricsSettingsService.cardSize$$().widthPx);
@@ -711,20 +709,6 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     return rows.map(({ id, label, shortLabel, cards }) => ({ id, label, shortLabel, cards }));
   });
 
-  // Structural-layer probe only — counts cards, not points, since dashboardCardsByService$$
-  // never reads series data itself (see its own comment). Per-series update cost is
-  // covered by MetricsService's own metrics.realtime_batch/history_refresh telemetry.
-  private readonly dashboardModelProbe = effect(() => {
-    const startedAt = performance.now();
-    const rows = this.dashboardRows$$();
-    const cards = rows.reduce((total, row) => total + row.cards.length, 0);
-    this.telemetry.record('metrics.dashboard_model', performance.now() - startedAt, {
-      services: rows.length,
-      cards,
-      points: this.metricsService.totalBufferedPointCount(),
-    });
-  });
-
   // Which (service, metricName) pairs the currently open panel actually shows —
   // the request/subscription contract is always this explicit list, never a
   // whole-service wildcard. See plans/32-metrics-mobile-custom-only-mode.implementation-plan.md §4.1.
@@ -744,12 +728,8 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   });
 
   public ngOnInit(): void {
-    const startedAt = performance.now();
     this.nowTickIntervalId = setInterval(() => this.now$$.set(Date.now()), NOW_TICK_INTERVAL_MS);
     window.addEventListener('scroll', this.onWindowScroll, { passive: true });
-    void this.telemetry.recordAfterPaint('metrics.dashboard_ready', startedAt, {
-      granularity: this.selectedGranularity$$(),
-    });
   }
 
   public ngAfterViewInit(): void {
@@ -817,14 +797,8 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected selectGranularity(granularity: MetricGranularity): void {
-    const startedAt = performance.now();
-    const previous = this.selectedGranularity$$();
     clearMetricSyncCrosshair();
     this.metricsSettingsService.setGranularity(granularity);
-    void this.telemetry.recordAfterPaint('metrics.granularity_change', startedAt, {
-      from: previous,
-      to: granularity,
-    });
   }
 
   protected granularityToggleValue(): string[] {
@@ -847,10 +821,8 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected toggleServiceExpanded(service: string): void {
-    const startedAt = performance.now();
     if (service === SETTINGS_PANEL_KEY) {
       this.isSettingsPanelExpanded$$.update((value) => !value);
-      void this.telemetry.recordAfterPaint('metrics.panel_change', startedAt, { panel: 'settings' });
       return;
     }
 
@@ -867,7 +839,6 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
 
     clearMetricSyncCrosshair();
     this.expandedPanel$$.set(service);
-    void this.telemetry.recordAfterPaint('metrics.panel_change', startedAt, { panel: service });
   }
 
   protected onCardWidthChange(value: string): void {
@@ -889,9 +860,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected cycleCardLayoutMode(): void {
-    const startedAt = performance.now();
     this.metricsSettingsService.cycleCardLayoutMode();
-    void this.telemetry.recordAfterPaint('metrics.layout_change', startedAt, { kind: 'card_layout' });
   }
 
   protected cycleTooltipMode(): void {
@@ -910,9 +879,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected toggleAnomalyCorridorEnabled(): void {
-    const startedAt = performance.now();
     this.metricsSettingsService.setAnomalyCorridorEnabled(!this.anomalyCorridorEnabled$$());
-    void this.telemetry.recordAfterPaint('metrics.data_shape_change', startedAt, { kind: 'anomaly_corridor' });
   }
 
   protected onAnomalyCorridorPercentChange(rawValue: string): void {

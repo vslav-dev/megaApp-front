@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Event as RouterEvent, NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
+import buildInfo from '@assets/build-info.json';
 import { Subject } from 'rxjs';
 import { TelemetryService } from './telemetry.service';
 
@@ -256,6 +257,7 @@ describe('TelemetryService — the intake envelope', () => {
     expect(event.at).toBe(1_790_000_000_000);
     expect(event.data.operation).toBe('money.chart_render');
     expect(event.data.attributes).toEqual({ points: 3 });
+    expect(event.data['build']).toBe(buildInfo.commitHash);
     expect(event.data).not.toHaveProperty('eventId');
     expect(event.data).not.toHaveProperty('timestampMs');
     expect(body.dropped).toBe(0);
@@ -268,7 +270,6 @@ describe('TelemetryService — the intake envelope', () => {
     ['food.screen_ready', 'food'],
     ['metrics.dashboard_model', 'metrics'],
     ['error.window', 'error'],
-    ['log.sync', 'log'],
     ['plain', 'plain'],
     ['Weird Name.x', 'misc'],
     ['', 'misc'],
@@ -374,6 +375,98 @@ describe('TelemetryService — route attribution', () => {
     expect((request.request.body as RequestBody).events[0]?.data['route']).toBe('/food');
     request.flush(ANSWER_STORED_ALL);
     httpMock.verify();
+  });
+});
+
+describe('TelemetryService — queue limit', () => {
+  it('keeps the newest 300 events and reports how many older ones were lost', () => {
+    const queued = Array.from({ length: 300 }, (_, index) => ({
+      eventId: `old-session:${index}`,
+      timestampMs: 1_700_000_000_000,
+      operation: 'app.queued',
+    }));
+    const { service, httpMock } = setup({ events: queued, dropped: 5, nextSequence: 1000 });
+
+    service.record('app.newest', 1);
+
+    const request = httpMock.expectOne(EVENTS_URL);
+    const body = request.request.body as RequestBody;
+    expect(body.events).toHaveLength(300);
+    expect(body.events[0]?.id).toBe('old-session:1');
+    expect(body.events.at(-1)?.data.operation).toBe('app.newest');
+    expect(body.dropped).toBe(6);
+    request.flush(ANSWER_STORED_ALL);
+    httpMock.verify();
+  });
+});
+
+describe('TelemetryService — measuring up to the paint', () => {
+  function setVisibility(state: DocumentVisibilityState): void {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('records a measurement made while the tab stayed visible', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const { service } = setup();
+    const record = vi.spyOn(service, 'record').mockImplementation(() => undefined);
+
+    await service.recordAfterPaint('app.a', performance.now());
+
+    expect(record).toHaveBeenCalledOnce();
+  });
+
+  it('drops a measurement when the tab was hidden at any moment of it', async () => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const { service } = setup();
+    const record = vi.spyOn(service, 'record').mockImplementation(() => undefined);
+    const startedAt = performance.now() - 1;
+
+    setVisibility('hidden');
+    await service.recordAfterPaint('app.still_hidden', startedAt);
+    setVisibility('visible');
+    await service.recordAfterPaint('app.visible_again', startedAt);
+
+    expect(record).not.toHaveBeenCalled();
+  });
+});
+
+describe('TelemetryService — browser performance entries', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('records only noticeable stalls, and one event per click or key press', () => {
+    let deliver: (entries: Partial<PerformanceEventTiming>[]) => void = () => undefined;
+    vi.stubGlobal(
+      'PerformanceObserver',
+      class {
+        public constructor(callback: (list: { getEntries: () => unknown[] }) => void) {
+          deliver = (entries) => callback({ getEntries: () => entries });
+        }
+        public observe(): void {}
+      },
+    );
+    const { service } = setup();
+    const record = vi.spyOn(service, 'record').mockImplementation(() => undefined);
+    // The observer starts after the first render.
+    TestBed.tick();
+
+    deliver([
+      { entryType: 'longtask', duration: 199, startTime: 1 },
+      { entryType: 'longtask', duration: 200, startTime: 2 },
+      { entryType: 'event', name: 'pointerover', duration: 900, interactionId: 0 },
+      { entryType: 'event', name: 'click', duration: 120, interactionId: 6 },
+      { entryType: 'event', name: 'pointerup', duration: 300, interactionId: 7 },
+      { entryType: 'event', name: 'click', duration: 300, interactionId: 7 },
+      { entryType: 'event', name: 'keydown', duration: 250, interactionId: 8 },
+    ]);
+
+    expect(record.mock.calls).toEqual([
+      ['app.long_task', 200, { startMs: 2 }],
+      ['app.interaction_delay', 300, { name: 'pointerup' }],
+      ['app.interaction_delay', 250, { name: 'keydown' }],
+    ]);
   });
 });
 

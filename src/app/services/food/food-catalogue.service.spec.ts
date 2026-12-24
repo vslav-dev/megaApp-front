@@ -55,7 +55,7 @@ function setup(cachedSearches: Record<string, number[]> | null = null) {
       { provide: SyncEngineService, useValue: { addOperation: vi.fn() } },
       { provide: LocalStorageService, useValue: { getUserScoped, setUserScoped } },
       { provide: AuthService, useValue: { sessionState$$: signal(AuthSessionState.Authenticated) } },
-      { provide: TelemetryService, useValue: { record, recordAfterPaint: vi.fn(() => Promise.resolve()) } },
+      { provide: TelemetryService, useValue: { record } },
     ],
   });
 

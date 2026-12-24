@@ -6,10 +6,8 @@ import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { LocalStorageService } from '@app/services/local-storage.service';
 import { NotificationService, NotificationText, resolveNotificationText } from '@app/services/notification.service';
 import { ApiErrorCode } from '@app/services/sync-engine.service';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { en } from '@app/shared/i18n/en';
 import { TimeActivity, TimeCatalog, TimeVariant } from '@app/shared/time-types';
-import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { TimeCatalogueService } from './time-catalogue.service';
 
 const media: TimeActivity = { id: 1, name: 'Media', color: '#993366', isArchived: false, createdAt: '', updatedAt: '' };
@@ -50,7 +48,6 @@ function setup() {
       },
       { provide: NotificationService, useValue: { addNotification } },
       { provide: AuthService, useValue: { sessionState$$: signal(AuthSessionState.Authenticated) } },
-      { provide: TelemetryService, useValue: createTelemetryFake() },
     ],
   });
 

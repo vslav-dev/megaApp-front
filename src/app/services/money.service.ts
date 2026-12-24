@@ -252,16 +252,7 @@ export class MoneyService {
 
   public loadData(): void {
     const cached = this.localStorageService.getUserScoped<MoneySnapshot>(SNAPSHOT_KEY);
-    if (cached) {
-      this.telemetry.measure(
-        'money.snapshot_apply',
-        () => this.applySnapshot(cached, true),
-        () => ({
-          source: 'cache',
-          transactions: cached.transactions?.length ?? 0,
-        }),
-      );
-    }
+    if (cached) this.applySnapshot(cached, true);
 
     void this.fetchSnapshot();
   }

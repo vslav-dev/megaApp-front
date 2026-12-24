@@ -15,10 +15,8 @@ import {
   TransactionKind,
 } from '@app/shared/types';
 import { createI18nFake } from '@app/testing/i18n.fake';
-import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { MoneyComputeService } from './money-compute.service';
 import { MoneyService } from './money.service';
-import { TelemetryService } from './telemetry.service';
 
 interface MoneyServiceFakeInput {
   transactions?: Transaction[];
@@ -48,7 +46,6 @@ function setup(input: MoneyServiceFakeInput = {}): MoneyComputeService {
     providers: [
       { provide: I18nService, useValue: createI18nFake() },
       { provide: MoneyService, useValue: createMoneyServiceFake(input) },
-      { provide: TelemetryService, useValue: createTelemetryFake() },
     ],
   });
   return TestBed.inject(MoneyComputeService);

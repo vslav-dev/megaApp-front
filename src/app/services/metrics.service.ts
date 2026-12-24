@@ -149,7 +149,6 @@ export class MetricsService {
   });
 
   public constructor() {
-    const cacheStartedAt = performance.now();
     void Promise.all([
       this.indexedDbCache.get<MetricsCursorMap>(CURSORS_STORAGE_KEY),
       this.indexedDbCache.getAllMetricSeries<MetricSeriesRecord>(),
@@ -162,23 +161,11 @@ export class MetricsService {
       }
       this.isCacheLoaded = true;
       this.syncHistoryHeartbeat(this.currentScope$$() !== null);
-      this.telemetry.record('metrics.cache_hydrate', performance.now() - cacheStartedAt, {
-        cache: records.length > 0 ? 'hit' : 'miss',
-        points: this.totalBufferedPointCount(),
-      });
     });
 
     this.networkService.metricsBinaryFrames$.subscribe((frame) => {
       if (frame.frameType === MetricsBinaryFrameType.Update) {
-        const points = decodeMetricsWireToPoints(frame.payload);
-        this.telemetry.measure(
-          'metrics.realtime_batch',
-          () => this.mergePoints(points),
-          () => ({
-            inputPoints: points.length,
-            retainedPoints: this.totalBufferedPointCount(),
-          }),
-        );
+        this.mergePoints(decodeMetricsWireToPoints(frame.payload));
       }
     });
   }
@@ -555,31 +542,21 @@ export class MetricsService {
     if (this.cacheWriteTimeoutId !== null) return;
     this.cacheWriteTimeoutId = setTimeout(() => {
       this.cacheWriteTimeoutId = null;
-      const startedAt = performance.now();
       const keysToWrite = Array.from(this.pendingPersistKeys);
       this.pendingPersistKeys.clear();
 
-      const seriesWrites = keysToWrite.map((key) => {
+      for (const key of keysToWrite) {
         const entry = this.buffers.get(key);
-        if (!entry) return Promise.resolve();
+        if (!entry) continue;
         const record: MetricSeriesRecord = {
           service: entry.service,
           name: entry.name,
           granularity: entry.granularity,
           snapshot: entry.buffer.snapshot(),
         };
-        return this.indexedDbCache.setMetricSeries(key, record);
-      });
-      const cursorWrite = this.indexedDbCache.set<MetricsCursorMap>(CURSORS_STORAGE_KEY, {
-        ...this.historyCheckedThrough,
-      });
-
-      void Promise.all([...seriesWrites, cursorWrite]).then(() =>
-        this.telemetry.record('metrics.cache_persist', performance.now() - startedAt, {
-          seriesWritten: keysToWrite.length,
-          points: this.totalBufferedPointCount(),
-        }),
-      );
+        void this.indexedDbCache.setMetricSeries(key, record);
+      }
+      void this.indexedDbCache.set<MetricsCursorMap>(CURSORS_STORAGE_KEY, { ...this.historyCheckedThrough });
     }, CACHE_WRITE_DELAY_MS);
   }
 
@@ -597,7 +574,7 @@ export class MetricsService {
     return `${granularity}:${service}:${name}`;
   }
 
-  public totalBufferedPointCount(): number {
+  private totalBufferedPointCount(): number {
     let count = 0;
     for (const { buffer } of this.buffers.values()) {
       count += buffer.size();

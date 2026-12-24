@@ -116,9 +116,9 @@ export class FoodCatalogueService extends BaseFoodService {
     this.imageGenerating$$.set({});
   }
 
+  // Resolves with whether the server's data has landed.
   @exhaustRequest()
-  public async getCatalogueEntries(): Promise<Catalogue> {
-    const startedAt = performance.now();
+  public async getCatalogueEntries(): Promise<boolean> {
     try {
       const response = await firstValueFrom(this.http.get<CatalogueListResponse>('/api/food/catalogue'));
 
@@ -126,20 +126,14 @@ export class FoodCatalogueService extends BaseFoodService {
       this.catalogueVersion$$.set(response.version);
       this.localStorageService.setUserScoped(this.CATALOGUE_STORAGE_KEY, response.entries);
       this.saveCatalogueVersionToLocalStorage(response.version);
-      void this.telemetry.recordAfterPaint('food.catalogue_load', startedAt, {
-        source: 'server',
-        entries: Object.keys(response.entries).length,
-      });
-      return response.entries;
+      return true;
     } catch (error) {
       console.error('Failed getting catalogue entries:', error);
-      void this.telemetry.recordAfterPaint('food.catalogue_load', startedAt, { source: 'server' }, 'error');
-      return {};
+      return false;
     }
   }
 
   private loadCatalogueFromLocalStorage(): void {
-    const startedAt = performance.now();
     const savedCatalogue = this.localStorageService.getUserScoped<Catalogue>(this.CATALOGUE_STORAGE_KEY);
     if (savedCatalogue) {
       this.catalogue$$.set(savedCatalogue);
@@ -148,11 +142,6 @@ export class FoodCatalogueService extends BaseFoodService {
     if (typeof savedVersion === 'number') {
       this.catalogueVersion$$.set(savedVersion);
     }
-    this.telemetry.record('food.catalogue_load', performance.now() - startedAt, {
-      source: 'cache',
-      entries: savedCatalogue ? Object.keys(savedCatalogue).length : 0,
-      hit: Boolean(savedCatalogue),
-    });
   }
 
   private saveCatalogueVersionToLocalStorage(version: number): void {
@@ -201,18 +190,12 @@ export class FoodCatalogueService extends BaseFoodService {
     if (cachedIds) {
       this.displaySearchResults(cachedIds, query);
       this.lastDisplayedSequenceNumber = this.searchSequenceNumber;
-      this.telemetry.record('food.catalogue_search', performance.now() - this.searchStartedAt, {
-        source: 'cache',
-        queryLength: query.length,
-        results: cachedIds.length,
-      });
     }
 
     this.scheduleSearchQuery(query, this.searchSequenceNumber);
   }
 
   public legacySearchProducts(typedQuery: string): void {
-    const startedAt = performance.now();
     const query = fixKeyboardLayout(typedQuery);
     this.searchQuery$$.set(query);
 
@@ -236,11 +219,6 @@ export class FoodCatalogueService extends BaseFoodService {
     });
 
     this.legacySearchResults$$.set(results);
-    this.telemetry.record('food.catalogue_search', performance.now() - startedAt, {
-      source: 'legacy',
-      queryLength: query.length,
-      results: results.length,
-    });
   }
 
   private getSearchCachedResults(query: string): number[] | null {
@@ -492,10 +470,11 @@ export class FoodCatalogueService extends BaseFoodService {
     this.lastDisplayedSequenceNumber = 0;
   }
 
-  // Called when the user picks a product from the results. Returns the query the results on screen belong
-  // to, which the server learns from when the picked product is added to the diary: the same text the
-  // server searched, so it is not rebuilt from the input. Null in the legacy search (its text is about old
-  // names, not the server's ranking) and when no results are on screen.
+  // Called when the user picks a product from the results to add it to the diary. Records where the product
+  // stood: the measure of the search quality, so picks made for anything else must not come here.
+  // Returns the query the results on screen belong to, which the server learns from when the picked product
+  // is added to the diary: the same text the server searched, so it is not rebuilt from the input. Null in
+  // the legacy search (its text is about old names, not the server's ranking) and when no results are on screen.
   public pickProduct(product: CatalogueEntry): string | null {
     if (this.isLegacySearch$$() || this.displayedQuery === null) return null;
 
@@ -526,8 +505,6 @@ export class FoodCatalogueService extends BaseFoodService {
   }
 
   public saveProduct(productData: ProductSaveRequest): Promise<CatalogueEntry> {
-    const startedAt = performance.now();
-    const mutationType = productData.id ? 'update' : 'create';
     return new Promise<CatalogueEntry>((resolve, reject) => {
       this.addSyncOperation({
         mode: SyncOperationMode.NonOptimistic,
@@ -536,18 +513,15 @@ export class FoodCatalogueService extends BaseFoodService {
         data: productData,
         applyCallback: (response: ServerResponseProductSave) => {
           if (!response.result || !response.data?.catalogueEntry) {
-            void this.telemetry.recordAfterPaint('food.catalogue_mutation', startedAt, { mutationType }, 'error');
             reject(new Error(response.error || 'Failed to save product'));
             return;
           }
 
           const catalogueEntry = response.data.catalogueEntry;
           this.upsertCatalogueEntry(catalogueEntry);
-          void this.telemetry.recordAfterPaint('food.catalogue_mutation', startedAt, { mutationType });
           resolve(catalogueEntry);
         },
         errorCallback: (error: SyncOperationError) => {
-          void this.telemetry.recordAfterPaint('food.catalogue_mutation', startedAt, { mutationType }, 'error');
           reject(new SyncOperationFailure(error));
         },
       });
@@ -574,7 +548,6 @@ export class FoodCatalogueService extends BaseFoodService {
   }
 
   public deleteProduct(catalogueId: number): Promise<void> {
-    const startedAt = performance.now();
     return new Promise<void>((resolve, reject) => {
       this.addSyncOperation({
         mode: SyncOperationMode.NonOptimistic,
@@ -583,29 +556,14 @@ export class FoodCatalogueService extends BaseFoodService {
         data: {},
         applyCallback: (response: ServerResponseBasic) => {
           if (!response.result) {
-            void this.telemetry.recordAfterPaint(
-              'food.catalogue_mutation',
-              startedAt,
-              { mutationType: 'delete' },
-              'error',
-            );
             reject(new Error('Failed to delete product'));
             return;
           }
 
           this.removeCatalogueEntry(catalogueId);
-          void this.telemetry.recordAfterPaint('food.catalogue_mutation', startedAt, {
-            mutationType: 'delete',
-          });
           resolve();
         },
         errorCallback: (error: SyncOperationError) => {
-          void this.telemetry.recordAfterPaint(
-            'food.catalogue_mutation',
-            startedAt,
-            { mutationType: 'delete' },
-            'error',
-          );
           reject(new SyncOperationFailure(error));
         },
       });

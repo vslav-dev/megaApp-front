@@ -12,7 +12,6 @@ import { FoodStatsResponse, FoodStatsSummary, FoodStatsTopProduct, Stats, StatsC
 import { firstValueFrom } from 'rxjs';
 import { foodTodayIso } from '@app/shared/food-day';
 import { isoDaysBefore } from '@app/shared/utils';
-import { TelemetryService } from '@app/services/telemetry.service';
 import { BaseFoodService } from './food-base.service';
 import { FoodDiaryService } from './food-diary.service';
 import { FoodProductHistoryStateService } from './food-product-history-state.service';
@@ -104,41 +103,20 @@ export class FoodStatsService extends BaseFoodService {
   // statsChartData$$().dates, which is always padded to the account's full daysInDiary.
   public readonly loadedDates$$: Signal<string[]> = computed(() => Object.keys(this.displayStats$$()).sort());
 
-  public readonly statsChartData$$: Signal<StatsChartData> = computed(() =>
-    this.telemetry.measure(
-      'food.stats_base_model',
-      () => this.prepareChartData(),
-      (result) => ({ days: result.dates.length }),
-    ),
-  );
-  public readonly statsChartDataClipped$$: Signal<StatsChartData> = computed(() =>
-    this.telemetry.measure(
-      'food.stats_clipped_model',
-      () => this.prepareChartDataClipped(),
-      (result) => ({ days: result.dates.length }),
-    ),
-  );
+  public readonly statsChartData$$: Signal<StatsChartData> = computed(() => this.prepareChartData());
+  public readonly statsChartDataClipped$$: Signal<StatsChartData> = computed(() => this.prepareChartDataClipped());
 
   private readonly weeklyAggregated$$: Signal<AggregatedChartData> = computed(() =>
-    this.telemetry.measure(
-      'food.stats_aggregate_week',
-      () => aggregateChartData(this.statsChartData$$(), 'week'),
-      (result) => ({ periods: result.data.dates.length }),
-    ),
+    aggregateChartData(this.statsChartData$$(), 'week'),
   );
   private readonly monthlyAggregated$$: Signal<AggregatedChartData> = computed(() =>
-    this.telemetry.measure(
-      'food.stats_aggregate_month',
-      () => aggregateChartData(this.statsChartData$$(), 'month'),
-      (result) => ({ periods: result.data.dates.length }),
-    ),
+    aggregateChartData(this.statsChartData$$(), 'month'),
   );
 
   public readonly selectedDateIdxStart$$: WritableSignal<number> = signal(0);
   public readonly selectedDateIdxEnd$$: WritableSignal<number> = signal(0);
 
   private readonly authService = inject(AuthService);
-  private readonly telemetry = inject(TelemetryService);
 
   // Once true, every getStats() call (from anywhere — the reconnect coordinator included) fetches
   // full history instead of the default recent window, so a user who has explicitly widened their
@@ -208,13 +186,11 @@ export class FoodStatsService extends BaseFoodService {
   // fetching '?from=all' itself — a reconnect-triggered getStats() and an in-flight
   // ensureFullHistoryLoaded() then share loadFullHistoryNow()'s single @exhaustRequest() promise
   // instead of firing two concurrent full-history requests.
+  // Resolves with whether the server's data has landed.
   @exhaustRequest()
-  public async getStats(): Promise<void> {
-    if (this.hasFullHistoryLoaded) {
-      await this.loadFullHistoryNow();
-      return;
-    }
-    await this.fetchAndApply('/api/food/stats', false);
+  public async getStats(): Promise<boolean> {
+    if (this.hasFullHistoryLoaded) return this.loadFullHistoryNow();
+    return this.fetchAndApply('/api/food/stats', false);
   }
 
   // Fetches and applies full history on demand. Concurrent callers await the same request
@@ -226,12 +202,11 @@ export class FoodStatsService extends BaseFoodService {
   }
 
   @exhaustRequest()
-  private async loadFullHistoryNow(): Promise<void> {
-    await this.fetchAndApply('/api/food/stats?from=all', true);
+  private async loadFullHistoryNow(): Promise<boolean> {
+    return this.fetchAndApply('/api/food/stats?from=all', true);
   }
 
-  private async fetchAndApply(url: string, isFullHistoryRequest: boolean): Promise<void> {
-    const startedAt = performance.now();
+  private async fetchAndApply(url: string, isFullHistoryRequest: boolean): Promise<boolean> {
     const cachedResponse = this.loadStatsFromLocalStorage();
     if (cachedResponse && Object.keys(cachedResponse.days).length > 0) {
       this.applyResponse(cachedResponse);
@@ -244,7 +219,7 @@ export class FoodStatsService extends BaseFoodService {
       // before it must not regress stats$$ back down to 90 days. Before that point, a windowed
       // response is still applied even if full history is desired/pending — showing correct-but-
       // partial data beats showing nothing while a slow or failed full-history request is in flight.
-      if (!isFullHistoryRequest && this.fullHistoryApplied) return;
+      if (!isFullHistoryRequest && this.fullHistoryApplied) return true;
 
       const isLocalStatsEmpty = Object.keys(this.stats$$()).length === 0;
 
@@ -253,14 +228,10 @@ export class FoodStatsService extends BaseFoodService {
       this.saveStatsToLocalStorage();
 
       void this.applyDateRangeOnLoad(isLocalStatsEmpty);
-      void this.telemetry.recordAfterPaint('food.stats_response_apply', startedAt, {
-        cache: cachedResponse ? 'hit' : 'miss',
-        days: Object.keys(serverResponse.days).length,
-        topProducts: (serverResponse.topProductsByKcal ?? []).length,
-      });
+      return true;
     } catch (error) {
       console.error('Failed fetching stats from server:', error);
-      this.telemetry.record('food.stats_response_apply', performance.now() - startedAt, undefined, 'error');
+      return false;
     }
   }
 
