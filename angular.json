@@ -27,6 +27,11 @@
               "src/assets",
               {
                 "glob": "**/*",
+                "input": "src/pwa",
+                "output": "/"
+              },
+              {
+                "glob": "**/*",
                 "input": "src/ui-kit/icons",
                 "output": "/ui-kit-assets/icons"
               }

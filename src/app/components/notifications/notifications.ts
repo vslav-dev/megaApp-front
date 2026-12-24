@@ -10,6 +10,7 @@ import { VTopLayerDirective } from '@ui-kit/directives/top-layer.directive';
   templateUrl: './notifications.html',
   host: {
     '(document:v-modal-opened)': 'raise()',
+    '(document:fullscreenchange)': 'raise()',
   },
   imports: [VToast, VTopLayerDirective],
 })
@@ -20,7 +21,8 @@ export class Notifications {
   private readonly topLayer = viewChild.required(VTopLayerDirective);
 
   private readonly t$$ = inject(I18nService).t$$;
-  // The top layer stacks by order of entry: toasts re-enter it on every new toast and every modal opening to stay above modals.
+  // The top layer stacks by order of entry: toasts re-enter it on every new toast, every modal opening
+  // and every fullscreen change to stay above modals and the page.
   private readonly raiseOnNewToastEffect = effect(() => {
     this.notificationService.notifications$$();
     this.raise();

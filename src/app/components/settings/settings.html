@@ -35,6 +35,16 @@
         {{ t$$().settings.darkTheme }}
       </v-checkbox>
 
+      @if (fullscreenService.isAvailable$$()) {
+        <v-checkbox class="mt-4"
+                    mode="switch"
+                    labelPosition="left"
+                    [value]="fullscreenService.isEnabled$$()"
+                    (valueChange)="fullscreenService.isEnabled$$.set($event)">
+          {{ t$$().settings.fullscreen }}
+        </v-checkbox>
+      }
+
       @if (holidayService.isAvailable$$()) {
         <v-checkbox class="mt-4"
                     mode="switch"

@@ -6,6 +6,9 @@ import { NetworkService } from './network.service';
 import { NamespaceSettingsStore } from './settings/namespace-settings-store';
 import { persistedSignal } from './settings/persisted-signal';
 
+// The page background of each theme (--v-color-bg): colours the system bar of the installed app.
+const SYSTEM_BAR_COLOR = { light: '#f6f7f8', dark: '#101922' } as const;
+
 @Service()
 export class SettingsService {
   private readonly networkService = inject(NetworkService);
@@ -54,6 +57,9 @@ export class SettingsService {
     } else {
       document.documentElement.classList.remove('dark');
     }
+
+    const systemBarColor = isDarkTheme ? SYSTEM_BAR_COLOR.dark : SYSTEM_BAR_COLOR.light;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', systemBarColor);
   }
 
   // Used for user-triggered theme switches only: loadSettings/reset apply the initial

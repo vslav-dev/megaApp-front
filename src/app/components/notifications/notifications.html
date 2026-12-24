@@ -1,4 +1,4 @@
-<!-- Top-layer popover: toasts stay above any open modal (see raise() in the component). -->
+<!-- Top-layer popover: toasts stay above any open modal and a fullscreen page (see raise() in the component). -->
 <div vTopLayer
      class="fixed top-auto right-auto bottom-4 left-4 m-0 p-0 border-0 bg-transparent overflow-visible flex flex-col items-start gap-2 pointer-events-none">
   @for (notification of notificationService.notifications$$(); track notification.id) {

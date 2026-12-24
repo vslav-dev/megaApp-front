@@ -591,6 +591,7 @@ export const en = {
     title: 'General settings',
     sections: 'Sections:',
     darkTheme: 'Dark theme:',
+    fullscreen: 'Full screen:',
     holidayDecorations: 'Holiday decorations:',
     account: (name: string) => `Account: ${name}`,
     logout: 'Sign out',
