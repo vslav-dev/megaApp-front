@@ -6,6 +6,7 @@ import {
   MetricsGroupDefinition,
   MetricsServiceDefinition,
 } from '@app/shared/metrics-catalog-metric';
+import { CompositeMetricDefinition, CompositeMetricSource } from '@app/shared/types';
 
 // The paper bot since 23.12.2026 (polyprices-paper-bot plans/10): one service, one group per
 // strategy, only its money. Everything else the bot counts is in its own database. The
@@ -22,7 +23,7 @@ const ONE_OFF: LocalizedText = {
   ru: 'Только разовые вопросы: без касания уровня цены, без серий от десяти похожих вопросов, до конца неделя и больше.',
 };
 
-const STRATEGIES: readonly Strategy[] = [
+const STRATEGIES: readonly [Strategy, ...Strategy[]] = [
   {
     id: 'h02-d30',
     label: { en: 'H02 Jump 30¢', ru: 'H02 Скачок 30¢' },
@@ -121,6 +122,10 @@ const STRATEGIES: readonly Strategy[] = [
   },
 ];
 
+function strategyMetricName(id: string, what: string): string {
+  return `paper_${id.replaceAll('-', '_')}_${what}`;
+}
+
 function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
   const m = (
     what: string,
@@ -130,7 +135,7 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
     descRu: string,
     options: { color: MetricColor; unit: MetricConfig['unit'] },
   ): MetricConfig =>
-    metric(`paper_${id.replaceAll('-', '_')}_${what}`, {
+    metric(strategyMetricName(id, what), {
       label: { en, ru },
       description: { en: `${descEn}\n\n${rule.en}`, ru: `${descRu}\n\n${rule.ru}` },
       aggregation: 'last',
@@ -181,11 +186,30 @@ function strategyMetrics({ id, rule }: Strategy): MetricConfig[] {
   ];
 }
 
+const SERVICE = 'polyprices-paper-bot-v2';
+
 export const POLYPRICES_PAPER_BOT_V2_METRICS_DEFINITION: MetricsServiceDefinition = {
-  service: 'polyprices-paper-bot-v2',
+  service: SERVICE,
   groups: STRATEGIES.map((strategy): MetricsGroupDefinition => ({
     id: strategy.id,
     label: strategy.label,
     metrics: strategyMetrics(strategy),
   })),
+};
+
+function equitySource({ id }: Strategy): CompositeMetricSource {
+  return { service: SERVICE, metricName: strategyMetricName(id, 'equity_usd') };
+}
+
+const [FIRST_STRATEGY, ...OTHER_STRATEGIES] = STRATEGIES;
+
+// The bot sends all accounts in one snapshot, so a minute has either every source or none.
+export const PAPER_EQUITY_SUM_DEFINITION: CompositeMetricDefinition = {
+  id: 'paper_equity_usd',
+  sources: [equitySource(FIRST_STRATEGY), ...OTHER_STRATEGIES.map(equitySource)],
+  label: { en: 'PaperBot Account Value', ru: 'Стоимость счетов PaperBot' },
+  description: {
+    en: `Account value of all ${STRATEGIES.length} paper bot strategies together: free cash plus what the open positions would sell for right now, after the fee. Each strategy started at $10,000, so above $${STRATEGIES.length * 10},000 the bot as a whole is in profit.`,
+    ru: `Стоимость счетов всех стратегий бумажного бота вместе (${STRATEGIES.length}): свободные деньги плюс то, за сколько прямо сейчас продались бы открытые позиции, после комиссии. Каждая начала с $10 000, поэтому выше $${STRATEGIES.length * 10} 000 бот в целом в плюсе.`,
+  },
 };

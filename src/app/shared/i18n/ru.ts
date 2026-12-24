@@ -496,8 +496,8 @@ export const ru: Dictionary = {
     health: 'Здоровье метрик',
     composite: 'Составные метрики',
     removedGroup: 'Удалённые',
-    compositeDescription: (metric: string, serviceA: string, serviceB: string) =>
-      `Сумма «${metric}»: ${serviceA} + ${serviceB}. Если у сервиса нет данных за период, он считается как 0.`,
+    compositeDescription: (metric: string, services: string[]) =>
+      `Сумма «${metric}»: ${services.join(' + ')}.Если у сервиса нет данных за период, он считается как 0.`,
     uncatalogued: 'Метрика ещё не описана в каталоге — показано значение по умолчанию.',
     removed: (note: string) => `Метрика удалена, больше не собирается. ${note}.`,
     noReplacement: 'замены нет',

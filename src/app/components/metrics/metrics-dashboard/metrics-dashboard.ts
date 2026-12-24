@@ -33,6 +33,7 @@ import {
   metricsServiceDefinitions,
   metricUnit,
 } from '@app/shared/metrics-catalog';
+import { PAPER_EQUITY_SUM_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
 import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   isSameMetricWindow,
@@ -80,39 +81,29 @@ const DASHBOARD_PANEL_KEY = '__dashboard__';
 const COLLAPSED_MINUTE_STEP_SECONDS = 5 * 60;
 
 // Hardcoded — was a user-editable list (add/remove sum, per-sum "treat missing as 0"
-// checkbox); that settings UI is gone, this is now the fixed set. serviceB always mirrors
-// serviceA's metric name (there's only one metric per sum, see compositeCardLive).
+// checkbox); that settings UI is gone, this is now the fixed set.
 //
-// Every sum treats a service with no data in a bucket as 0 (compositeCardLive):
+// Every sum treats a source with no data in a bucket as 0 (compositeCardLive):
 // spread-capture-bot-v3 was stopped on 2026-11-05 and no longer reports, but the sums must keep
 // running on spread-capture-bot-v4 alone.
 const COMPOSITE_METRIC_DEFINITIONS: CompositeMetricDefinition[] = [
-  { id: 'free_cash', metricName: 'free_cash', serviceA: 'spread-capture-bot-v3', serviceB: 'spread-capture-bot-v4' },
-  {
-    id: 'estimated_open_positions_value',
-    metricName: 'estimated_open_positions_value',
-    serviceA: 'spread-capture-bot-v3',
-    serviceB: 'spread-capture-bot-v4',
-  },
-  {
-    id: 'estimated_account_value',
-    metricName: 'estimated_account_value',
-    serviceA: 'spread-capture-bot-v3',
-    serviceB: 'spread-capture-bot-v4',
-  },
-  {
-    id: 'orders_buy',
-    metricName: 'orders_buy',
-    serviceA: 'spread-capture-bot-v3',
-    serviceB: 'spread-capture-bot-v4',
-  },
-  {
-    id: 'orders_sell',
-    metricName: 'orders_sell',
-    serviceA: 'spread-capture-bot-v3',
-    serviceB: 'spread-capture-bot-v4',
-  },
+  spreadCaptureSum('free_cash'),
+  spreadCaptureSum('estimated_open_positions_value'),
+  spreadCaptureSum('estimated_account_value'),
+  spreadCaptureSum('orders_buy'),
+  spreadCaptureSum('orders_sell'),
+  PAPER_EQUITY_SUM_DEFINITION,
 ];
+
+function spreadCaptureSum(metricName: string): CompositeMetricDefinition {
+  return {
+    id: metricName,
+    sources: [
+      { service: 'spread-capture-bot-v3', metricName },
+      { service: 'spread-capture-bot-v4', metricName },
+    ],
+  };
+}
 
 // Step correction for money moved in/out of the account that isn't trading P&L (a withdrawal,
 // a deposit) — added to every composite definition it touches (cash and the account value that
@@ -421,42 +412,37 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     return entry;
   }
 
-  // Identity includes every field that changes what this card actually shows, not just
-  // its id — editing a composite definition's services/metric must
-  // land on a fresh cache entry, not silently keep evaluating stale closures over the
-  // old serviceA/serviceB. The old entry is simply never read again (same "never
-  // explicitly pruned" policy as the cache overall).
   private compositeCardLive(
     definition: CompositeMetricDefinition,
     aggregation: MetricAggregation,
     integerValued: boolean,
   ): CardLiveSignals {
-    const cacheKey = `composite:${definition.id}:${definition.serviceA}:${definition.serviceB}:${definition.metricName}`;
+    const cacheKey = `composite:${definition.id}`;
     const cached = this.cardLiveSignalsCache.get(cacheKey);
     if (cached) return cached;
 
     const adjustments = COMPOSITE_METRIC_ADJUSTMENTS.filter(
       (adjustment) => adjustment.definitionIds.includes(definition.id),
     );
-    const chartMode = computed(() =>
-      this.metricsSettingsService.metricChartMode(definition.serviceA, definition.metricName),
-    );
-    // Combines two independent series (A + B) over every bucket either has — a service with no
-    // point in a bucket counts as 0 — then applies any step corrections for money transfers
-    // at/after their own moment (see COMPOSITE_METRIC_ADJUSTMENTS).
+    const [{ service, metricName }] = definition.sources;
+    const chartMode = computed(() => this.metricsSettingsService.metricChartMode(service, metricName));
+    // Sums the independent series of all sources over every bucket any of them has — a source
+    // with no point in a bucket counts as 0 — then applies any step corrections for money
+    // transfers at/after their own moment (see COMPOSITE_METRIC_ADJUSTMENTS).
     const points = computed<MetricPoint[]>(() => {
       const granularity = this.selectedGranularity$$();
       const { stepSeconds } = METRIC_GRANULARITY_SPECS[granularity];
-      const pointsA = this.metricsService.seriesFor(definition.serviceA, definition.metricName, granularity)();
-      const pointsB = this.metricsService.seriesFor(definition.serviceB, definition.metricName, granularity)();
-      const valuesA = new Map(pointsA.map((point) => [point.bucket, point.value]));
-      const valuesB = new Map(pointsB.map((point) => [point.bucket, point.value]));
-      const buckets = new Set([...valuesA.keys(), ...valuesB.keys()]);
-      return Array.from(buckets)
-        .sort((left, right) => left - right)
-        .map((bucket) => {
+      const sums = new Map<number, number>();
+      for (const source of definition.sources) {
+        for (const point of this.metricsService.seriesFor(source.service, source.metricName, granularity)()) {
+          sums.set(point.bucket, (sums.get(point.bucket) ?? 0) + point.value);
+        }
+      }
+      return Array.from(sums)
+        .sort(([left], [right]) => left - right)
+        .map(([bucket, sum]) => {
           const adjustment = adjustments.reduce(
-            (sum, entry) => (bucket + stepSeconds > entry.sinceUnixSeconds ? sum + entry.delta : sum),
+            (total, entry) => (bucket + stepSeconds > entry.sinceUnixSeconds ? total + entry.delta : total),
             0,
           );
           return {
@@ -464,7 +450,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
             name: definition.id,
             granularity,
             bucket,
-            value: (valuesA.get(bucket) ?? 0) + (valuesB.get(bucket) ?? 0) + adjustment,
+            value: sum + adjustment,
           };
         });
     });
@@ -472,7 +458,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       cacheKey,
       points,
       chartMode,
-      metricUnit(definition.serviceA, definition.metricName),
+      metricUnit(service, metricName),
       aggregation,
       integerValued,
     );
@@ -583,26 +569,25 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private compositeCardData(definition: CompositeMetricDefinition): MetricChartCardData | null {
-    // metricName/serviceA/serviceB are non-nullable in the type, but the composite
-    // settings panel lets a definition sit with one of them still blank mid-edit —
-    // this is a runtime emptiness guard, not a type narrowing (see buildCompositeCard,
-    // the code this replaces, for the same check).
-    if (!definition.metricName || !definition.serviceA || !definition.serviceB) return null;
-    const aggregation = metricAggregation(definition.serviceA, definition.metricName);
-    const integerValued = metricIntegerValued(definition.serviceA, definition.metricName);
+  private compositeCardData(definition: CompositeMetricDefinition): MetricChartCardData {
+    const language = this.i18nService.language$$();
+    const [{ service, metricName }] = definition.sources;
+    const aggregation = metricAggregation(service, metricName);
+    const integerValued = metricIntegerValued(service, metricName);
     const live = this.compositeCardLive(definition, aggregation, integerValued);
     return {
       key: metricPointsIndexKey(COMPOSITE_SERVICE_KEY, definition.id),
-      label: `Σ ${metricLabel(definition.serviceA, definition.metricName, this.i18nService.language$$())}`,
-      technicalName: definition.metricName,
+      label: `Σ ${definition.label?.[language] ?? metricLabel(service, metricName, language)}`,
+      technicalName: definition.id,
       value: live.value,
       displayValue: live.displayValue,
-      unit: metricUnit(definition.serviceA, definition.metricName),
+      unit: metricUnit(service, metricName),
       granularity: this.selectedGranularity$$,
-      color: metricColor(definition.serviceA, definition.metricName),
+      color: metricColor(service, metricName),
       chartMode: live.chartMode,
-      description: this.t$$().metrics.compositeDescription(definition.metricName, definition.serviceA, definition.serviceB),
+      description:
+        definition.description?.[language] ??
+        this.t$$().metrics.compositeDescription(metricName, definition.sources.map((source) => source.service)),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       // No per-card dashboard toggle for composite metrics — the whole section is one
@@ -613,9 +598,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private compositeCards(): MetricChartCardData[] {
-    return COMPOSITE_METRIC_DEFINITIONS.map((definition) => this.compositeCardData(definition)).filter(
-      (card): card is MetricChartCardData => card !== null,
-    );
+    return COMPOSITE_METRIC_DEFINITIONS.map((definition) => this.compositeCardData(definition));
   }
 
   // Only the currently-expanded single-service settings panel needs its full catalog
@@ -1128,10 +1111,9 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private compositeScopeEntries(): MetricsScopeEntry[] {
     const namesByService = new Map<string, Set<string>>();
     for (const definition of COMPOSITE_METRIC_DEFINITIONS) {
-      if (!definition.metricName || !definition.serviceA || !definition.serviceB) continue;
-      for (const service of [definition.serviceA, definition.serviceB]) {
+      for (const { service, metricName } of definition.sources) {
         const names = namesByService.get(service) ?? new Set<string>();
-        names.add(definition.metricName);
+        names.add(metricName);
         namesByService.set(service, names);
       }
     }

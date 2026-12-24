@@ -496,8 +496,8 @@ export const en = {
     health: 'Metrics health',
     composite: 'Composite metrics',
     removedGroup: 'Removed',
-    compositeDescription: (metric: string, serviceA: string, serviceB: string) =>
-      `Sum of “${metric}”: ${serviceA} + ${serviceB}. A service with no data for the period counts as 0.`,
+    compositeDescription: (metric: string, services: string[]) =>
+      `Sum of “${metric}”: ${services.join(' + ')}.A service with no data for the period counts as 0.`,
     uncatalogued: 'The metric is not described in the catalog yet; default settings are shown.',
     removed: (note: string) => `The metric was removed and is no longer collected. ${note}.`,
     noReplacement: 'No replacement',

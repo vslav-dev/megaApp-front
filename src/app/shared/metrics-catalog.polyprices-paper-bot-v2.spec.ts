@@ -1,4 +1,5 @@
 import { metricAggregation, metricsServiceDefinition, metricUnit } from '@app/shared/metrics-catalog';
+import { PAPER_EQUITY_SUM_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
 
 const SERVICE = 'polyprices-paper-bot-v2';
 
@@ -29,6 +30,25 @@ describe('paper bot v2 catalog', () => {
     expect(metricUnit(SERVICE, 'paper_h02_d30_equity_usd')).toBe('money');
     expect(metricUnit(SERVICE, 'paper_h02_d30_one_half_unrealized_pnl_usd')).toBe('money');
     expect(metricUnit(SERVICE, 'paper_h02_d30_roi_ratio')).toBe('ratio');
+  });
+
+  it('sums the account value of every strategy', () => {
+    expect(PAPER_EQUITY_SUM_DEFINITION.sources).toEqual(
+      [
+        'paper_h02_d30_equity_usd',
+        'paper_h02_d40_equity_usd',
+        'paper_h02f_d30_equity_usd',
+        'paper_h10_d20_equity_usd',
+        'paper_h10_d30_equity_usd',
+        'paper_h02_d30_one_equity_usd',
+        'paper_h02_d30_one_half_equity_usd',
+        'paper_h02f_d30_one_equity_usd',
+        'paper_h10_d20_one_equity_usd',
+        'paper_h26_dates_equity_usd',
+        'paper_h80_p20_equity_usd',
+        'paper_h80_p15_equity_usd',
+      ].map((metricName) => ({ service: SERVICE, metricName })),
+    );
   });
 
   it('leaves the old paper bot catalogs in place', () => {
