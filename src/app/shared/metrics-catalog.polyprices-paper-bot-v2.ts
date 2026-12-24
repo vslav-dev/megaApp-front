@@ -197,19 +197,62 @@ export const POLYPRICES_PAPER_BOT_V2_METRICS_DEFINITION: MetricsServiceDefinitio
   })),
 };
 
-function equitySource({ id }: Strategy): CompositeMetricSource {
-  return { service: SERVICE, metricName: strategyMetricName(id, 'equity_usd') };
-}
-
 const [FIRST_STRATEGY, ...OTHER_STRATEGIES] = STRATEGIES;
 
-// The bot sends all accounts in one snapshot, so a minute has either every source or none.
-export const PAPER_EQUITY_SUM_DEFINITION: CompositeMetricDefinition = {
-  id: 'paper_equity_usd',
-  sources: [equitySource(FIRST_STRATEGY), ...OTHER_STRATEGIES.map(equitySource)],
-  label: { en: 'PaperBot Account Value', ru: 'Стоимость счетов PaperBot' },
-  description: {
-    en: `Account value of all ${STRATEGIES.length} paper bot strategies together: free cash plus what the open positions would sell for right now, after the fee. Each strategy started at $10,000, so above $${STRATEGIES.length * 10},000 the bot as a whole is in profit.`,
-    ru: `Стоимость счетов всех стратегий бумажного бота вместе (${STRATEGIES.length}): свободные деньги плюс то, за сколько прямо сейчас продались бы открытые позиции, после комиссии. Каждая начала с $10 000, поэтому выше $${STRATEGIES.length * 10} 000 бот в целом в плюсе.`,
-  },
-};
+// One metric summed over every strategy. The bot sends all accounts in one snapshot, so a minute
+// has either every source or none.
+function strategySum(what: string, label: LocalizedText, description: LocalizedText): CompositeMetricDefinition {
+  const source = ({ id }: Strategy): CompositeMetricSource => ({
+    service: SERVICE,
+    metricName: strategyMetricName(id, what),
+  });
+  return {
+    id: `paper_${what}`,
+    sources: [source(FIRST_STRATEGY), ...OTHER_STRATEGIES.map(source)],
+    label,
+    description,
+  };
+}
+
+export const PAPER_SUM_DEFINITIONS: readonly CompositeMetricDefinition[] = [
+  strategySum(
+    'equity_usd',
+    { en: 'PaperBot Account Value', ru: 'Стоимость счетов PaperBot' },
+    {
+      en: `Account value of all ${STRATEGIES.length} paper bot strategies together: free cash plus what the open positions would sell for right now, after the fee. Each strategy started at $10,000, so above $${STRATEGIES.length * 10},000 the bot as a whole is in profit.`,
+      ru: `Стоимость счетов всех стратегий бумажного бота вместе (${STRATEGIES.length}): свободные деньги плюс то, за сколько прямо сейчас продались бы открытые позиции, после комиссии. Каждая начала с $10 000, поэтому выше $${STRATEGIES.length * 10} 000 бот в целом в плюсе.`,
+    },
+  ),
+  strategySum(
+    'cash_usd',
+    { en: 'PaperBot Free Cash', ru: 'Свободные деньги PaperBot' },
+    {
+      en: `Money not tied up in positions, all ${STRATEGIES.length} paper bot strategies together. They started with $${STRATEGIES.length * 10},000.`,
+      ru: `Деньги, не занятые в позициях, у всех стратегий бумажного бота вместе (${STRATEGIES.length}). Начало — $${STRATEGIES.length * 10} 000.`,
+    },
+  ),
+  strategySum(
+    'realized_pnl_usd',
+    { en: 'PaperBot Closed Result', ru: 'Результат закрытых PaperBot' },
+    {
+      en: `Profit or loss of all closed trades since the start, after the fee, all ${STRATEGIES.length} paper bot strategies together.`,
+      ru: `Прибыль или убыток всех закрытых сделок с начала, после комиссии, у всех стратегий бумажного бота вместе (${STRATEGIES.length}).`,
+    },
+  ),
+  strategySum(
+    'unrealized_pnl_usd',
+    { en: 'PaperBot Open Result', ru: 'Результат открытых PaperBot' },
+    {
+      en: `Profit or loss of the open positions if sold right now, after the fee, all ${STRATEGIES.length} paper bot strategies together.`,
+      ru: `Прибыль или убыток открытых позиций, если продать их прямо сейчас, после комиссии, у всех стратегий бумажного бота вместе (${STRATEGIES.length}).`,
+    },
+  ),
+  strategySum(
+    'roi_ratio',
+    { en: 'PaperBot Return per Dollar', ru: 'Доход на доллар PaperBot' },
+    {
+      en: `The returns per dollar of all ${STRATEGIES.length} paper bot strategies added up. This is not the return of the bot as a whole: divide by ${STRATEGIES.length} for the average strategy. Every strategy weighs the same, however much money it put into trades.`,
+      ru: `Сложенные доходы на доллар всех стратегий бумажного бота (${STRATEGIES.length}). Это не доход бота в целом: среднее по стратегиям — разделить на ${STRATEGIES.length}. Все стратегии весят одинаково, сколько бы денег они ни вложили в сделки.`,
+    },
+  ),
+];

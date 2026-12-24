@@ -114,7 +114,7 @@ describe('MetricsDashboard composite cards', () => {
 
     const cards = dashboard['compositeGroups$$']().flatMap((group) => group.cards);
 
-    expect(cards.length).toBe(6);
+    expect(cards.length).toBe(10);
     expect(cards.filter((card) => card.isDashboardEnabled).map((card) => card.technicalName)).toEqual([PAPER]);
   });
 

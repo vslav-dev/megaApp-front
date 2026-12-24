@@ -33,7 +33,7 @@ import {
   metricsServiceDefinitions,
   metricUnit,
 } from '@app/shared/metrics-catalog';
-import { PAPER_EQUITY_SUM_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
+import { PAPER_SUM_DEFINITIONS } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
 import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   isSameMetricWindow,
@@ -93,7 +93,7 @@ const COMPOSITE_METRIC_DEFINITIONS: CompositeMetricDefinition[] = [
   spreadCaptureSum('estimated_account_value'),
   spreadCaptureSum('orders_buy'),
   spreadCaptureSum('orders_sell'),
-  PAPER_EQUITY_SUM_DEFINITION,
+  ...PAPER_SUM_DEFINITIONS,
 ];
 
 function spreadCaptureSum(metricName: string): CompositeMetricDefinition {

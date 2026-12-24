@@ -1,5 +1,5 @@
 import { metricAggregation, metricsServiceDefinition, metricUnit } from '@app/shared/metrics-catalog';
-import { PAPER_EQUITY_SUM_DEFINITION } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
+import { PAPER_SUM_DEFINITIONS } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
 
 const SERVICE = 'polyprices-paper-bot-v2';
 
@@ -32,22 +32,28 @@ describe('paper bot v2 catalog', () => {
     expect(metricUnit(SERVICE, 'paper_h02_d30_roi_ratio')).toBe('ratio');
   });
 
-  it('sums the account value of every strategy', () => {
-    expect(PAPER_EQUITY_SUM_DEFINITION.sources).toEqual(
-      [
-        'paper_h02_d30_equity_usd',
-        'paper_h02_d40_equity_usd',
-        'paper_h02f_d30_equity_usd',
-        'paper_h10_d20_equity_usd',
-        'paper_h10_d30_equity_usd',
-        'paper_h02_d30_one_equity_usd',
-        'paper_h02_d30_one_half_equity_usd',
-        'paper_h02f_d30_one_equity_usd',
-        'paper_h10_d20_one_equity_usd',
-        'paper_h26_dates_equity_usd',
-        'paper_h80_p20_equity_usd',
-        'paper_h80_p15_equity_usd',
-      ].map((metricName) => ({ service: SERVICE, metricName })),
+  it('sums each of the five charts over every strategy', () => {
+    const strategies = [
+      'h02_d30',
+      'h02_d40',
+      'h02f_d30',
+      'h10_d20',
+      'h10_d30',
+      'h02_d30_one',
+      'h02_d30_one_half',
+      'h02f_d30_one',
+      'h10_d20_one',
+      'h26_dates',
+      'h80_p20',
+      'h80_p15',
+    ];
+    const charts = ['equity_usd', 'cash_usd', 'realized_pnl_usd', 'unrealized_pnl_usd', 'roi_ratio'];
+
+    expect(PAPER_SUM_DEFINITIONS.map(({ id, sources }) => ({ id, sources }))).toEqual(
+      charts.map((chart) => ({
+        id: `paper_${chart}`,
+        sources: strategies.map((strategy) => ({ service: SERVICE, metricName: `paper_${strategy}_${chart}` })),
+      })),
     );
   });
 
