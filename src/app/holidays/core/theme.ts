@@ -116,8 +116,8 @@ export interface HolidayTheme {
   readonly decorations?: readonly DecorationFactory[];
   // A component with global styles and no content: Angular adds its styles with it and removes them with it.
   readonly styles?: Type<unknown>;
-  // The text that takes turns with the day card's own one; null = nothing to say today.
-  readonly dayCardMessage?: (today: Date, language: Language) => string | null;
+  // The text that takes turns with the day card's own one; null = nothing to say now. Asked again every minute.
+  readonly dayCardMessage?: (now: Date, language: Language) => string | null;
 }
 
 // The part that is always in the app.

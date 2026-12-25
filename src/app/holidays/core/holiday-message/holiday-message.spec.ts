@@ -25,8 +25,12 @@ function setup({ message = 'Happy holiday!', ownText = '47%' }: Texts = {}) {
     fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
   };
+  const setMessage = (text: string | null): void => {
+    dayCardMessage$$.set(text);
+    fixture.detectChanges();
+  };
   const isMessageShown = (): boolean => host.querySelector('.own')?.classList.contains('away') ?? false;
-  return { host, wait, setInput, isMessageShown };
+  return { host, wait, setInput, setMessage, isMessageShown };
 }
 
 describe('HolidayMessage', () => {
@@ -51,6 +55,18 @@ describe('HolidayMessage', () => {
     setInput('ownTextInput', '52%');
     expect(isMessageShown()).toBe(false);
     wait(4999);
+    expect(isMessageShown()).toBe(false);
+  });
+
+  it('keeps its turn when the message changes', () => {
+    const { host, wait, setMessage, isMessageShown } = setup({ message: '2 minutes left' });
+    wait(7000);
+    setMessage('1 minute left');
+    expect(isMessageShown()).toBe(true);
+    expect(host.querySelector('.message')?.textContent).toBe('1 minute left');
+    wait(2999);
+    expect(isMessageShown()).toBe(true);
+    wait(1);
     expect(isMessageShown()).toBe(false);
   });
 

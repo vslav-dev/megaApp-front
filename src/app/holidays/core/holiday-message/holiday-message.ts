@@ -19,16 +19,18 @@ export class HolidayMessage {
 
   protected readonly message$$ = inject(HolidayService).dayCardMessage$$;
 
+  // The turns depend on this and not on the text: a countdown changes its text every minute.
+  private readonly hasMessage$$ = computed(() => this.message$$() !== null);
   private readonly isMessageTurn$$ = signal(false);
 
   protected readonly isMessageShown$$ = computed(() => {
-    if (this.message$$() === null) return false;
+    if (!this.hasMessage$$()) return false;
     return this.ownTextInput() === null || this.isMessageTurn$$();
   });
 
   private readonly turnsEffect$$ = effect((onCleanup) => {
     this.isMessageTurn$$.set(false);
-    const hasTurns = this.message$$() !== null && this.ownTextInput() !== null && !this.isOwnTextPinnedInput();
+    const hasTurns = this.hasMessage$$() && this.ownTextInput() !== null && !this.isOwnTextPinnedInput();
     if (!hasTurns || prefersReducedMotion()) return;
 
     const timerId = setInterval(() => this.isMessageTurn$$.update((isMessageTurn) => !isMessageTurn), TURN_MS);

@@ -3,35 +3,50 @@ import { Language, localeOf } from '@app/shared/i18n/language';
 
 const DECEMBER = 11;
 const DECEMBER_DAYS = 31;
+const DAY_HOURS = 24;
+const HOUR_MINUTES = 60;
 
 interface NewYearTexts {
-  daysLeft: (count: number, days: string) => string;
-  tonight: string;
+  left: (time: string) => string;
   hasCome: string;
   day: PluralForms;
+  hour: PluralForms;
+  minute: PluralForms;
 }
 
 const TEXTS: Readonly<Record<Language, NewYearTexts>> = {
   [Language.En]: {
-    daysLeft: (count, days) => `${count} ${days} until New Year`,
-    tonight: 'New Year is tonight',
+    left: (time) => `${time} until New Year`,
     hasCome: 'Happy New Year!',
     day: pluralForms({ one: 'day', other: 'days' }),
+    hour: pluralForms({ one: 'hour', other: 'hours' }),
+    minute: pluralForms({ one: 'minute', other: 'minutes' }),
   },
   [Language.Ru]: {
-    daysLeft: (count, days) => `До Нового года ${count} ${days}`,
-    tonight: 'Новый год сегодня в полночь',
+    left: (time) => `До Нового года ${time}`,
     hasCome: 'С Новым годом!',
     day: pluralForms({ one: 'день', few: 'дня', many: 'дней', other: 'дня' }),
+    hour: pluralForms({ one: 'час', few: 'часа', many: 'часов', other: 'часа' }),
+    minute: pluralForms({ one: 'минута', few: 'минуты', many: 'минут', other: 'минуты' }),
   },
 };
 
 // Meant for the season only: any month but December counts as the days after the New Year.
-export function newYearMessage(today: Date, language: Language): string {
-  const texts = TEXTS[language];
-  if (today.getMonth() !== DECEMBER) return texts.hasCome;
+export function newYearMessage(now: Date, language: Language): string {
+  const { left, hasCome, day, hour, minute } = TEXTS[language];
+  if (now.getMonth() !== DECEMBER) return hasCome;
 
-  const daysLeft = DECEMBER_DAYS - today.getDate();
-  if (daysLeft === 0) return texts.tonight;
-  return texts.daysLeft(daysLeft, selectPlural(localeOf(language), daysLeft, texts.day));
+  const count = (value: number, forms: PluralForms): string =>
+    `${value} ${selectPlural(localeOf(language), value, forms)}`;
+
+  const daysLeft = DECEMBER_DAYS - now.getDate();
+  if (daysLeft > 0) return left(count(daysLeft, day));
+
+  // The current minute counts as a whole one: the countdown ends with 1 minute, not 0.
+  const minutesLeft = (DAY_HOURS - now.getHours()) * HOUR_MINUTES - now.getMinutes();
+  const hours = Math.floor(minutesLeft / HOUR_MINUTES);
+  const minutes = minutesLeft % HOUR_MINUTES;
+  if (hours === 0) return left(count(minutes, minute));
+  if (minutes === 0) return left(count(hours, hour));
+  return left(`${count(hours, hour)} ${count(minutes, minute)}`);
 }

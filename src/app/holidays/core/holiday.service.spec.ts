@@ -9,7 +9,9 @@ import { HOLIDAYS } from '@app/holidays/holiday-registry';
 import { HolidayService } from './holiday.service';
 import { HolidayPassport, HolidayTheme } from './theme';
 
-const theme: HolidayTheme = { dayCardMessage: (today, language) => `${language} ${today.getDate()}` };
+const theme: HolidayTheme = {
+  dayCardMessage: (now, language) => `${language} ${now.getDate()} ${now.getHours()}:${now.getMinutes()}`,
+};
 
 function setup(passport: Partial<HolidayPassport> = {}) {
   const load = vi.fn(() => Promise.resolve(theme));
@@ -54,7 +56,17 @@ describe('HolidayService', () => {
     await settle();
     expect(service.isAvailable$$()).toBe(true);
     expect(service.theme$$()).toBe(theme);
-    expect(service.dayCardMessage$$()).toBe('en 31');
+    expect(service.dayCardMessage$$()).toBe('en 31 12:0');
+  });
+
+  it('asks for the message again every minute, while the day stays the same', async () => {
+    const { service } = setup();
+    await settle();
+    const today = service.today$$();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(service.dayCardMessage$$()).toBe('en 31 12:1');
+    expect(service.today$$()).toBe(today);
   });
 
   it('downloads nothing out of season', async () => {

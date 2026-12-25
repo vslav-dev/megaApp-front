@@ -19,10 +19,13 @@ export class HolidayService {
   private readonly telemetryService = inject(TelemetryService);
 
   private readonly preview = isDevMode() ? readHolidayPreview(location.search, new Date()) : NO_HOLIDAY_PREVIEW;
-  private readonly now$$ = localNow();
+  private readonly deviceNow$$ = localNow();
+
+  // Changes every minute.
+  private readonly now$$ = computed(() => new Date(this.deviceNow$$().getTime() + this.preview.clockShiftMs));
 
   // The calendar day of the device: changes once a day, at midnight.
-  public readonly today$$ = computed(() => new Date(this.now$$().getTime() + this.preview.clockShiftMs), {
+  public readonly today$$ = computed(() => this.now$$(), {
     equal: (a, b) => a.toDateString() === b.toDateString(),
   });
 
@@ -59,7 +62,7 @@ export class HolidayService {
   );
 
   public readonly dayCardMessage$$ = computed(
-    () => this.theme$$()?.dayCardMessage?.(this.today$$(), this.i18nService.language$$()) ?? null,
+    () => this.theme$$()?.dayCardMessage?.(this.now$$(), this.i18nService.language$$()) ?? null,
   );
 
   private readonly loadFailureEffect$$ = effect(() => {
