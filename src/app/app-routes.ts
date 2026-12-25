@@ -3,6 +3,7 @@ import { adminOnlyGuard } from '@app/services/admin-only.guard';
 import { authGuard } from '@app/services/auth.guard';
 import { guestOnlyGuard } from '@app/services/guest-only.guard';
 import { isChapterSelected } from '@app/services/is-chapter-selected.guard';
+import { metricsCatalogReadyGuard } from '@app/services/metrics-catalog-ready.guard';
 import { rootRedirectGuard } from '@app/services/root-redirect.guard';
 import { settingsReadyGuard } from '@app/services/settings-ready.guard';
 
@@ -36,7 +37,7 @@ export const routes: Routes = [
     path: 'metrics',
     loadComponent: () =>
       import('@app/components/metrics/metrics-dashboard/metrics-dashboard').then((m) => m.MetricsDashboard),
-    canActivate: [authGuard, settingsReadyGuard, adminOnlyGuard],
+    canActivate: [authGuard, settingsReadyGuard, adminOnlyGuard, metricsCatalogReadyGuard],
   },
   { path: '', pathMatch: 'full', canActivate: [rootRedirectGuard], children: [] },
   { path: '**', canActivate: [rootRedirectGuard], children: [] },

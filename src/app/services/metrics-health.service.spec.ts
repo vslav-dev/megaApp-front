@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { MetricsSettingsService } from '@app/services/metrics-settings.service';
 import { MetricsBinaryFrame, MetricsBinaryFrameType, NetworkService } from '@app/services/network.service';
 import { WireSeries } from '@app/shared/metrics-wire';
 import { ServiceLatest } from '@app/shared/types';
+import { catalogFixture, createMetricsCatalogFake, metricFixture } from '@app/testing/metrics-catalog.fake';
 import { encodeMetricsWireFixture } from '@app/testing/metrics-wire.fake';
 import { Subject } from 'rxjs';
 import { MetricsHealthService } from './metrics-health.service';
@@ -26,8 +28,10 @@ function setup() {
     setSeverityThresholdOverrides: () => {},
   };
 
+  const catalogFake = createMetricsCatalogFake();
   TestBed.configureTestingModule({
     providers: [
+      { provide: MetricsCatalogService, useValue: catalogFake },
       { provide: NetworkService, useValue: networkServiceFake },
       { provide: MetricsSettingsService, useValue: settingsServiceFake },
     ],
@@ -52,7 +56,7 @@ function setup() {
     metricsBinaryFrames$.next({ frameType: MetricsBinaryFrameType.Latest, payload: encodeMetricsWireFixture(series) });
   }
 
-  return { healthService, pushLatest };
+  return { healthService, pushLatest, catalog$$: catalogFake.catalog$$ };
 }
 
 describe('MetricsHealthService.services$$', () => {
@@ -132,6 +136,27 @@ describe('MetricsHealthService.overallSeverity$$', () => {
       service({ service: 'error-svc', lastBucket: nowSeconds - 400 }),
     ]);
     expect(healthService.overallSeverity$$()).toBe('error');
+  });
+});
+
+describe('MetricsHealthService and the catalog', () => {
+  it('leaves a hidden service out of the list and of the overall severity', () => {
+    const { healthService, pushLatest, catalog$$ } = setup();
+    pushLatest([service({ service: 'live', lastBucket: Math.floor(Date.now() / 1000) }), service({ service: 'retired' })]);
+    expect(healthService.overallSeverity$$()).toBe('error');
+
+    catalog$$.set(catalogFixture({ services: [{ service: 'retired', hidden: true, metrics: [metricFixture('a')] }] }));
+
+    expect(healthService.services$$()).toEqual([{ service: 'live', severity: 'ok' }]);
+    expect(healthService.overallSeverity$$()).toBe('ok');
+  });
+
+  it('names every metric a service sends', () => {
+    const { healthService, pushLatest } = setup();
+    pushLatest([service({ metrics: { heartbeat: 1, orders: 2 } })]);
+
+    expect(healthService.liveMetricNames('api')).toEqual(['heartbeat', 'orders']);
+    expect(healthService.liveMetricNames('unknown')).toEqual([]);
   });
 });
 

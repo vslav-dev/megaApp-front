@@ -98,7 +98,21 @@ export function splitScopeIntoBatches(
   return batches;
 }
 
-export type MetricsCursorMap = Record<string, MetricsHistoryWatermarks>;
+// How far a metric is loaded, and which recalculation of its hours and days in Flatline (see
+// MetricsCatalog.recalculatedAt) the loaded points already include.
+export type MetricsCursor = MetricsHistoryWatermarks & { recalculatedAt?: number | undefined };
+
+export type MetricsCursorMap = Record<string, MetricsCursor>;
+
+// Hours and days loaded before the last recalculation are out of date, so they count as not loaded.
+// The points themselves stay on screen until the new ones replace them bucket by bucket.
+export function cursorAfterRecalculation(
+  cursor: MetricsCursor | undefined,
+  recalculatedAt: number | undefined,
+): MetricsCursor | undefined {
+  if (!cursor || recalculatedAt === undefined || cursor.recalculatedAt === recalculatedAt) return cursor;
+  return { ...cursor, hour: 0, day: 0 };
+}
 
 export function emptyMetricsCursorMap(): MetricsCursorMap {
   return {};
@@ -112,7 +126,8 @@ export function parseMetricsCursorMap(value: unknown): MetricsCursorMap {
   const cursors = emptyMetricsCursorMap();
   if (!value || typeof value !== 'object' || Array.isArray(value)) return cursors;
   for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
-    cursors[key] = parseMetricsHistoryWatermarks(raw);
+    const { recalculatedAt } = (raw ?? {}) as MetricsCursor;
+    cursors[key] = { ...parseMetricsHistoryWatermarks(raw), recalculatedAt };
   }
   return cursors;
 }

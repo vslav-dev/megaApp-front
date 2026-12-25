@@ -36,7 +36,7 @@ export interface MetricChartCardData {
   label: string;
   technicalName: string;
   // Reactive: each of these is its own independent signal (see metrics-dashboard.ts's
-  // CardLiveSignals/regularCardLive), so binding to one in a template subscribes to
+  // CardLiveSignals/cardLive), so binding to one in a template subscribes to
   // just that card's own data — a data tick for one metric never re-evaluates a
   // binding that reads a different card's signal. See
   // plans/35-metrics-dashboard-viewport-rendering.implementation-plan.md §2.2-§2.3.

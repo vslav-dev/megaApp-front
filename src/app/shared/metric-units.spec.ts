@@ -1,6 +1,6 @@
 import { en } from '@app/shared/i18n/en';
 import { ru } from '@app/shared/i18n/ru';
-import { formatMetricUnitValue, MetricUnit } from './metric-units';
+import { formatMetricUnitValue, MetricUnit, unitFromName } from './metric-units';
 import { THIN_SPACE } from './number-format';
 
 // Russian units by default; English where a test checks them.
@@ -8,7 +8,41 @@ function format(unit: MetricUnit, value: number, units = ru.metrics.units): stri
   return formatMetricUnitValue(unit, value, units);
 }
 
+describe('unitFromName', () => {
+  it.each<[string, MetricUnit]>([
+    ['process_rss_bytes', 'bytes'],
+    ['process_rss_bytes_max', 'bytes'],
+    ['journal_bytes_n', 'bytes'],
+    ['tick_ms', 'durationMs'],
+    ['tick_ms_avg', 'durationMs'],
+    ['books_age_s_max', 'durationSeconds'],
+    ['staleness_seconds', 'durationSeconds'],
+    ['equity_usd', 'money'],
+    ['cpu_ratio_max', 'ratio'],
+    ['orders', 'plain'],
+    ['stream_errors', 'plain'],
+  ])('%s -> %s', (name, unit) => {
+    expect(unitFromName(name)).toBe(unit);
+  });
+});
+
 describe('formatMetricUnitValue', () => {
+  it.each([
+    [0, '0'],
+    [0.42, '0.42'],
+    [0.004217, '0.00422'],
+    [-12.345, '-12.3'],
+    [100, '100'],
+    [1234.56, `1${THIN_SPACE}234.6`],
+  ])('writes a number nobody has described with its significant digits: %d', (value, text) => {
+    expect(format('plain', value)).toBe(text);
+  });
+
+  it('writes any other measure as a number with its suffix', () => {
+    expect(format({ suffix: 'шт', decimals: 0 }, 1234.4)).toBe(`1${THIN_SPACE}234 шт`);
+    expect(format({ suffix: '°C', decimals: 1 }, 21)).toBe('21.0 °C');
+  });
+
   it('returns "0" for non-finite values regardless of unit', () => {
     expect(format('count', NaN)).toBe('0');
     expect(format('count', Infinity)).toBe('0');

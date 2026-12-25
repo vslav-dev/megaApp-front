@@ -1,7 +1,7 @@
-import { computed, Service, Signal, WritableSignal } from '@angular/core';
+import { computed, inject, Service, Signal, WritableSignal } from '@angular/core';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { NamespaceSettingsStore } from '@app/services/settings/namespace-settings-store';
 import { persistedSignal } from '@app/services/settings/persisted-signal';
-import { metricDefaultChartMode } from '@app/shared/metrics-catalog';
 import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import { MAX_SNAP_TOLERANCE_RATIO } from '@app/shared/metrics-series';
 import { SeverityThresholds } from '@app/shared/metrics-severity';
@@ -102,6 +102,7 @@ const DEFAULTS: StoredMetricsSettings = {
 @Service()
 export class MetricsSettingsService {
   private readonly store = new NamespaceSettingsStore<StoredMetricsSettings>('metrics', DEFAULTS);
+  private readonly catalog$$ = inject(MetricsCatalogService).catalog$$;
 
   public readonly cardSize$$: Signal<CardSize> = computed(() => this.store.value$$().cardSize);
   public readonly syncCrosshairEnabled$$: Signal<boolean> = computed(() => this.store.value$$().syncCrosshairEnabled);
@@ -245,7 +246,7 @@ export class MetricsSettingsService {
   }
 
   public metricChartMode(service: string, name: string): MetricChartMode {
-    return this.metricChartModeOverrides$$()[service]?.[name] ?? metricDefaultChartMode(service, name);
+    return this.metricChartModeOverrides$$()[service]?.[name] ?? this.catalog$$().metric(service, name).chartMode;
   }
 
   public setSeverityThresholdOverrides(value: SeverityThresholdsOverrides): void {

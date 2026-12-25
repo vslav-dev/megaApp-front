@@ -1,6 +1,5 @@
 import { DateFormat, TimeFormat } from '@app/shared/i18n/date-time';
 import { LanguageSetting } from '@app/shared/i18n/language';
-import { LocalizedText } from '@app/shared/metrics-catalog-metric';
 
 //                                                                           APP
 
@@ -219,20 +218,6 @@ export interface MetricsLatestSnapshot {
 export type MetricGranularity = 'minute' | 'hour' | 'day';
 
 export const COMPOSITE_SERVICE_KEY = '__composite__';
-
-export interface CompositeMetricSource {
-  service: string;
-  metricName: string;
-}
-
-// A card that sums its sources. They all measure the same thing, so the first one gives the
-// card its unit, color and chart mode — and its label, unless the sum has a label of its own.
-export interface CompositeMetricDefinition {
-  id: string;
-  sources: readonly [CompositeMetricSource, ...CompositeMetricSource[]];
-  label?: LocalizedText;
-  description?: LocalizedText;
-}
 
 export interface MetricPoint {
   service: string;

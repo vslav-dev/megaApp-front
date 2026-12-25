@@ -495,10 +495,11 @@ export const ru: Dictionary = {
     noComposite: 'Нет составных метрик. Настройте в Settings.',
     health: 'Здоровье метрик',
     composite: 'Составные метрики',
+    undescribedGroup: 'Без описания',
     removedGroup: 'Удалённые',
     compositeDescription: (metric: string, services: string[]) =>
       `Сумма «${metric}»: ${services.join(' + ')}.Если у сервиса нет данных за период, он считается как 0.`,
-    uncatalogued: 'Метрика ещё не описана в каталоге — показано значение по умолчанию.',
+    uncatalogued: 'Метрика ещё не описана в каталоге Flatline — показана с настройками по умолчанию.',
     removed: (note: string) => `Метрика удалена, больше не собирается. ${note}.`,
     noReplacement: 'замены нет',
     refreshing: 'Обновляю метрики…',

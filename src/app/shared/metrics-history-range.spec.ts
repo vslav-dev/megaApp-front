@@ -1,6 +1,8 @@
 import {
+  cursorAfterRecalculation,
   earliestHistoryBucket,
   nextHistorySinceBucket,
+  parseMetricsCursorMap,
   splitScopeIntoBatches,
 } from '@app/shared/metrics-history-range';
 import { MetricsScopeEntry } from '@app/shared/types';
@@ -90,4 +92,32 @@ describe('nextHistorySinceBucket', () => {
       expect(nextHistorySinceBucket(granularity, staleCursor, latest)).toBe(earliestHistoryBucket(granularity, latest));
     },
   );
+});
+
+describe('cursorAfterRecalculation', () => {
+  const loaded = { minute: 300, hour: 200, day: 100 };
+  const notLoaded = { hour: 0, day: 0 };
+
+  it.each([
+    ['never recalculated', loaded, undefined, loaded],
+    ['recalculated after it was loaded', loaded, 5, { ...loaded, ...notLoaded }],
+    ['recalculated once more', { ...loaded, recalculatedAt: 5 }, 9, { ...loaded, ...notLoaded, recalculatedAt: 5 }],
+    ['loaded after the recalculation', { ...loaded, recalculatedAt: 5 }, 5, { ...loaded, recalculatedAt: 5 }],
+    ['no catalog yet', { ...loaded, recalculatedAt: 5 }, undefined, { ...loaded, recalculatedAt: 5 }],
+    ['nothing loaded', undefined, 5, undefined],
+  ])('%s', (_case, cursor, recalculatedAt, expected) => {
+    expect(cursorAfterRecalculation(cursor, recalculatedAt)).toEqual(expected);
+  });
+});
+
+describe('parseMetricsCursorMap', () => {
+  it('reads cursors stored before and after recalculation marks appeared', () => {
+    expect(
+      parseMetricsCursorMap({ old: { minute: 1, hour: 2, day: 3 }, marked: { minute: 1, recalculatedAt: 5 }, bad: null }),
+    ).toEqual({
+      old: { minute: 1, hour: 2, day: 3 },
+      marked: { minute: 1, hour: 0, day: 0, recalculatedAt: 5 },
+      bad: { minute: 0, hour: 0, day: 0 },
+    });
+  });
 });

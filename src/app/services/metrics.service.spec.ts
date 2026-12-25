@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { MetricsBinaryFrame, MetricsBinaryFrameType, NetworkService } from '@app/services/network.service';
 import { NotificationService } from '@app/services/notification.service';
 import { TelemetryService } from '@app/services/telemetry.service';
@@ -12,6 +13,7 @@ import { METRIC_GRANULARITY_SPECS, metricBufferCapacity } from '@app/shared/metr
 import { MetricRingBuffer } from '@app/shared/metrics-ring-buffer';
 import { MetricPoint } from '@app/shared/types';
 import { createI18nFake } from '@app/testing/i18n.fake';
+import { catalogFixture, createMetricsCatalogFake } from '@app/testing/metrics-catalog.fake';
 import { encodeMetricsWireFixture } from '@app/testing/metrics-wire.fake';
 import { createTelemetryFake } from '@app/testing/telemetry.fake';
 import { Subject } from 'rxjs';
@@ -21,7 +23,7 @@ function metricPoint(overrides: Partial<MetricPoint> = {}): MetricPoint {
   return { service: 'api', name: 'requests', granularity: 'minute', bucket: 1_000_000, value: 1, ...overrides };
 }
 
-function setup(options: { persistedSeries?: unknown[] } = {}) {
+function setup(options: { persistedSeries?: unknown[]; persistedCursors?: unknown } = {}) {
   const metricsBinaryFrames$ = new Subject<MetricsBinaryFrame>();
   const isConnected$$ = signal(false);
   const networkServiceFake: Pick<NetworkService, 'metricsBinaryFrames$' | 'isConnected$$' | 'sendMessage'> = {
@@ -37,7 +39,7 @@ function setup(options: { persistedSeries?: unknown[] } = {}) {
     IndexedDbCacheService,
     'get' | 'set' | 'remove' | 'getAllMetricSeries' | 'setMetricSeries' | 'clearMetricSeries'
   > = {
-    get: vi.fn(() => Promise.resolve(null)),
+    get: vi.fn(() => Promise.resolve(options.persistedCursors ?? null)) as IndexedDbCacheService['get'],
     set: vi.fn(() => Promise.resolve()),
     remove: vi.fn(() => Promise.resolve()),
     getAllMetricSeries: vi.fn(() =>
@@ -52,8 +54,10 @@ function setup(options: { persistedSeries?: unknown[] } = {}) {
     sessionState$$: signal<AuthSessionState>(AuthSessionState.Unknown),
   };
 
+  const catalogFake = createMetricsCatalogFake();
   TestBed.configureTestingModule({
     providers: [
+      { provide: MetricsCatalogService, useValue: catalogFake },
       { provide: I18nService, useValue: createI18nFake() },
       provideHttpClient(withXhr()),
       provideHttpClientTesting(),
@@ -72,6 +76,7 @@ function setup(options: { persistedSeries?: unknown[] } = {}) {
     isConnected$$,
     appRef: TestBed.inject(ApplicationRef),
     indexedDbCacheFake,
+    catalog$$: catalogFake.catalog$$,
   };
 }
 
@@ -363,5 +368,117 @@ describe('MetricsService — history heartbeat (subscriptionEffect/syncHistoryHe
     expect(secondRequest.request.body.scope).toEqual([{ service: 'other', metricNames: ['errors'] }]);
     secondRequest.flush(encodeMetricsWireFixture([]));
     httpMock.verify();
+  });
+});
+
+describe('MetricsService — hours and days recalculated in Flatline', () => {
+  const scope = [{ service: 'api', metricNames: ['requests'] }];
+  const key = JSON.stringify(['api', 'requests']);
+  const HISTORY_URL = '/api/metrics/history';
+
+  function recalculated(at: number) {
+    return catalogFixture({ recalculated: [{ service: 'api', metric: 'requests', at }] });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-10T12:30:30.000Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  // Everything up to now is loaded, before the first recalculation mark has been seen.
+  async function setupLoaded() {
+    const context = setup();
+    await flushCacheLoad();
+    context.service.setScope(scope);
+    context.appRef.tick();
+    context.httpMock.expectOne(HISTORY_URL).flush(
+      encodeMetricsWireFixture([
+        { service: 'api', metricName: 'requests', granularity: 'hour', points: [{ bucket: 1_768_032_000, value: 1 }] },
+      ]),
+    );
+    return context;
+  }
+
+  it('loads them again as soon as the catalog says so, once, and not the minutes', async () => {
+    const { httpMock, appRef, catalog$$ } = await setupLoaded();
+
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+
+    const request = httpMock.expectOne(HISTORY_URL);
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    expect(request.request.body.hourSince).toBeLessThan(nowSeconds - 29 * 86_400);
+    expect(request.request.body.daySince).toBeLessThan(nowSeconds - 360 * 86_400);
+    expect(request.request.body.minuteSince).toBeGreaterThan(nowSeconds - 120);
+    request.flush(encodeMetricsWireFixture([]));
+
+    // The same marks in a newer catalog are old news.
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+    httpMock.expectNone(HISTORY_URL);
+
+    catalog$$.set(recalculated(9));
+    appRef.tick();
+    httpMock.expectOne(HISTORY_URL).flush(encodeMetricsWireFixture([]));
+    httpMock.verify();
+  });
+
+  it('keeps the old points on screen until the new ones replace them', async () => {
+    const { service, httpMock, appRef, catalog$$ } = await setupLoaded();
+    const hours = service.seriesFor('api', 'requests', 'hour');
+
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+    expect(hours().map(({ value }) => value)).toEqual([1]);
+
+    httpMock.expectOne(HISTORY_URL).flush(
+      encodeMetricsWireFixture([
+        { service: 'api', metricName: 'requests', granularity: 'hour', points: [{ bucket: 1_768_032_000, value: 60 }] },
+      ]),
+    );
+    expect(hours().map(({ value }) => value)).toEqual([60]);
+  });
+
+  it('asks again next time when the reload failed', async () => {
+    const { httpMock, appRef, catalog$$ } = await setupLoaded();
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+    httpMock.expectOne(HISTORY_URL).error(new ProgressEvent('error'), { status: 502, statusText: 'Bad Gateway' });
+
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    const retry = httpMock.expectOne(HISTORY_URL);
+    expect(retry.request.body.hourSince).toBeLessThan(Date.now() / 1000 - 29 * 86_400);
+  });
+
+  it('does not count an answer to a request sent before the mark was known', async () => {
+    const { service, httpMock, appRef, catalog$$ } = await setupLoaded();
+    service.forceRefresh();
+    const early = httpMock.expectOne(HISTORY_URL);
+
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+    early.flush(encodeMetricsWireFixture([]));
+
+    expect(httpMock.expectOne(HISTORY_URL).request.body.hourSince).toBeLessThan(Date.now() / 1000 - 29 * 86_400);
+  });
+
+  it('remembers the mark together with the cursor across page loads', async () => {
+    const { httpMock, appRef, catalog$$, indexedDbCacheFake } = await setupLoaded();
+    catalog$$.set(recalculated(5));
+    appRef.tick();
+    httpMock.expectOne(HISTORY_URL).flush(encodeMetricsWireFixture([]));
+    await vi.advanceTimersByTimeAsync(1_000);
+    const saved = vi.mocked(indexedDbCacheFake.set).mock.lastCall?.[1] as Record<string, unknown>;
+    expect(saved[key]).toMatchObject({ recalculatedAt: 5 });
+
+    TestBed.resetTestingModule();
+    const reloaded = setup({ persistedCursors: saved });
+    await flushCacheLoad();
+    reloaded.catalog$$.set(recalculated(5));
+    reloaded.service.setScope(scope);
+    reloaded.appRef.tick();
+    reloaded.httpMock.expectNone(HISTORY_URL);
   });
 });

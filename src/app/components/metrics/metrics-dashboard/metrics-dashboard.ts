@@ -11,29 +11,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MetricCardExpansionService } from '@app/services/metric-card-expansion.service';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { MetricsHealthService } from '@app/services/metrics-health.service';
 import { CardLayoutMode, MetricsSettingsService, TooltipMode } from '@app/services/metrics-settings.service';
 import { MetricsService } from '@app/services/metrics.service';
 import { ToolbarGroup } from '@app/shared/components/toolbar-group/toolbar-group';
 import { FitTextOnOverflowDirective } from '@app/shared/directives/fit-text-on-overflow.directive';
-import { formatMetricUnitValue, MetricUnit } from '@app/shared/metric-units';
+import { formatMetricUnitValue } from '@app/shared/metric-units';
 import { MetricAggregation } from '@app/shared/metrics-aggregation';
-import {
-  metricAggregation,
-  metricColor,
-  metricDefaultChartMode,
-  metricDescription,
-  metricIntegerValued,
-  metricLabel,
-  metricsCatalogKnownNames,
-  metricsServiceDefinition,
-  metricsServiceDefinitions,
-  metricUnit,
-} from '@app/shared/metrics-catalog';
-import { PAPER_SUM_DEFINITIONS } from '@app/shared/metrics-catalog.polyprices-paper-bot-v2';
+import { CompositeMetricDefinition, CompositeMetricSource, MetricConfig, metricUnitIn } from '@app/shared/metrics-catalog';
 import { MetricChartMode } from '@app/shared/metrics-chart-mode';
 import {
   isSameMetricWindow,
@@ -53,8 +43,6 @@ import { mutedSectionColor, severityColor } from '@app/shared/metrics-severity';
 import { clearMetricSyncCrosshair } from '@app/shared/metrics-sync-crosshair';
 import {
   COMPOSITE_SERVICE_KEY,
-  CompositeMetricDefinition,
-  CompositeMetricSource,
   MetricGranularity,
   MetricPoint,
   MetricsScopeEntry,
@@ -80,98 +68,9 @@ const QUICK_REFRESH_HIDE_DELAY_MS = 2_000;
 const SETTINGS_PANEL_KEY = '__settings__';
 const DASHBOARD_PANEL_KEY = '__dashboard__';
 const COLLAPSED_MINUTE_STEP_SECONDS = 5 * 60;
-
-// Hardcoded — was a user-editable list (add/remove sum, per-sum "treat missing as 0"
-// checkbox); that settings UI is gone, this is now the fixed set.
-//
-// Every sum treats a source with no data in a bucket as 0 (compositeCardLive):
-// spread-capture-bot-v3 was stopped on 2026-11-05 and no longer reports, but the sums must keep
-// running on spread-capture-bot-v4 alone.
-const COMPOSITE_METRIC_DEFINITIONS: CompositeMetricDefinition[] = [
-  spreadCaptureSum('free_cash'),
-  spreadCaptureSum('estimated_open_positions_value'),
-  spreadCaptureSum('estimated_account_value'),
-  spreadCaptureSum('orders_buy'),
-  spreadCaptureSum('orders_sell'),
-  ...PAPER_SUM_DEFINITIONS,
-];
-
-function spreadCaptureSum(metricName: string): CompositeMetricDefinition {
-  return {
-    id: metricName,
-    sources: [
-      { service: 'spread-capture-bot-v3', metricName },
-      { service: 'spread-capture-bot-v4', metricName },
-    ],
-  };
-}
-
-// The metrics to load for the sums that match.
-function compositeSources(matches: (definition: CompositeMetricDefinition) => boolean): CompositeMetricSource[] {
-  return COMPOSITE_METRIC_DEFINITIONS.filter(matches).flatMap(({ sources }) => sources);
-}
-
-// Step correction for money moved in/out of the account that isn't trading P&L (a withdrawal,
-// a deposit) — added to every composite definition it touches (cash and the account value that
-// includes it) for every bucket at/after the moment it happened, so the sums keep reading as if
-// that transfer never occurred. A withdrawal needs a
-// positive delta (compensates the drop), a deposit a negative one. A bucket is a closed period
-// [bucket, bucket + step) holding its last value, epoch seconds floor-aligned to the selected
-// granularity's step (see metricWindowAt in metrics-granularity.ts). So the adjustment applies
-// to every bucket whose period ends after `sinceUnixSeconds` — that includes the hour/day bucket
-// the transfer happened in, whose value is already post-transfer. The same threshold works
-// unchanged across minute/hour/day.
-interface CompositeMetricAdjustment {
-  definitionIds: string[];
-  sinceUnixSeconds: number;
-  delta: number;
-  note: string;
-}
-
-// Add one entry per real transfer, e.g.:
-// { definitionIds: ['free_cash', 'estimated_account_value'], sinceUnixSeconds: 1735689600, delta: 1000, note: 'Вывод $1000, 2025-01-01' }
-const COMPOSITE_METRIC_ADJUSTMENTS: CompositeMetricAdjustment[] = [
-  // v4 free_cash 2927.07 → 927.05 в минуту 1793180400 (2026-10-28 09:40 UTC); v3 не менялся.
-  // estimated_account_value = free_cash + open positions, поэтому падает на ту же сумму.
-  {
-    definitionIds: ['free_cash', 'estimated_account_value'],
-    sinceUnixSeconds: 1793180400,
-    delta: 2000,
-    note: 'Вывод $2000, 2026-10-28 09:40 UTC',
-  },
-  // v3 остановлен: последняя минута его метрик — 1793916000 (2026-11-05 22:00 UTC; free_cash 18.47,
-  // позиции 4.39, счёт 22.86), со следующей минуты v3 даёт 0. Позиции проданы, весь кэш кошелька v3
-  // ($21.33) выведен — уменьшились и free_cash, и estimated_account_value (= cash + positions).
-  // estimated_open_positions_value не трогаем: позиции действительно проданы.
-  {
-    definitionIds: ['free_cash', 'estimated_account_value'],
-    sinceUnixSeconds: 1793916060,
-    delta: 21.33,
-    note: 'Вывод $21.33 с кошелька v3, 2026-11-05 22:01 UTC',
-  },
-  // v4 free_cash 1060.38 → 60.38 в минуту 1794900720 (2026-11-17 07:32 UTC); estimated_account_value
-  // (кэш + позиции) отражает вывод на минуту позже — 1794900780 — поэтому два отдельных порога.
-  {
-    definitionIds: ['free_cash'],
-    sinceUnixSeconds: 1794900720,
-    delta: 1000,
-    note: 'Вывод $1000, 2026-11-17 07:32 UTC',
-  },
-  {
-    definitionIds: ['estimated_account_value'],
-    sinceUnixSeconds: 1794900780,
-    delta: 1000,
-    note: 'Вывод $1000, 2026-11-17 07:32 UTC (счёт отразил минутой позже)',
-  },
-  // v4 free_cash 506.99 → 210.99 в минуту 1797672240 (2026-12-19 09:24 UTC); estimated_account_value
-  // упал в ту же минуту (1029.77 → 732.73).
-  {
-    definitionIds: ['free_cash', 'estimated_account_value'],
-    sinceUnixSeconds: 1797672240,
-    delta: 300,
-    note: 'Вывод $300, 2026-12-19 09:24 UTC',
-  },
-];
+// Groups the dashboard adds to those of the catalog.
+const UNDESCRIBED_GROUP_ID = '__undescribed__';
+const REMOVED_GROUP_ID = '__removed__';
 
 // The 5-minute view exists only to declutter a compact card, not to change what a
 // metric means (that's still decided by its own `aggregation` for hour/day rollup
@@ -182,6 +81,11 @@ const COMPOSITE_METRIC_ADJUSTMENTS: CompositeMetricAdjustment[] = [
 // metrics (e.g. CPU peak) — averaging would hide the peak the metric exists to show.
 function collapsedDisplayAggregation(aggregation: MetricAggregation): MetricAggregation {
   return aggregation === 'max' ? 'max' : 'avg';
+}
+
+// Keeps a computed value from changing when it is rebuilt with the same content.
+function isSameContent(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 interface MetricGroupData {
@@ -233,6 +137,8 @@ interface CardLiveSignals {
 export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly metricsService = inject(MetricsService);
   protected readonly metricsHealthService = inject(MetricsHealthService);
+  private readonly metricsCatalogService = inject(MetricsCatalogService);
+  private readonly catalog$$ = this.metricsCatalogService.catalog$$;
   protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly metricCardExpansionService = inject(MetricCardExpansionService);
   protected readonly Icon = IconName;
@@ -323,15 +229,17 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected readonly isCardEditMode$$ = signal(false);
 
   protected readonly serviceOptions$$ = computed<MetricsServiceOption[]>(() => {
-    const discoveredServices = new Set<string>();
-    for (const definition of metricsServiceDefinitions()) {
-      discoveredServices.add(definition.service);
-    }
+    const catalog = this.catalog$$();
+    const discoveredServices = new Set(catalog.listedServices);
     for (const service of this.metricsHealthService.services$$()) {
       discoveredServices.add(service.service);
     }
     for (const service of this.metricsService.knownServices$$()) {
       discoveredServices.add(service);
+    }
+    // The user's own choice needs no other proof: its cards are drawn before anything has arrived.
+    for (const service of Object.keys(this.dashboardServiceSelection$$())) {
+      if (service !== COMPOSITE_SERVICE_KEY) discoveredServices.add(service);
     }
 
     // Sorted by the raw technical service key, never by the (editable) display
@@ -339,6 +247,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     // while typing a custom name in the settings panel below, kicking focus out
     // of the input mid-edit.
     return Array.from(discoveredServices)
+      .filter((service) => !catalog.isHidden(service))
       .sort((left, right) => left.localeCompare(right))
       .map((service) => ({ service }));
   });
@@ -379,136 +288,95 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       .map(({ entry }) => entry);
   });
 
-  // Per-card cache of the reactive half of a card's data (CardLiveSignals) — keyed by
-  // metricPointsIndexKey(service, name) for regular cards, or a composite-identity
-  // string for composite ones (see compositeCardLive). Persists across structural
-  // rebuilds (dashboard selection edits, granularity/settings changes) so the
-  // underlying computeds — and their memoized values — survive those rebuilds intact;
-  // only a card whose own identity actually changes gets a fresh entry. Never
-  // explicitly pruned, same lifetime policy as MetricsService's own series buffers
-  // (see plans/33 §2.1) — a metric removed from the dashboard just stops being read,
-  // its cache entry sits unused and harmless.
+  // Per-card cache of the reactive half of a card's data (CardLiveSignals), keyed by
+  // metricPointsIndexKey(service, name). Persists across structural rebuilds (dashboard
+  // selection edits, granularity/settings changes, a new catalog) so the underlying
+  // computeds — and their memoized values — survive those rebuilds intact; only a card
+  // whose own identity actually changes gets a fresh entry. Never explicitly pruned, same
+  // lifetime policy as MetricsService's own series buffers (see plans/33 §2.1) — a metric
+  // removed from the dashboard just stops being read, its cache entry sits unused and
+  // harmless.
   private readonly cardLiveSignalsCache = new Map<string, CardLiveSignals>();
 
-  // Builds the data-dependent fields of one (service, metricName) card from
-  // MetricsService.seriesFor(...) — this is the fine-grained reactivity boundary: each
-  // of these is its own computed(), so a merge touching one metric only invalidates
-  // this metric's own computeds, not every card on the page. See plan §2.2-§2.3.
-  private regularCardLive(
-    service: string,
-    name: string,
-    aggregation: MetricAggregation,
-    integerValued: boolean,
-  ): CardLiveSignals {
+  // Everything about a card that follows data: this is the fine-grained reactivity boundary.
+  // Each field is its own computed(), so a merge touching one metric only invalidates this
+  // metric's own computeds, not every card on the page. See plan §2.2-§2.3.
+  //
+  // What the catalog says about the metric is read here the same way, never copied: a card
+  // made before the catalog arrived takes the right unit and rollup when it does. Each value
+  // is a computed of its own, so a new catalog that only rewords a text recalculates no chart.
+  //
+  // Raw points → only those inside the shared time window → (collapsed for the compact minute
+  // view) → series. The header value and the chart both derive from the same windowed points,
+  // so they can never disagree about what counts as "in the window" — a series whose points
+  // all predate it reads as empty, same as one that never had data.
+  private cardLive(service: string, name: string): CardLiveSignals {
     const cacheKey = metricPointsIndexKey(service, name);
     const cached = this.cardLiveSignalsCache.get(cacheKey);
     if (cached) return cached;
 
+    const metric = computed(() => this.catalog$$().metric(service, name));
+    const aggregation = computed(() => metric().aggregation);
+    const integerValued = computed(() => metric().integerValued);
+    const unit = computed(() => metricUnitIn(this.i18nService.language$$(), metric()));
     const chartMode = computed(() => this.metricsSettingsService.metricChartMode(service, name));
-    const points = computed(() => this.metricsService.seriesFor(service, name, this.selectedGranularity$$())());
-    const entry = this.buildCardLive(
-      cacheKey,
-      points,
-      chartMode,
-      metricUnit(service, name),
-      aggregation,
-      integerValued,
-    );
-    this.cardLiveSignalsCache.set(cacheKey, entry);
-    return entry;
-  }
 
-  private compositeCardLive(
-    definition: CompositeMetricDefinition,
-    aggregation: MetricAggregation,
-    integerValued: boolean,
-  ): CardLiveSignals {
-    const cacheKey = `composite:${definition.id}`;
-    const cached = this.cardLiveSignalsCache.get(cacheKey);
-    if (cached) return cached;
-
-    const adjustments = COMPOSITE_METRIC_ADJUSTMENTS.filter(
-      (adjustment) => adjustment.definitionIds.includes(definition.id),
-    );
-    const [{ service, metricName }] = definition.sources;
-    const chartMode = computed(() => this.metricsSettingsService.metricChartMode(service, metricName));
-    // Sums the independent series of all sources over every bucket any of them has — a source
-    // with no point in a bucket counts as 0 — then applies any step corrections for money
-    // transfers at/after their own moment (see COMPOSITE_METRIC_ADJUSTMENTS).
-    const points = computed<MetricPoint[]>(() => {
-      const granularity = this.selectedGranularity$$();
-      const { stepSeconds } = METRIC_GRANULARITY_SPECS[granularity];
-      const sums = new Map<number, number>();
-      for (const source of definition.sources) {
-        for (const point of this.metricsService.seriesFor(source.service, source.metricName, granularity)()) {
-          sums.set(point.bucket, (sums.get(point.bucket) ?? 0) + point.value);
-        }
-      }
-      return Array.from(sums)
-        .sort(([left], [right]) => left - right)
-        .map(([bucket, sum]) => {
-          const adjustment = adjustments.reduce(
-            (total, entry) => (bucket + stepSeconds > entry.sinceUnixSeconds ? total + entry.delta : total),
-            0,
-          );
-          return {
-            service: COMPOSITE_SERVICE_KEY,
-            name: definition.id,
-            granularity,
-            bucket,
-            value: sum + adjustment,
-          };
-        });
-    });
-    const entry = this.buildCardLive(
-      cacheKey,
-      points,
-      chartMode,
-      metricUnit(service, metricName),
-      aggregation,
-      integerValued,
-    );
-    this.cardLiveSignalsCache.set(cacheKey, entry);
-    return entry;
-  }
-
-  // The pipeline shared by regular and composite cards: raw points → only those inside the
-  // shared time window → (collapsed for the compact minute view) → series. The header value
-  // and the chart both derive from the same windowed points, so they can never disagree
-  // about what counts as "in the window" — a series whose points all predate it reads as
-  // empty, same as one that never had data.
-  private buildCardLive(
-    cacheKey: string,
-    points: Signal<MetricPoint[]>,
-    chartMode: Signal<MetricChartMode>,
-    unit: MetricUnit,
-    aggregation: MetricAggregation,
-    integerValued: boolean,
-  ): CardLiveSignals {
+    const points =
+      service === COMPOSITE_SERVICE_KEY
+        ? computed(() => this.compositePoints(name))
+        : computed(() => this.metricsService.seriesFor(service, name, this.selectedGranularity$$())());
     const windowedPoints = computed(() => {
       const window = this.metricWindow$$();
       return filterMetricPointsByWindow(points(), window.startBucket, window.endBucket);
     });
     const value = computed(() => windowedPoints().at(-1)?.value ?? 0);
-    const displayValue = computed(() => formatMetricUnitValue(unit, value(), this.t$$().metrics.units));
-    // Collapsing only applies to the fitted-to-columns minute view — see
-    // collapsedDisplayAggregation's own comment for why 5-minute collapsing exists at all.
-    const display = computed(() =>
+    const displayValue = computed(() => formatMetricUnitValue(unit(), value(), this.t$$().metrics.units));
+    const seriesDisplay = (useCollapsed: boolean) =>
       this.buildSeriesDisplayFor(
         cacheKey,
         windowedPoints(),
-        aggregation,
-        integerValued,
+        aggregation(),
+        integerValued(),
         chartMode(),
-        this.selectedGranularity$$() === 'minute',
-      ),
+        useCollapsed,
+      );
+    // Collapsing only applies to the fitted-to-columns minute view — see
+    // collapsedDisplayAggregation's own comment for why 5-minute collapsing exists at all.
+    const display = computed(() => seriesDisplay(this.selectedGranularity$$() === 'minute'));
+    const fullWidthDisplay = computed(() =>
+      this.selectedGranularity$$() === 'minute' ? seriesDisplay(false) : display(),
     );
-    const fullWidthDisplay = computed(() => {
-      if (this.selectedGranularity$$() !== 'minute') return display();
-      return this.buildSeriesDisplayFor(cacheKey, windowedPoints(), aggregation, integerValued, chartMode(), false);
-    });
 
-    return { chartMode, value, displayValue, display, fullWidthDisplay };
+    const entry = { chartMode, value, displayValue, display, fullWidthDisplay };
+    this.cardLiveSignalsCache.set(cacheKey, entry);
+    return entry;
+  }
+
+  // Sums the independent series of all sources over every bucket any of them has — a source with
+  // no point in a bucket counts as 0, so a sum outlives a source that stopped reporting — then
+  // adds the catalog's adjustments. A bucket is a closed period [bucket, bucket + step) holding
+  // its last value, so an adjustment applies to every bucket whose period ends after its moment:
+  // that includes the hour and the day it happened in, whose value already reflects it.
+  private compositePoints(id: string): MetricPoint[] {
+    const composite = this.catalog$$().composite(id);
+    if (!composite) return [];
+    const granularity = this.selectedGranularity$$();
+    const { stepSeconds } = METRIC_GRANULARITY_SPECS[granularity];
+    const sums = new Map<number, number>();
+    for (const { service, metricName } of composite.sources) {
+      for (const point of this.metricsService.seriesFor(service, metricName, granularity)()) {
+        sums.set(point.bucket, (sums.get(point.bucket) ?? 0) + point.value);
+      }
+    }
+    return Array.from(sums)
+      .sort(([left], [right]) => left - right)
+      .map(([bucket, sum]) => {
+        const value = composite.adjustments.reduce(
+          (total, { sinceUnixSeconds, add }) => (bucket + stepSeconds > sinceUnixSeconds ? total + add : total),
+          sum,
+        );
+        return { service: COMPOSITE_SERVICE_KEY, name: id, granularity, bucket, value };
+      });
   }
 
   // windowedPoints are already inside the shared window; collapsing keeps them inside the
@@ -551,23 +419,23 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // Structural fields only rebuild on catalog/settings changes (dashboard selection
   // edit, granularity toggle) — never on a data tick, since this never reads
   // seriesFor()/points() itself, only hands out signal references built by
-  // regularCardLive. The template invoking card.value()/card.display() etc. is what
+  // cardLive. The template invoking card.value()/card.display() etc. is what
   // actually subscribes to data, independently per card.
-  private regularCardData(service: string, name: string, dashboardOrder: number | undefined): MetricChartCardData {
-    const aggregation = metricAggregation(service, name);
-    const integerValued = metricIntegerValued(service, name);
-    const live = this.regularCardLive(service, name, aggregation, integerValued);
+  private cardData(service: string, name: string, dashboardOrder: number | undefined): MetricChartCardData {
+    const language = this.i18nService.language$$();
+    const metric = this.catalog$$().metric(service, name);
+    const live = this.cardLive(service, name);
     return {
       key: metricPointsIndexKey(service, name),
-      label: metricLabel(service, name, this.i18nService.language$$()),
+      label: service === COMPOSITE_SERVICE_KEY ? `Σ ${metric.label[language]}` : metric.label[language],
       technicalName: name,
       value: live.value,
       displayValue: live.displayValue,
-      unit: metricUnit(service, name),
+      unit: metricUnitIn(language, metric),
       granularity: this.selectedGranularity$$,
-      color: metricColor(service, name),
+      color: metric.color,
       chartMode: live.chartMode,
-      description: metricDescription(service, name, this.i18nService.language$$()),
+      description: this.metricDescription(service, metric),
       display: live.display,
       fullWidthDisplay: live.fullWidthDisplay,
       isDashboardEnabled: dashboardOrder !== undefined,
@@ -575,34 +443,33 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
     };
   }
 
-  private compositeCardData(
-    definition: CompositeMetricDefinition,
-    dashboardOrder: number | undefined,
-  ): MetricChartCardData {
+  private metricDescription(service: string, metric: MetricConfig): string {
     const language = this.i18nService.language$$();
-    const [{ service, metricName }] = definition.sources;
-    const aggregation = metricAggregation(service, metricName);
-    const integerValued = metricIntegerValued(service, metricName);
-    const live = this.compositeCardLive(definition, aggregation, integerValued);
-    return {
-      key: metricPointsIndexKey(COMPOSITE_SERVICE_KEY, definition.id),
-      label: `Σ ${definition.label?.[language] ?? metricLabel(service, metricName, language)}`,
-      technicalName: definition.id,
-      value: live.value,
-      displayValue: live.displayValue,
-      unit: metricUnit(service, metricName),
-      granularity: this.selectedGranularity$$,
-      color: metricColor(service, metricName),
-      chartMode: live.chartMode,
-      description:
-        definition.description?.[language] ??
-        this.t$$().metrics.compositeDescription(metricName, definition.sources.map((source) => source.service)),
-      display: live.display,
-      fullWidthDisplay: live.fullWidthDisplay,
-      isDashboardEnabled: dashboardOrder !== undefined,
-      dashboardOrder: dashboardOrder ?? 0,
-    };
+    const texts = this.t$$().metrics;
+    if (!metric.description) {
+      const composite = service === COMPOSITE_SERVICE_KEY ? this.catalog$$().composite(metric.name) : null;
+      if (!composite) return texts.uncatalogued;
+      const [{ metricName }] = composite.sources;
+      return texts.compositeDescription(metricName, composite.sources.map((source) => source.service));
+    }
+    const description = metric.description[language];
+    if (!metric.removed) return description;
+    return `${description}\n\n${texts.removed(metric.removedNote?.[language] ?? texts.noReplacement)}`;
   }
+
+  // Live metrics of the open service that the catalog says nothing about, all of them while there
+  // is no catalog yet. Every live frame rebuilds the list; it changes only when a name does.
+  private readonly undescribedNames$$ = computed<string[]>(
+    () => {
+      const service = this.expandedPanel$$();
+      const described = this.catalog$$().service(service)?.metricsByName;
+      return this.metricsHealthService
+        .liveMetricNames(service)
+        .filter((name) => !described?.has(name))
+        .sort((left, right) => left.localeCompare(right));
+    },
+    { equal: isSameContent },
+  );
 
   // Only the currently-expanded single-service settings panel needs its full catalog
   // built — narrowed from the old serviceMetricsData$$, which built every service's
@@ -610,47 +477,40 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // actually open. See plans/33 §4 (this was deferred there) and plans/35 §2.2.
   protected readonly expandedServiceGroups$$ = computed<MetricGroupData[]>(() => {
     const service = this.expandedPanel$$();
-    const definition = metricsServiceDefinition(service);
+    const describedGroups = this.catalog$$().service(service)?.groups ?? [];
     const dashboardSelection = this.dashboardSelection$$()[service] ?? {};
-    const buildCard = (name: string) => this.regularCardData(service, name, dashboardSelection[name]);
+    const buildCard = (name: string) => this.cardData(service, name, dashboardSelection[name]);
 
-    // filter(cards.length > 0) на конце: если группа каталога целиком состоит из
-    // removed-метрик (как синтетическая группа "Removed" в самом каталоге), после
-    // вычитки removed-карточек в неё нечего класть — не рисуем пустую полосу.
-    const groups = (definition?.groups ?? [])
-      .map((group) => ({
+    // Removed metrics (the producer no longer sends them) leave their groups for one at the end.
+    const removedNames = describedGroups.flatMap((group) =>
+      group.metrics.filter((metric) => metric.removed).map((metric) => metric.name),
+    );
+    const texts = this.t$$().metrics;
+    return [
+      ...describedGroups.map((group) => ({
         id: group.id,
         label: group.label[this.i18nService.language$$()],
-        cards: group.metrics.filter((config) => !config.removed).map((config) => buildCard(config.name)),
-      }))
-      .filter((group) => group.cards.length > 0);
-
-    // Метрики, явно помеченные в каталоге как removed (бэк их когда-то слал под
-    // этим именем, но перестал) — каталогу известны, просто отправлены в архив.
-    const removedNames = (definition?.groups ?? []).flatMap((group) =>
-      group.metrics.filter((config) => config.removed).map((config) => config.name),
-    );
-    if (removedNames.length > 0) {
-      groups.push({ id: 'removed', label: this.t$$().metrics.removedGroup, cards: removedNames.map(buildCard) });
-    }
-    return groups;
+        cards: group.metrics.filter((metric) => !metric.removed).map((metric) => buildCard(metric.name)),
+      })),
+      { id: UNDESCRIBED_GROUP_ID, label: texts.undescribedGroup, cards: this.undescribedNames$$().map(buildCard) },
+      { id: REMOVED_GROUP_ID, label: texts.removedGroup, cards: removedNames.map(buildCard) },
+    ].filter((group) => group.cards.length > 0);
   });
 
   protected readonly compositeGroups$$ = computed<MetricGroupData[]>(() => {
     if (this.expandedPanel$$() !== COMPOSITE_SERVICE_KEY) return [];
     const dashboardSelection = this.dashboardSelection$$()[COMPOSITE_SERVICE_KEY] ?? {};
-    const cards = COMPOSITE_METRIC_DEFINITIONS.map((definition) =>
-      this.compositeCardData(definition, dashboardSelection[definition.id]),
+    const cards = this.catalog$$().composites.map(({ id }) =>
+      this.cardData(COMPOSITE_SERVICE_KEY, id, dashboardSelection[id]),
     );
-    return [{ id: 'composite', label: this.t$$().metrics.composite, cards }];
+    return cards.length > 0 ? [{ id: 'composite', label: this.t$$().metrics.composite, cards }] : [];
   });
 
-  // A saved selection can still name a sum that is no longer defined — it has no card.
-  private dashboardCards(service: string, name: string, order: number): MetricChartCardData[] {
-    if (service !== COMPOSITE_SERVICE_KEY) return [this.regularCardData(service, name, order)];
-    return COMPOSITE_METRIC_DEFINITIONS.filter(({ id }) => id === name).map((definition) =>
-      this.compositeCardData(definition, order),
-    );
+  // A saved selection can still name a sum that is no longer in the catalog — it has no card.
+  // While there is no catalog yet, every selected sum keeps its place.
+  private hasCard(service: string, name: string): boolean {
+    const { composites } = this.catalog$$();
+    return service !== COMPOSITE_SERVICE_KEY || composites.length === 0 || composites.some(({ id }) => id === name);
   }
 
   // Every dashboard-selected metric across every service — genuinely wide by design
@@ -658,7 +518,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // further isn't the win it looks like (see plans/33 §4's original rejection); what
   // actually matters is that this computed itself never reads seriesFor()/points(), so
   // it only rebuilds on dashboard-selection/settings edits, never on a data tick — see
-  // regularCardData's comment.
+  // cardData's comment.
   protected readonly dashboardCardsByService$$ = computed<Map<string, MetricChartCardData[]>>(() => {
     const dashboardSelection = this.dashboardSelection$$();
     const result = new Map<string, MetricChartCardData[]>();
@@ -669,7 +529,9 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
       if (selectedMetrics.length === 0) continue;
       result.set(
         service,
-        selectedMetrics.flatMap(([name, order]) => this.dashboardCards(service, name, order)),
+        selectedMetrics
+          .filter(([name]) => this.hasCard(service, name))
+          .map(([name, order]) => this.cardData(service, name, order)),
       );
     }
     return result;
@@ -699,13 +561,18 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   // Which (service, metricName) pairs the currently open panel actually shows —
   // the request/subscription contract is always this explicit list, never a
   // whole-service wildcard. See plans/32-metrics-mobile-custom-only-mode.implementation-plan.md §4.1.
-  private readonly metricsScope$$ = computed<MetricsScopeEntry[]>(() => {
-    const panel = this.resolvedExpandedPanel();
-    if (panel === DASHBOARD_PANEL_KEY) return this.dashboardScopeEntries();
-    if (panel === COMPOSITE_SERVICE_KEY) return this.scopeEntries(compositeSources(() => true));
-    const metricNames = Array.from(metricsCatalogKnownNames(panel));
-    return metricNames.length > 0 ? [{ service: panel, metricNames }] : [];
-  });
+  // The same list again (a catalog with other texts, a new live frame) is not a new subscription.
+  private readonly metricsScope$$ = computed<MetricsScopeEntry[]>(
+    () => {
+      const panel = this.resolvedExpandedPanel();
+      if (panel === DASHBOARD_PANEL_KEY) return this.dashboardScopeEntries();
+      if (panel === COMPOSITE_SERVICE_KEY) return this.scopeEntries(this.compositeSources(() => true));
+      const describedNames = this.catalog$$().service(panel)?.metricsByName.keys() ?? [];
+      const metricNames = [...describedNames, ...this.undescribedNames$$()];
+      return metricNames.length > 0 ? [{ service: panel, metricNames }] : [];
+    },
+    { equal: isSameContent },
+  );
 
   // The one place that pushes scope changes into MetricsService — reacts to
   // every panel/selection change that metricsScope$$ depends on, so there is
@@ -713,6 +580,10 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   private readonly scopeSyncEffect = effect(() => {
     this.metricsService.setScope(this.metricsScope$$());
   });
+
+  public constructor() {
+    this.metricsCatalogService.keepFresh().pipe(takeUntilDestroyed()).subscribe();
+  }
 
   public ngOnInit(): void {
     this.nowTickIntervalId = setInterval(() => this.now$$.set(Date.now()), NOW_TICK_INTERVAL_MS);
@@ -901,6 +772,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
 
   protected clearMetricsCache(): void {
     this.metricsService.clearCache();
+    this.metricsCatalogService.refresh();
   }
 
   protected forceRefreshMetrics(): void {
@@ -985,7 +857,7 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   protected setMetricChartMode(service: string, name: string, mode: MetricChartMode): void {
     const current = this.metricsSettingsService.metricChartModeOverrides$$();
     const serviceOverrides = { ...current[service] };
-    if (mode === metricDefaultChartMode(service, name)) {
+    if (mode === this.catalog$$().metric(service, name).chartMode) {
       delete serviceOverrides[name];
     } else {
       serviceOverrides[name] = mode;
@@ -1109,14 +981,22 @@ export class MetricsDashboard implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private dashboardScopeEntries(): MetricsScopeEntry[] {
+    const catalog = this.catalog$$();
     const sources = Object.entries(this.dashboardSelection$$())
-      .filter(([service]) => this.isDashboardServiceEnabled(service))
+      .filter(([service]) => this.isDashboardServiceEnabled(service) && !catalog.isHidden(service))
       .flatMap(([service, selection]) =>
         service === COMPOSITE_SERVICE_KEY
-          ? compositeSources(({ id }) => selection[id] !== undefined)
+          ? this.compositeSources(({ id }) => selection[id] !== undefined)
           : Object.keys(selection).map((metricName) => ({ service, metricName })),
       );
     return this.scopeEntries(sources);
+  }
+
+  // The metrics to load for the sums that match.
+  private compositeSources(matches: (composite: CompositeMetricDefinition) => boolean): CompositeMetricSource[] {
+    return this.catalog$$()
+      .composites.filter(matches)
+      .flatMap(({ sources }) => sources);
   }
 
   // Groups by service; a metric named twice (its own card and a part of a sum) is requested once.

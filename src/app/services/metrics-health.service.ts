@@ -1,4 +1,5 @@
 import { Service, computed, inject, signal } from '@angular/core';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { MetricsSettingsService } from '@app/services/metrics-settings.service';
 import { MetricsBinaryFrameType, NetworkService } from '@app/services/network.service';
 import { DEFAULT_SEVERITY_THRESHOLDS, SeverityThresholds } from '@app/shared/metrics-severity';
@@ -12,10 +13,13 @@ const NOW_TICK_INTERVAL_MS = 30_000;
 export class MetricsHealthService {
   public readonly services$$ = computed<ServiceHealth[]>(() => {
     const nowSeconds = Math.floor(this.now$$() / 1000);
-    return this.latestServices$$().map((service) => ({
-      service: service.service,
-      severity: this.severityFromLatest(service, nowSeconds),
-    }));
+    const catalog = this.catalog$$();
+    return this.latestServices$$()
+      .filter((service) => !catalog.isHidden(service.service))
+      .map((service) => ({
+        service: service.service,
+        severity: this.severityFromLatest(service, nowSeconds),
+      }));
   });
 
   public readonly overallSeverity$$ = computed<MetricsHealthSeverity | null>(() => {
@@ -29,6 +33,7 @@ export class MetricsHealthService {
 
   private readonly networkService = inject(NetworkService);
   private readonly metricsSettingsService = inject(MetricsSettingsService);
+  private readonly catalog$$ = inject(MetricsCatalogService).catalog$$;
   private readonly latestServices$$ = signal<ServiceLatest[]>([]);
   private readonly now$$ = signal(Date.now());
   private readonly nowTickIntervalId = setInterval(() => this.now$$.set(Date.now()), NOW_TICK_INTERVAL_MS);
@@ -39,6 +44,11 @@ export class MetricsHealthService {
         this.latestServices$$.set(decodeMetricsWireToLatestSnapshot(frame.payload).services);
       }
     });
+  }
+
+  // Every metric the service sends, described in the catalog or not.
+  public liveMetricNames(service: string): string[] {
+    return Object.keys(this.latestServices$$().find((entry) => entry.service === service)?.metrics ?? {});
   }
 
   public severityThresholds(service: string): SeverityThresholds {

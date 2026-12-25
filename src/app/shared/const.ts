@@ -65,6 +65,7 @@ export const CACHE_KEY_VERSIONS = {
   money_balances_expanded: 1,
   food_chart_tooltips: 1,
   metrics_history_cursors: 1,
+  metrics_catalog: 1,
   metrics_granularity: 4,
   metrics_active_card_layout_mode: 4,
   metrics_active_tooltip_mode: 4,

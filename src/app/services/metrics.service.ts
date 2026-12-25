@@ -3,19 +3,23 @@ import { effect, inject, Service, Signal, signal, untracked, WritableSignal } fr
 import { AuthService, AuthSessionState } from '@app/services/auth.service';
 import { I18nService } from '@app/services/i18n.service';
 import { IndexedDbCacheService } from '@app/services/indexed-db-cache.service';
+import { MetricsCatalogService } from '@app/services/metrics-catalog.service';
 import { MetricsBinaryFrameType, NetworkService } from '@app/services/network.service';
 import { NotificationService } from '@app/services/notification.service';
 import { TelemetryService } from '@app/services/telemetry.service';
+import { MetricsCatalog } from '@app/shared/metrics-catalog';
 import {
   METRIC_GRANULARITIES,
   METRIC_GRANULARITY_SPECS,
   metricBufferCapacity,
 } from '@app/shared/metrics-granularity';
 import {
+  cursorAfterRecalculation,
   emptyMetricsCursorMap,
   emptyMetricsHistoryWatermarks,
   latestClosedHistoryBucket,
   metricCursorKey,
+  MetricsCursor,
   MetricsCursorMap,
   MetricsHistoryWatermarks,
   nextHistorySinceBucket,
@@ -43,6 +47,8 @@ interface MetricsHistoryRequest {
   since: MetricsHistoryWatermarks;
   targets: MetricsHistoryWatermarks;
   scope: MetricsScopeEntry[];
+  // The catalog the request was built from: its marks are the ones the answer certainly includes.
+  catalog: MetricsCatalog;
 }
 
 // One persisted IndexedDB record per series — see
@@ -70,7 +76,7 @@ export class MetricsService {
   public readonly isRefreshing$$ = signal(false);
 
   // Every service name any series has ever been buffered under — the runtime-discovered
-  // half of "which services exist" (the other half is the static catalog). Updates only
+  // half of "which services exist" (the other half is the catalog). Updates only
   // when a genuinely new service's first point arrives, not on every tick. Replaces the
   // old points$$()-scanning fallback in metrics-dashboard.ts's serviceOptions$$.
   public readonly knownServices$$ = signal<ReadonlySet<string>>(new Set());
@@ -86,6 +92,7 @@ export class MetricsService {
   private readonly indexedDbCache = inject(IndexedDbCacheService);
   private readonly telemetry = inject(TelemetryService);
   private readonly authService = inject(AuthService);
+  private readonly catalog$$ = inject(MetricsCatalogService).catalog$$;
 
   // One fixed-capacity ring buffer + one reactive points signal per (granularity,
   // service, name) series — each series is its own independent signal, so a merge
@@ -137,6 +144,13 @@ export class MetricsService {
       }
       this.syncHistoryHeartbeat(scope !== null);
     });
+  });
+
+  // A new catalog can say that Flatline recalculated hours and days of some series: check right away
+  // whether the open charts need them again, without waiting for the next heartbeat tick.
+  private readonly recalculationEffect = effect(() => {
+    this.catalog$$();
+    untracked(() => this.syncHistoryHeartbeat(this.currentScope$$() !== null));
   });
 
   // Mirrors food-diary.service.ts's resetOnAuthLossEffect$$ — series data is as
@@ -206,7 +220,7 @@ export class MetricsService {
 
   // Resets every existing entry in place rather than buffers.clear() — a card already
   // rendered on screen holds a computed() whose only dependency is that entry's
-  // pointsSignal instance (see regularCardLive/compositeCardLive in
+  // pointsSignal instance (see cardLive in
   // metrics-dashboard.ts). Discarding the Map entry would silently orphan that
   // computed: entryFor() would hand out a brand-new signal to future callers, but the
   // already-subscribed computed keeps pointing at the old, now-dead one and is never
@@ -340,8 +354,9 @@ export class MetricsService {
         for (const entry of request.scope) {
           for (const name of entry.metricNames) {
             const key = metricCursorKey(entry.service, name);
-            const cursor = this.historyCheckedThrough[key] ?? emptyMetricsHistoryWatermarks();
-            const next = { ...cursor };
+            const cursor: MetricsCursor = this.historyCheckedThrough[key] ?? emptyMetricsHistoryWatermarks();
+            const recalculatedAt = request.catalog.recalculatedAt(entry.service, name) ?? cursor.recalculatedAt;
+            const next = { ...cursor, recalculatedAt };
             for (const granularity of METRIC_GRANULARITIES) {
               next[granularity] = Math.max(next[granularity], request.targets[granularity]);
             }
@@ -508,6 +523,7 @@ export class MetricsService {
     // returning view believe it is already caught up.
     const latestMinuteBucket = Math.floor(Date.now() / 60_000) * 60 - 60;
 
+    const catalog = this.catalog$$();
     const since = emptyMetricsHistoryWatermarks();
     const targets = emptyMetricsHistoryWatermarks();
     for (const granularity of METRIC_GRANULARITIES) {
@@ -520,7 +536,12 @@ export class MetricsService {
 
     for (const entry of scope) {
       for (const name of entry.metricNames) {
-        const cursor = force ? undefined : this.historyCheckedThrough[metricCursorKey(entry.service, name)];
+        const cursor = force
+          ? undefined
+          : cursorAfterRecalculation(
+              this.historyCheckedThrough[metricCursorKey(entry.service, name)],
+              catalog.recalculatedAt(entry.service, name),
+            );
         for (const granularity of METRIC_GRANULARITIES) {
           const requiredSince = nextHistorySinceBucket(granularity, cursor?.[granularity] ?? 0, targets[granularity]);
           since[granularity] = Math.min(since[granularity], requiredSince);
@@ -530,7 +551,7 @@ export class MetricsService {
 
     const needsRefresh = METRIC_GRANULARITIES.some((granularity) => since[granularity] <= targets[granularity]);
     if (!needsRefresh) return null;
-    return { since, targets, scope };
+    return { since, targets, scope, catalog };
   }
 
   // Writes only the series touched since the last write (pendingPersistKeys), plus the

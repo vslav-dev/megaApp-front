@@ -495,10 +495,11 @@ export const en = {
     noComposite: 'No composite metrics. Set them up in Settings.',
     health: 'Metrics health',
     composite: 'Composite metrics',
+    undescribedGroup: 'Without a description',
     removedGroup: 'Removed',
     compositeDescription: (metric: string, services: string[]) =>
       `Sum of “${metric}”: ${services.join(' + ')}.A service with no data for the period counts as 0.`,
-    uncatalogued: 'The metric is not described in the catalog yet; default settings are shown.',
+    uncatalogued: 'The metric is not described in the Flatline catalog yet; it is shown with the default settings.',
     removed: (note: string) => `The metric was removed and is no longer collected. ${note}.`,
     noReplacement: 'No replacement',
     refreshing: 'Refreshing metrics…',

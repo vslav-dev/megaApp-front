@@ -396,7 +396,7 @@ export class MetricChartCard implements OnInit, OnDestroy {
     // so a theme toggle is treated the same as any other config change: destroy and rebuild,
     // rather than an in-place chart.update() that wouldn't reliably repaint the scale colors. The
     // date and time formats are baked into the axis tick callback, so a change of them rebuilds too.
-    const signature = `${chartMode}:${color}:${unit}:${granularity}:${formats.date}:${formats.time}:${tooltipMode}:${colors.grid}`;
+    const signature = `${chartMode}:${color}:${JSON.stringify(unit)}:${granularity}:${formats.date}:${formats.time}:${tooltipMode}:${colors.grid}`;
     if (this.chart && this.chartSignature === signature) {
       return;
     }
