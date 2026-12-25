@@ -1,6 +1,6 @@
 # 68. Каталог метрик приходит из Flatline — фронт
 
-Создан 25.12.2026. Статус: код написан и проверен, не закоммичен, не выкачен.
+Создан 25.12.2026. Статус: выкачен и проверен на проде 25.12.2026.
 
 - **Главный план:** `flatline/plans/14-metrics-catalog-config.design-doc.md` — причины, формат конфига, свёртки, порядок выката.
 - Парный: [megaapp-back/plans/68-metrics-catalog-from-flatline.implementation-plan.md](../../megaapp-back/plans/68-metrics-catalog-from-flatline.implementation-plan.md).
