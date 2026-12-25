@@ -139,6 +139,15 @@ export const SPREAD_CAPTURE_BOT_V4_METRICS_DEFINITION: MetricsServiceDefinition 
             ru: 'Текущий потолок цены входа в пунктах — ступень лестницы CASH_PRICE_LADDER, выбранная по collateral_balance (подъём на ступень выше — с гистерезисом CASH_LADDER_RESUME_BUFFER_USD). Чем меньше денег, тем ниже потолок; на нулевой ступени он равен 0 и покупки заблокированы полностью (см. capital_preservation_active). Если лестница не настроена, равен плоскому MAX_ENTRY_BID_PTS.',
           },
         }),
+        metric('cash_ladder_peak_usd', {
+          label: { en: 'Cash Ladder Peak', ru: 'Максимум баланса для лестницы' },
+          color: MetricColor.Lime600,
+          aggregation: 'last',
+          description: {
+            en: "The highest collateral_balance the bot remembers: the whole CASH_PRICE_LADDER climbs behind it, and its top rung starts CASH_LADDER_TRAIL_GAP_USD below it (but never below the floor set in the config). It grows with the balance and does not follow it down; it drops only by the amount of a withdrawal the bot has recognized, or after a manual reset. If the balance is far below it, entry_price_ceiling_pts is lowered. Empty if trailing is off (the bot's plans/60).",
+            ru: 'Самый высокий collateral_balance, который помнит бот: за ним вверх едет вся лестница CASH_PRICE_LADDER, её верхняя ступень начинается на CASH_LADDER_TRAIL_GAP_USD ниже (но не ниже порога из конфига). Растёт вместе с балансом, вниз за ним не идёт; снижается только на сумму вывода, который бот распознал, или после ручного сброса. Если баланс намного ниже, entry_price_ceiling_pts снижен. Пусто — подвижная лестница выключена (plans/60 бота).',
+          },
+        }),
       ],
     },
     {
