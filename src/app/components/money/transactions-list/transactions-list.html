@@ -3,10 +3,11 @@
           [padding]="4">
     <div class="flex items-center justify-between mb-1">
       <block-title [titleInput]="t$$().money.transactions.title"
-                   [heightPxInput]="heightPx$$()"
+                   [heightPxInput]="savedHeightPx$$()"
                    [minHeightPxInput]="minHeightPx"
                    [maxHeightPxInput]="maxHeightPx"
-                   (heightPxOutput)="heightPx$$.set($event)" />
+                   (heightPxOutput)="savedHeightPx$$.set($event)"
+                   (previewHeightPxOutput)="heightPx$$.set($event)" />
       @if (!isPageScroll$$()) {
         <div class="flex items-center gap-2">
           <v-button surface="flat"

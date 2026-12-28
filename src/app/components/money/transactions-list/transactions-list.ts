@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -27,6 +28,7 @@ import { Fab, FabTone } from '@app/shared/components/fab/fab';
 import { FormModal } from '@app/shared/components/form-modal/form-modal';
 import { SwipeRow } from '@app/shared/components/swipe-row/swipe-row';
 import { sumDayTotals } from '@app/shared/day-totals';
+import { isInMonthRange } from '@app/shared/money-chart-range';
 import { SeriesChart, filterByEnabledSeries } from '@app/shared/money-series';
 import { areArraysShallowEqual, convertAmount, parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
@@ -39,6 +41,7 @@ import {
   Transaction,
   TransactionKind,
 } from '@app/shared/types';
+import { itemAt } from '@app/shared/utils';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
@@ -139,10 +142,20 @@ export class TransactionsList {
     if (!this.isLinkedToCharts$$()) return;
     this.moneyService.enabledExpenseSeriesIds$$();
     this.moneyService.enabledIncomeSeriesIds$$();
+    this.moneyComputeService.seriesMonthRange$$();
     untracked(() => this.scrollContainerElem()?.nativeElement.scrollTo({ top: 0 }));
   });
 
-  protected readonly groupedTransactions$$ = computed(() => this.groupTransactionsByDate());
+  private readonly groupedTransactions$$ = computed(() => this.groupTransactionsByDate());
+
+  // The "follow charts" mode also keeps only the period the charts show. Whole days are cut from the
+  // groups built above, so dragging the range slider never filters or groups the transactions again.
+  private readonly visibleGroups$$ = computed(() => {
+    const groups = this.groupedTransactions$$();
+    const range = this.isLinkedToCharts$$() ? this.moneyComputeService.seriesMonthRange$$() : null;
+    return range ? groups.filter((group) => isInMonthRange(group.date, range)) : groups;
+  });
+
   protected readonly isDeleteConfirmOpen$$ = signal(false);
 
   private readonly pendingDeleteId$$ = signal<number | null>(null);
@@ -163,7 +176,9 @@ export class TransactionsList {
   protected readonly rowHeightPx$$ = computed(() => (this.deviceInfoService.isTouch$$() ? 48 : 32));
   protected readonly actionButton$$ = injectRowActionButtonSize();
 
-  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).transactionsListHeightPx$$;
+  protected readonly savedHeightPx$$ = inject(MoneyLayoutPrefsService).transactionsListHeightPx$$;
+  // The shown height: the saved one, or the one being tried in the block settings.
+  protected readonly heightPx$$ = linkedSignal(() => this.savedHeightPx$$());
   protected readonly minHeightPx = MIN_TRANSACTIONS_LIST_HEIGHT_PX;
   protected readonly maxHeightPx = MAX_TRANSACTIONS_LIST_HEIGHT_PX;
 
@@ -185,7 +200,7 @@ export class TransactionsList {
   protected readonly revealedDayTotals$$ = signal<ReadonlySet<string>>(new Set());
 
   private readonly groupMeasurements$$ = computed<GroupMeasurement[]>(() => {
-    const groups = this.groupedTransactions$$();
+    const groups = this.visibleGroups$$();
     const rowHeight = this.rowHeightPx$$();
     let y = 0;
     return groups.map((group) => {
@@ -222,6 +237,7 @@ export class TransactionsList {
   protected readonly dayTotalsByDate$$ = computed(() => {
     const totalsByDate = new Map<string, DayTotalsDisplay>();
     for (const { group } of this.visibleMeasurements$$()) {
+      if (!this.hasUsefulTotals(group.transactions)) continue;
       const totals = sumDayTotals(group.transactions, (transaction) =>
         this.toDisplayAmount(transaction.accountId, transaction.amount, transaction.dateISO),
       );
@@ -456,6 +472,14 @@ export class TransactionsList {
 
   private getAmountSign(kind: TransactionKind): AmountSign {
     return kind === TransactionKind.INCOME ? '+' : kind === TransactionKind.EXPENSE ? '-' : '';
+  }
+
+  // A lone transaction already shown in the display currency would only be repeated by the day totals.
+  private hasUsefulTotals(transactions: readonly Transaction[]): boolean {
+    if (transactions.length > 1) return true;
+    if (this.convertToUnifiedCurrency$$()) return false;
+    const currency = this.currencyByAccountId$$().get(itemAt(transactions, 0).accountId);
+    return currency !== undefined && currency.ticker !== this.displayCurrency$$();
   }
 
   // The amount in the display currency, at the rates last known on or before the date. An account

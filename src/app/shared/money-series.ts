@@ -115,6 +115,21 @@ export function hasEnabledSeries(refs: readonly SeriesRef[], enabled: EnabledSer
   return refs.some((ref) => enabled[ref.chart].has(ref.id));
 }
 
+// The checked ids after checking or unchecking `ids`. Every other one keeps its state: a series that is
+// not in the legend now (nothing to show for the chosen period) comes back as it was left.
+export function withSeriesChecked(
+  enabledIds: ReadonlySet<number>,
+  ids: readonly number[],
+  isChecked: boolean,
+): Set<number> {
+  const updated = new Set(enabledIds);
+  for (const id of ids) {
+    if (isChecked) updated.add(id);
+    else updated.delete(id);
+  }
+  return updated;
+}
+
 // The transactions that feed at least one checked series — what the list shows when it follows the charts.
 export function filterByEnabledSeries(
   transactions: readonly Transaction[],

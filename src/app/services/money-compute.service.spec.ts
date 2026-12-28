@@ -26,6 +26,8 @@ interface MoneyServiceFakeInput {
   assets?: Asset[];
   displayCurrency?: string;
   rates?: Record<string, number> | null;
+  chartRange?: [string | null, string | null];
+  yearlyMode?: boolean;
 }
 
 function createMoneyServiceFake(input: MoneyServiceFakeInput = {}) {
@@ -36,6 +38,9 @@ function createMoneyServiceFake(input: MoneyServiceFakeInput = {}) {
     categories$$: signal(input.categories ?? []),
     assets$$: signal(input.assets ?? []),
     displayCurrency$$: signal(input.displayCurrency ?? 'RUB'),
+    chartRangeStart$$: signal(input.chartRange?.[0] ?? null),
+    chartRangeEnd$$: signal(input.chartRange?.[1] ?? null),
+    yearlyMode$$: signal(input.yearlyMode ?? false),
     getRatesForDate: (_dateISO: string) => input.rates ?? null,
   };
   return fake as unknown as MoneyService;
@@ -414,6 +419,61 @@ describe('MoneyComputeService series shares', () => {
   });
 });
 
+describe('MoneyComputeService chosen period', () => {
+  const history: MoneyServiceFakeInput = {
+    currencies: [RUB],
+    accounts: [account({ id: 1 })],
+    categories: [
+      { id: 1, name: 'Uncategorized', categoryType: CategoryType.EXPENSE, parentId: null },
+      { id: 2, name: 'Еда', categoryType: CategoryType.EXPENSE, parentId: null },
+      { id: 3, name: 'Зарплата', categoryType: CategoryType.INCOME, parentId: null },
+    ],
+    transactions: [
+      tx({ id: 1, dateISO: '2020-11-10', categoryId: 1 }),
+      tx({ id: 2, dateISO: '2020-12-10', kind: TransactionKind.INCOME, categoryId: 3 }),
+      tx({ id: 3, dateISO: '2021-01-10', categoryId: 2 }),
+      tx({ id: 4, dateISO: '2021-02-10', categoryId: 2 }),
+    ],
+  };
+  const expenseNames = (service: MoneyComputeService) =>
+    service.visibleExpenseChartData$$().categories.map((category) => category.name);
+
+  it('is the whole history when no month is saved', () => {
+    const service = setup(history);
+    expect(service.chartMonths$$()).toEqual(['2020-11', '2020-12', '2021-01', '2021-02']);
+    expect(service.chartRangeIndexes$$()).toEqual([0, 3]);
+    expect(service.chartMonthRange$$()).toBeNull();
+    expect(expenseNames(service)).toEqual(['Uncategorized', 'Еда']);
+  });
+
+  it('leaves the series without values in the period out of both charts', () => {
+    const service = setup({ ...history, chartRange: ['2021-01', null] });
+    expect(service.chartRangeIndexes$$()).toEqual([2, 3]);
+    expect(service.seriesMonthRange$$()).toEqual(['2021-01', '2021-02']);
+    expect(expenseNames(service)).toEqual(['Еда']);
+    expect(service.visibleIncomeChartData$$().categorySeries).toEqual([]);
+  });
+
+  it('is ignored by the expense and income charts when they show years', () => {
+    const service = setup({ ...history, chartRange: ['2021-01', null], yearlyMode: true });
+    expect(service.chartMonthRange$$()).toEqual(['2021-01', '2021-02']);
+    expect(service.seriesMonthRange$$()).toBeNull();
+    expect(expenseNames(service)).toEqual(['Uncategorized', 'Еда']);
+  });
+
+  it('falls back to the edge for a saved month that is not there any more', () => {
+    const service = setup({ ...history, chartRange: ['2019-01', '2020-12'] });
+    expect(service.chartRangeIndexes$$()).toEqual([0, 1]);
+    expect(service.chartMonthRange$$()).toEqual(['2020-11', '2020-12']);
+  });
+
+  it('has no months and no range without data', () => {
+    const service = setup();
+    expect(service.chartRangeIndexes$$()).toEqual([0, 0]);
+    expect(service.chartMonthRange$$()).toBeNull();
+  });
+});
+
 describe('MoneyComputeService.incomeChartData$$', () => {
   it('leaves out income categories hidden on charts, gift incomes and incomes without a category', () => {
     const categories: Category[] = [
@@ -466,17 +526,14 @@ describe('MoneyComputeService.incomeChartData$$', () => {
     expect(result.categorySeries.find((s) => s.categoryName === 'Зарплата')!.values).toEqual([1000]);
   });
 
-  it('always includes a Дивиденды series, even when it is all zero', () => {
+  it('leaves out the Дивиденды series when there are no dividends', () => {
     const service = setup({
       currencies: [RUB],
       accounts: [account({ id: 1 })],
       categories: [{ id: 1, name: 'Зарплата', categoryType: CategoryType.INCOME, parentId: null }],
       transactions: [tx({ id: 1, dateISO: '2026-01-10', kind: TransactionKind.INCOME, amount: 1000, categoryId: 1 })],
     });
-    const result = service.incomeChartData$$();
-    const dividends = result.categorySeries.find((s) => s.categoryName === 'Дивиденды');
-    expect(dividends).toBeDefined();
-    expect(dividends!.values.every((v) => v === 0)).toBe(true);
+    expect(service.incomeChartData$$().categorySeries.map((s) => s.categoryName)).toEqual(['Зарплата']);
   });
 
   it('splits FIFO-matched sell PnL proportionally across the matched buy lots', () => {

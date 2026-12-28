@@ -9,6 +9,7 @@ import {
   filterByEnabledSeries,
   hasEnabledSeries,
   seriesOrderIndex,
+  withSeriesChecked,
 } from './money-series';
 import { Category, CategoryType, Transaction, TransactionKind } from './types';
 
@@ -215,6 +216,20 @@ describe('hasEnabledSeries', () => {
     expect(hasEnabledSeries([expenseSeries(4)], enabled)).toBe(false);
     expect(hasEnabledSeries([incomeSeries(1)], enabled)).toBe(false);
     expect(hasEnabledSeries([], enabled)).toBe(false);
+  });
+});
+
+describe('withSeriesChecked', () => {
+  it('checks and unchecks the given series only, leaving the ones out of the legend as they were', () => {
+    const checkedOutOfLegend = 9;
+    expect([...withSeriesChecked(new Set([1, checkedOutOfLegend]), [1, 2], true)].sort()).toEqual([1, 2, 9]);
+    expect([...withSeriesChecked(new Set([1, 2, checkedOutOfLegend]), [1, 2], false)]).toEqual([9]);
+  });
+
+  it('does not change the set it was given', () => {
+    const enabled = new Set([1]);
+    withSeriesChecked(enabled, [1], false);
+    expect([...enabled]).toEqual([1]);
   });
 });
 

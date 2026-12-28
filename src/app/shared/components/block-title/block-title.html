@@ -26,10 +26,14 @@
         <span>{{ t$$().common.height }}</span>
         <span>{{ draftHeightPx$$() }}px</span>
       </div>
-      <v-slider [min]="minHeightPxInput()"
-                [max]="maxHeightPxInput()"
-                [value]="draftHeightPx$$()"
-                (valueChange)="onSliderChange($event)" />
+      <!-- Only while open: a slider corrects an out-of-range value by itself, and that would be a preview. -->
+      @if (isModalOpen$$()) {
+        <v-slider [min]="minHeightPxInput()"
+                  [max]="maxHeightPxInput()"
+                  [value]="draftHeightPx$$()"
+                  (valueChange)="onSliderChange($event)"
+                  (keydown.enter)="onSliderEnter($event)" />
+      }
     </div>
 
     <div class="flex justify-end gap-2">

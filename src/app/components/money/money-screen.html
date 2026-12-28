@@ -137,7 +137,7 @@
                   <div class="animate-spin w-4 h-4 border-2 rounded-full"
                        style="border-color: var(--v-color-primary); border-top-color: transparent;"></div>
                 </div>
-              } @else if (allChartMonths$$().length > 1) {
+              } @else if (chartMonths$$().length > 1) {
                 <div class="v-theme-transition pt-2 border-t border-[var(--v-color-border-subtle)]">
                   <div class="flex justify-between mb-2 text-xs text-[color:var(--v-color-text-muted)]">
                     <span>{{ sliderStartLabel$$() }}</span>
@@ -175,7 +175,6 @@
               [padding]="3">
         @defer (when isDataReady$$(); prefetch on immediate) {
           <expense-chart [dataInput]="expenseChartData$$()"
-                         [monthRangeInput]="monthRangeForCharts$$()"
                          [currencySymbolInput]="displayCurrencySymbol$$()"
                          [currencyTickerInput]="displayCurrency$$()" />
         } @placeholder {
@@ -192,7 +191,6 @@
               [padding]="3">
         @defer (when isDataReady$$(); prefetch on immediate) {
           <income-chart [dataInput]="incomeChartData$$()"
-                        [monthRangeInput]="monthRangeForCharts$$()"
                         [currencySymbolInput]="displayCurrencySymbol$$()" />
         } @placeholder {
           <div class="flex items-center justify-center"

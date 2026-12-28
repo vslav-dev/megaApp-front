@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -28,7 +29,12 @@ import {
   formatMonthYearLabel,
 } from '@app/shared/chart-config';
 import { ChartColors } from '@app/shared/chart-colors';
-import { EXPENSE_VIRTUAL_SERIES, EXPENSE_SERIES_ORDER, seriesOrderIndex } from '@app/shared/money-series';
+import {
+  EXPENSE_VIRTUAL_SERIES,
+  EXPENSE_SERIES_ORDER,
+  seriesOrderIndex,
+  withSeriesChecked,
+} from '@app/shared/money-series';
 import { convertAmount } from '@app/shared/money-utils';
 import { ExpenseChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
@@ -61,17 +67,19 @@ interface ExpenseChartSeries {
   imports: [BlockTitle, VButton, VCheckbox, VInput, VToggle],
 })
 export class ExpenseChart implements AfterViewInit, OnDestroy {
+  // Already cut to the chosen period: the chart and its legend show all of it.
   public readonly dataInput = input.required<ExpenseChartData>();
   public readonly currencySymbolInput = input<string>('₽');
   public readonly currencyTickerInput = input<string>('RUB');
-  public readonly monthRangeInput = input<[string, string] | null>(null);
 
   protected readonly chartCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('chartCanvas');
   protected readonly yMaxElem = viewChild.required<VInput>('yMaxElem');
   protected readonly chart$$ = signal<Chart | null>(null);
   protected readonly enabledIds$$ = computed(() => this.moneyService.enabledExpenseSeriesIds$$());
   protected readonly yearlyMode$$ = computed(() => this.moneyService.yearlyMode$$());
-  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).expenseChartHeightPx$$;
+  protected readonly savedHeightPx$$ = inject(MoneyLayoutPrefsService).expenseChartHeightPx$$;
+  // The shown height: the saved one, or the one being tried in the block settings.
+  protected readonly heightPx$$ = linkedSignal(() => this.savedHeightPx$$());
   protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
@@ -111,7 +119,15 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   private lastColors: ChartColors | null = null;
 
   private yearBoundaries: { year: string; startIdx: number; endIdx: number }[] = [];
-  protected readonly hoveredCategoryName$$ = signal<string | null>(null);
+  // Reset once the hovered series leaves the legend: a removed row sends no mouseleave, and the
+  // other bars would stay dimmed.
+  protected readonly hoveredCategoryName$$ = linkedSignal<ExpenseChartSeries[], string | null>({
+    source: () => this.allSeriesList$$(),
+    computation: (series, previous) => {
+      const hovered = previous?.value ?? null;
+      return series.some((s) => s.categoryName === hovered) ? hovered : null;
+    },
+  });
   private readonly categoryHighlight = createCategoryHoverHighlight(this.hoveredCategoryName$$);
   // The dataset colors are scriptable functions Chart.js only re-evaluates on an explicit
   // update, so any hoveredCategoryName$$ write — from the canvas or from a legend row below —
@@ -154,7 +170,6 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     const activeSeries = this.activeSeries$$();
     const yearly = this.yearlyMode$$();
     const ymax = this.yMaxInput$$();
-    const monthRange = this.monthRangeInput();
     const seriesColors = this.moneyComputeService.expenseSeriesColors$$();
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
@@ -167,7 +182,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     }
     this.lastColors = colors;
     if (!chart) return;
-    this.rebuildChartDatasets(chart, data, activeSeries, yearly, ymax, monthRange, colors, seriesColors);
+    this.rebuildChartDatasets(chart, data, activeSeries, yearly, ymax, colors, seriesColors);
   });
 
   private readonly yearSeparatorPlugin: Plugin = {
@@ -272,19 +287,12 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
   }
 
   protected toggleAll(): void {
-    this.moneyService.setEnabledExpenseSeriesIds(
-      this.allEnabled$$() ? new Set() : new Set(this.allSeriesList$$().map((s) => s.categoryId)),
-    );
+    const ids = this.allSeriesList$$().map((s) => s.categoryId);
+    this.moneyService.setEnabledExpenseSeriesIds(withSeriesChecked(this.enabledIds$$(), ids, !this.allEnabled$$()));
   }
 
   protected toggleCategory(categoryId: number, checked: boolean): void {
-    const updated = new Set(this.enabledIds$$());
-    if (checked) {
-      updated.add(categoryId);
-    } else {
-      updated.delete(categoryId);
-    }
-    this.moneyService.setEnabledExpenseSeriesIds(updated);
+    this.moneyService.setEnabledExpenseSeriesIds(withSeriesChecked(this.enabledIds$$(), [categoryId], checked));
   }
 
   protected isCategoryEnabled(categoryId: number): boolean {
@@ -313,18 +321,10 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     activeSeries: ExpenseChartSeries[],
     yearly: boolean,
     yMaxRaw: string,
-    monthRange: [string, string] | null,
     colors: ChartColors,
     seriesColors: ReadonlyMap<number, SeriesColor>,
   ): void {
-    const effectiveData: ExpenseChartData =
-      !yearly && monthRange !== null
-        ? {
-            categories: data.categories,
-            monthRows: data.monthRows.filter((r) => r.period >= monthRange[0] && r.period <= monthRange[1]),
-          }
-        : data;
-    const months = effectiveData.monthRows.map((r) => r.period);
+    const months = data.monthRows.map((r) => r.period);
     let labels: string[];
     let yearlyValues: Map<number, number[]> | null = null;
 
@@ -344,7 +344,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
         const yearVals = new Array<number>(yearLabels.length).fill(0);
         months.forEach((m, i) => {
           const year = m.substring(0, 4);
-          const row = effectiveData.monthRows[i];
+          const row = data.monthRows[i];
           const val =
             s.categoryId === EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED
               ? (row?.uncategorizedAmount ?? 0)
@@ -384,7 +384,7 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
       const seriesValues: number[] = yearly
         ? yearlyValues!.get(series.categoryId)!
         : months.map((_, i) => {
-            const row = effectiveData.monthRows[i];
+            const row = data.monthRows[i];
             return series.categoryId === EXPENSE_VIRTUAL_SERIES.UNCATEGORIZED
               ? (row?.uncategorizedAmount ?? 0)
               : (row?.categoryAmounts[series.categoryId] ?? 0);

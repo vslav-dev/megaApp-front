@@ -266,7 +266,7 @@ export const en = {
     },
     settings: 'Settings',
     displayCurrency: 'Display currency',
-    linkTransactionsToCharts: 'Transactions follow chart checkboxes',
+    linkTransactionsToCharts: 'Transactions by chart checkboxes and period',
     selected: (range: string) => `Selected: ${range}`,
     update: 'Update',
     create: 'Create',
@@ -426,7 +426,7 @@ export const en = {
     transactions: {
       title: 'Transactions',
       new: 'New transaction',
-      noMatching: 'No transactions match the checked chart categories.',
+      noMatching: 'No transactions for these checkboxes and period.',
       noTransactions: 'No transactions found.',
       deleteConfirm: 'Are you sure you want to delete this transaction?',
       shares: (quantity: string, ticker: string) => `${quantity} shares ${ticker}`,

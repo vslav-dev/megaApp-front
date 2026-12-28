@@ -15,11 +15,15 @@ import { I18nService } from '@app/services/i18n.service';
 })
 export class BlockTitle {
   public readonly titleInput = input.required<string>();
+  // The saved height.
   public readonly heightPxInput = input.required<number>();
   public readonly minHeightPxInput = input.required<number>();
   public readonly maxHeightPxInput = input.required<number>();
 
+  // The height to save.
   public readonly heightPxOutput = output<number>();
+  // The height to show while it is being chosen; on cancel, the saved one again.
+  public readonly previewHeightPxOutput = output<number>();
 
   protected readonly deviceInfoService = inject(DeviceInfoService);
   protected readonly t$$ = inject(I18nService).t$$;
@@ -35,6 +39,14 @@ export class BlockTitle {
   // The slider emits fractional values while dragging; heights are whole pixels.
   protected onSliderChange(value: number): void {
     this.draftHeightPx$$.set(Math.round(value));
+    this.previewHeightPxOutput.emit(this.draftHeightPx$$());
+  }
+
+  // The key is consumed here: closing the modal returns focus to the settings button, and the same
+  // press would open it again.
+  protected onSliderEnter(event: Event): void {
+    event.preventDefault();
+    this.save();
   }
 
   protected save(): void {
@@ -43,6 +55,7 @@ export class BlockTitle {
   }
 
   protected cancel(): void {
+    this.previewHeightPxOutput.emit(this.heightPxInput());
     this.isModalOpen$$.set(false);
   }
 }

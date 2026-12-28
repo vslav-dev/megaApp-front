@@ -1,6 +1,7 @@
 import { Service, Signal, computed, inject, signal } from '@angular/core';
 import { I18nService } from '@app/services/i18n.service';
 import { SeriesColor, SeriesColorInput, assignSeriesColors } from '@app/shared/categorical-palette';
+import { MonthRange, clipExpenseChart, clipIncomeChart } from '@app/shared/money-chart-range';
 import {
   EXPENSE_VIRTUAL_SERIES,
   INCOME_VIRTUAL_SERIES,
@@ -177,6 +178,62 @@ export class MoneyComputeService {
   public readonly incomeChartData$$: Signal<IncomeChartData> = computed(() => this.buildIncomeChartData());
 
   public readonly expenseChartData$$: Signal<ExpenseChartData> = computed(() => this.buildExpenseChartData());
+
+  // ── Chosen period ─────────────────────────────────────────────────────────
+
+  // Every month any of the charts has data for: the scale of the range slider.
+  public readonly chartMonths$$: Signal<string[]> = computed(() => {
+    const months = new Set<string>();
+    this.balanceChartData$$().dates.forEach((date) => months.add(date.substring(0, 7)));
+    this.incomeChartData$$().months.forEach((month) => months.add(month.substring(0, 7)));
+    this.expenseChartData$$().monthRows.forEach((row) => months.add(row.period));
+    return Array.from(months).sort();
+  });
+
+  // The slider thumbs as positions in chartMonths$$. A thumb with no saved month, or with one that is
+  // not there any more, stands at its edge.
+  public readonly chartRangeIndexes$$: Signal<[number, number]> = computed(
+    () => {
+      const months = this.chartMonths$$();
+      const startIdx = months.indexOf(this.moneyService.chartRangeStart$$() ?? '');
+      const endIdx = months.indexOf(this.moneyService.chartRangeEnd$$() ?? '');
+      return [Math.max(0, startIdx), endIdx === -1 ? Math.max(0, months.length - 1) : endIdx];
+    },
+    { equal: areArraysShallowEqual },
+  );
+
+  // Null: every month is chosen. Compared by content, so a transaction edit that leaves the period
+  // as it was does not look like a new choice.
+  public readonly chartMonthRange$$: Signal<MonthRange | null> = computed(
+    () => {
+      const months = this.chartMonths$$();
+      const [startIdx, endIdx] = this.chartRangeIndexes$$();
+      const start = months[startIdx];
+      const end = months[endIdx];
+      if (start === undefined || end === undefined) return null;
+      if (startIdx === 0 && endIdx === months.length - 1) return null;
+      return [start, end];
+    },
+    { equal: (a, b) => a === b || (a !== null && b !== null && areArraysShallowEqual(a, b)) },
+  );
+
+  // The period of the expense and income charts, and of the transactions list following them: by
+  // years they always show the whole history.
+  public readonly seriesMonthRange$$: Signal<MonthRange | null> = computed(() =>
+    this.moneyService.yearlyMode$$() ? null : this.chartMonthRange$$(),
+  );
+
+  public readonly visibleExpenseChartData$$: Signal<ExpenseChartData> = computed(() => {
+    const range = this.seriesMonthRange$$();
+    const data = this.expenseChartData$$();
+    return range ? clipExpenseChart(data, range) : data;
+  });
+
+  public readonly visibleIncomeChartData$$: Signal<IncomeChartData> = computed(() => {
+    const range = this.seriesMonthRange$$();
+    const data = this.incomeChartData$$();
+    return range ? clipIncomeChart(data, range) : data;
+  });
 
   // ── Bucket builder ────────────────────────────────────────────────────────
 
@@ -463,7 +520,6 @@ export class MoneyComputeService {
       }
       return values;
     };
-    valuesOf(INCOME_VIRTUAL_SERIES.DIVIDENDS);
 
     for (const [monthKey, accountMap] of Object.entries(buckets.income)) {
       const monthIdx = monthIndexMap.get(monthKey);
@@ -496,7 +552,7 @@ export class MoneyComputeService {
     const seriesTexts = this.t$$().money.series;
     const categorySeries: IncomeChartCategorySeries[] = [];
     for (const [seriesId, values] of seriesValues) {
-      if (seriesId !== INCOME_VIRTUAL_SERIES.DIVIDENDS && !values.some((v) => v !== 0)) continue;
+      if (!values.some((v) => v !== 0)) continue;
       categorySeries.push({
         categoryId: seriesId,
         categoryName:

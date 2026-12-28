@@ -1,10 +1,11 @@
 <div class="flex flex-col gap-3">
   <div class="flex items-center justify-between">
     <block-title [titleInput]="t$$().money.expenses.title"
-                 [heightPxInput]="heightPx$$()"
+                 [heightPxInput]="savedHeightPx$$()"
                  [minHeightPxInput]="minHeightPx"
                  [maxHeightPxInput]="maxHeightPx"
-                 (heightPxOutput)="heightPx$$.set($event)" />
+                 (heightPxOutput)="savedHeightPx$$.set($event)"
+                 (previewHeightPxOutput)="heightPx$$.set($event)" />
     <div class="flex items-center gap-2">
       @if (!yearlyMode$$()) {
         <v-input #yMaxElem
@@ -33,7 +34,9 @@
   </div>
 
   <div class="flex items-center gap-3 pt-0">
-    <div class="min-w-[63px]">
+    <!-- Nothing to check: the button is hidden but keeps its place, so the card does not change height. -->
+    <div class="min-w-[63px]"
+         [class.invisible]="!allSeriesList$$().length">
       <v-button class="shrink-0"
                 surface="flat"
                 width="100%"

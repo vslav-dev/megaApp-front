@@ -266,7 +266,7 @@ export const ru: Dictionary = {
     },
     settings: 'Настройки',
     displayCurrency: 'Валюта отображения',
-    linkTransactionsToCharts: 'Операции следуют галочкам графиков',
+    linkTransactionsToCharts: 'Операции по галочкам и периоду графиков',
     selected: (range: string) => `Выбрано: ${range}`,
     update: 'Сохранить',
     create: 'Создать',
@@ -426,7 +426,7 @@ export const ru: Dictionary = {
     transactions: {
       title: 'Операции',
       new: 'Новая операция',
-      noMatching: 'Нет операций по отмеченным на графиках категориям.',
+      noMatching: 'Нет операций по этим галочкам и периоду.',
       noTransactions: 'Операции не найдены.',
       deleteConfirm: 'Вы уверены, что хотите удалить эту операцию?',
       shares: (quantity: string, ticker: string) => `${quantity} шт. ${ticker}`,

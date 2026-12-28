@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   OnDestroy,
   signal,
   viewChild,
@@ -28,6 +29,7 @@ import {
   formatMonthYearLabel,
 } from '@app/shared/chart-config';
 import { ChartColors } from '@app/shared/chart-colors';
+import { withSeriesChecked } from '@app/shared/money-series';
 import { IncomeChartCategorySeries, IncomeChartData } from '@app/shared/types';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCheckbox } from '@ui-kit/components/v-checkbox/v-checkbox';
@@ -51,15 +53,17 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, L
   imports: [BlockTitle, VButton, VCheckbox],
 })
 export class IncomeChart implements AfterViewInit, OnDestroy {
+  // Already cut to the chosen period: the chart and its legend show all of it.
   public readonly dataInput = input.required<IncomeChartData>();
   public readonly currencySymbolInput = input<string>('₽');
-  public readonly monthRangeInput = input<[string, string] | null>(null);
 
   protected readonly chartCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('chartCanvas');
   protected readonly chart$$ = signal<Chart | null>(null);
   protected readonly enabledIds$$ = computed(() => this.moneyService.enabledIncomeSeriesIds$$());
   protected readonly yearlyMode$$ = computed(() => this.moneyService.yearlyMode$$());
-  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).incomeChartHeightPx$$;
+  protected readonly savedHeightPx$$ = inject(MoneyLayoutPrefsService).incomeChartHeightPx$$;
+  // The shown height: the saved one, or the one being tried in the block settings.
+  protected readonly heightPx$$ = linkedSignal(() => this.savedHeightPx$$());
   protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
@@ -77,7 +81,15 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
   // category palette, stay a cheap in-place mutation.
   private lastColors: ChartColors | null = null;
   private yearBoundaries: { year: string; startIdx: number; endIdx: number }[] = [];
-  protected readonly hoveredCategoryName$$ = signal<string | null>(null);
+  // Reset once the hovered series leaves the legend: a removed row sends no mouseleave, and the
+  // other bars would stay dimmed.
+  protected readonly hoveredCategoryName$$ = linkedSignal<IncomeChartCategorySeries[], string | null>({
+    source: () => this.dataInput().categorySeries,
+    computation: (series, previous) => {
+      const hovered = previous?.value ?? null;
+      return series.some((s) => s.categoryName === hovered) ? hovered : null;
+    },
+  });
   private readonly categoryHighlight = createCategoryHoverHighlight(this.hoveredCategoryName$$);
   // The dataset colors are scriptable functions Chart.js only re-evaluates on an explicit
   // update, so any hoveredCategoryName$$ write — from the canvas or from a legend row below —
@@ -97,7 +109,6 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     const data = this.dataInput();
     const activeSeries = this.activeCategorySeries$$();
     const yearly = this.yearlyMode$$();
-    const monthRange = this.monthRangeInput();
     const seriesColors = this.moneyComputeService.incomeSeriesColors$$();
     // Dataset colors here are category-identity colors, not theme colors — colors$$ is only
     // needed to detect a theme switch and recreate the chart so its grid/tick colors repaint.
@@ -110,7 +121,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     }
     this.lastColors = colors;
     if (!chart) return;
-    this.rebuildChartDatasets(chart, data, activeSeries, yearly, monthRange, colors, seriesColors);
+    this.rebuildChartDatasets(chart, data, activeSeries, yearly, colors, seriesColors);
   });
 
   private readonly yearSeparatorPlugin: Plugin = {
@@ -197,19 +208,12 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
   protected readonly allNoneLabel$$ = computed(() => (this.allEnabled$$() ? this.t$$().money.none : this.t$$().money.all));
 
   protected toggleAll(): void {
-    this.moneyService.setEnabledIncomeSeriesIds(
-      this.allEnabled$$() ? new Set() : new Set(this.dataInput().categorySeries.map((s) => s.categoryId)),
-    );
+    const ids = this.dataInput().categorySeries.map((s) => s.categoryId);
+    this.moneyService.setEnabledIncomeSeriesIds(withSeriesChecked(this.enabledIds$$(), ids, !this.allEnabled$$()));
   }
 
   protected toggleCategory(categoryId: number, checked: boolean): void {
-    const updated = new Set(this.enabledIds$$());
-    if (checked) {
-      updated.add(categoryId);
-    } else {
-      updated.delete(categoryId);
-    }
-    this.moneyService.setEnabledIncomeSeriesIds(updated);
+    this.moneyService.setEnabledIncomeSeriesIds(withSeriesChecked(this.enabledIds$$(), [categoryId], checked));
   }
 
   protected isCategoryEnabled(categoryId: number): boolean {
@@ -237,27 +241,9 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     data: IncomeChartData,
     activeSeries: IncomeChartCategorySeries[],
     yearly: boolean,
-    monthRange: [string, string] | null,
     colors: ChartColors,
     seriesColors: ReadonlyMap<number, SeriesColor>,
   ): void {
-    const effectiveData: IncomeChartData =
-      !yearly && monthRange !== null
-        ? (() => {
-            const [start, end] = monthRange;
-            const isInRange = data.months.map((m) => {
-              const ym = m.substring(0, 7);
-              return ym >= start && ym <= end;
-            });
-            return {
-              months: data.months.filter((_, i) => isInRange[i]),
-              categorySeries: data.categorySeries.map((s) => ({
-                ...s,
-                values: s.values.filter((_, i) => isInRange[i]),
-              })),
-            };
-          })()
-        : data;
     let labels: string[];
     let yearlyValues: Map<number, number[]> | null = null;
 
@@ -285,7 +271,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
     } else {
       this.yearBoundaries = [];
       const yearMap = new Map<string, { startIdx: number; endIdx: number }>();
-      effectiveData.months.forEach((m, i) => {
+      data.months.forEach((m, i) => {
         const year = m.substring(0, 4);
         const existing = yearMap.get(year);
         if (!existing) {
@@ -295,7 +281,7 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
         }
       });
       yearMap.forEach((bounds, year) => this.yearBoundaries.push({ year, ...bounds }));
-      labels = effectiveData.months.map((m) => formatMonthYearLabel(m, this.i18nService));
+      labels = data.months.map((m) => formatMonthYearLabel(m, this.i18nService));
     }
 
     chart.options.scales!['x']!.ticks!.callback = yearly
@@ -309,11 +295,9 @@ export class IncomeChart implements AfterViewInit, OnDestroy {
         const hovered = this.hoveredCategoryName$$();
         return hovered === null || hovered === series.categoryName ? color : dimColor;
       };
-      const monthlyValues =
-        effectiveData.categorySeries.find((s) => s.categoryId === series.categoryId)?.values ?? series.values;
       return {
         label: series.categoryName,
-        data: yearly ? yearlyValues!.get(series.categoryId)! : monthlyValues,
+        data: yearly ? yearlyValues!.get(series.categoryId)! : series.values,
         backgroundColor: resolveColor,
         hoverBackgroundColor: resolveColor,
         borderColor: color,

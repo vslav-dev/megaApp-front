@@ -1,10 +1,11 @@
 <div class="flex flex-col gap-3">
   <div class="flex items-center justify-between">
     <block-title [titleInput]="t$$().money.balances.chartTitle"
-                 [heightPxInput]="heightPx$$()"
+                 [heightPxInput]="savedHeightPx$$()"
                  [minHeightPxInput]="minHeightPx"
                  [maxHeightPxInput]="maxHeightPx"
-                 (heightPxOutput)="heightPx$$.set($event)" />
+                 (heightPxOutput)="savedHeightPx$$.set($event)"
+                 (previewHeightPxOutput)="heightPx$$.set($event)" />
     <div class="flex items-center gap-2">
       <v-toggle [items]="suspensionToggleItems$$()"
                 [value]="suspensionToggleValue()"

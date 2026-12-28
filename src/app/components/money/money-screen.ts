@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VCard } from '@ui-kit/components/v-card/v-card';
 import { VExpand } from '@ui-kit/components/v-expand/v-expand';
@@ -100,50 +100,27 @@ export class MoneyScreen implements OnInit {
     { id: 'EUR', label: '€' },
   ];
 
-  protected readonly balanceChartData$$ = this.moneyComputeService.balanceChartData$$;
-  protected readonly incomeChartData$$ = this.moneyComputeService.incomeChartData$$;
-  protected readonly expenseChartData$$ = this.moneyComputeService.expenseChartData$$;
+  protected readonly incomeChartData$$ = this.moneyComputeService.visibleIncomeChartData$$;
+  protected readonly expenseChartData$$ = this.moneyComputeService.visibleExpenseChartData$$;
 
-  protected readonly allChartMonths$$ = computed((): string[] => {
-    const set = new Set<string>();
-    this.balanceChartData$$().dates.forEach((d) => set.add(d.substring(0, 7)));
-    this.incomeChartData$$().months.forEach((m) => set.add(m.substring(0, 7)));
-    this.expenseChartData$$().monthRows.forEach((r) => set.add(r.period));
-    return Array.from(set).sort();
-  });
+  protected readonly chartMonths$$ = this.moneyComputeService.chartMonths$$;
+  protected readonly sliderRange$$: Signal<VSliderRangeValue> = this.moneyComputeService.chartRangeIndexes$$;
 
-  private readonly rangeStartIdx$$ = computed((): number => {
-    const months = this.allChartMonths$$();
-    const saved = this.moneyService.chartRangeStart$$();
-    if (!saved) return 0;
-    const idx = months.indexOf(saved);
-    return idx >= 0 ? idx : 0;
-  });
+  protected readonly chartRangeSliderMax$$ = computed(() => Math.max(0, this.chartMonths$$().length - 1));
 
-  private readonly rangeEndIdx$$ = computed((): number => {
-    const months = this.allChartMonths$$();
-    const saved = this.moneyService.chartRangeEnd$$();
-    if (!saved) return months.length > 0 ? months.length - 1 : 0;
-    const idx = months.indexOf(saved);
-    return idx >= 0 ? idx : months.length > 0 ? months.length - 1 : 0;
-  });
-
-  protected readonly sliderRange$$ = computed((): VSliderRangeValue => [this.rangeStartIdx$$(), this.rangeEndIdx$$()]);
-
-  protected readonly chartRangeSliderMax$$ = computed(() => Math.max(0, this.allChartMonths$$().length - 1));
-
-  protected readonly chartRangeSliderValueList$$ = computed(() => this.allChartMonths$$().map((_, i) => i));
+  protected readonly chartRangeSliderValueList$$ = computed(() => this.chartMonths$$().map((_, i) => i));
 
   protected readonly sliderStartLabel$$ = computed((): string =>
-    this.formatSliderMonth(this.allChartMonths$$()[this.rangeStartIdx$$()]),
+    this.formatSliderMonth(this.chartMonths$$()[this.sliderRange$$()[0]]),
   );
 
   protected readonly sliderEndLabel$$ = computed((): string =>
-    this.formatSliderMonth(this.allChartMonths$$()[this.rangeEndIdx$$()]),
+    this.formatSliderMonth(this.chartMonths$$()[this.sliderRange$$()[1]]),
   );
 
   protected readonly sliderRangeLabel$$ = computed((): string => {
-    const total = this.rangeEndIdx$$() - this.rangeStartIdx$$() + 1;
+    const [startIdx, endIdx] = this.sliderRange$$();
+    const total = endIdx - startIdx + 1;
     if (total <= 0) return '';
     const y = Math.floor(total / 12);
     const m = total % 12;
@@ -155,14 +132,10 @@ export class MoneyScreen implements OnInit {
   });
 
   protected readonly balanceChartDataClipped$$ = computed((): BalanceChartData => {
-    const data = this.balanceChartData$$();
-    const months = this.allChartMonths$$();
-    const startIdx = this.rangeStartIdx$$();
-    const endIdx = this.rangeEndIdx$$();
-    if (startIdx === 0 && endIdx === months.length - 1) return data;
-    const start = months[startIdx];
-    const end = months[endIdx];
-    if (start === undefined || end === undefined) return { dates: [], totals: [], accountSeries: [] };
+    const data = this.moneyComputeService.balanceChartData$$();
+    const range = this.moneyComputeService.chartMonthRange$$();
+    if (!range) return data;
+    const [start, end] = range;
     const i0 = data.dates.findIndex((d) => d.substring(0, 7) >= start);
     // Dates ascend, so the last one within the range sits right before the first one past it.
     const firstPastEnd = data.dates.findIndex((d) => d.substring(0, 7) > end);
@@ -179,18 +152,8 @@ export class MoneyScreen implements OnInit {
     };
   });
 
-  protected readonly monthRangeForCharts$$ = computed((): [string, string] | null => {
-    const months = this.allChartMonths$$();
-    const startIdx = this.rangeStartIdx$$();
-    const endIdx = this.rangeEndIdx$$();
-    const start = months[startIdx];
-    const end = months[endIdx];
-    if (start === undefined || end === undefined || (startIdx === 0 && endIdx === months.length - 1)) return null;
-    return [start, end];
-  });
-
   protected onChartRangeChange(range: VSliderRangeValue): void {
-    const months = this.allChartMonths$$();
+    const months = this.chartMonths$$();
     const [startIdx, endIdx] = range;
     const maxIdx = months.length - 1;
     this.moneyService.setChartRange(

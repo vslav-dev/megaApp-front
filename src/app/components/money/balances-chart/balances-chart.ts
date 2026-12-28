@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -61,7 +62,9 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
   protected readonly showByAccount$$ = computed(() => this.moneyService.showByAccount$$());
   protected readonly suspensionFilter$$ = computed(() => this.moneyService.suspensionFilter$$());
   protected readonly disabledAccountIds$$ = computed(() => this.moneyService.disabledAccountIds$$());
-  protected readonly heightPx$$ = inject(MoneyLayoutPrefsService).balancesChartHeightPx$$;
+  protected readonly savedHeightPx$$ = inject(MoneyLayoutPrefsService).balancesChartHeightPx$$;
+  // The shown height: the saved one, or the one being tried in the block settings.
+  protected readonly heightPx$$ = linkedSignal(() => this.savedHeightPx$$());
   protected readonly minHeightPx = MIN_MONEY_CHART_HEIGHT_PX;
   protected readonly maxHeightPx = MAX_MONEY_CHART_HEIGHT_PX;
 
