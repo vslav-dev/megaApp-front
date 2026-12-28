@@ -7,51 +7,34 @@ interface CrosshairTooltip {
   hasValue?: (chart: Chart, index: number) => boolean;
 }
 
-// Each instance owns one group of charts with matching category labels.
-export function createCategorySyncCrosshair(): {
+export interface CrosshairState {
+  label: string | null;
+  // Data points and tooltips are shown for a hovered label only, not for a merely selected one.
+  isHovered: boolean;
+  tooltipsEnabled: boolean;
+}
+
+// Each instance owns one group of charts with matching category labels. It draws the state it is given
+// and reports the label under the pointer; which label to show is up to the owner.
+export function createCategorySyncCrosshair(onHover: (label: string | null) => void): {
   plugin: (tooltip: CrosshairTooltip) => Plugin;
-  setSelectedDate: (date: string | null) => void;
-  setTooltipsEnabled: (enabled: boolean) => void;
+  update: (state: CrosshairState) => void;
 } {
   const charts = new Set<Chart>();
-  let hoveredDate: unknown = null;
-  let selectedDate: string | null = null;
-  let frame: number | null = null;
-  let tooltipsEnabled = true;
-
-  function requestRedraw(): void {
-    if (frame !== null) return;
-    frame = requestAnimationFrame(() => {
-      frame = null;
-      for (const chart of charts) chart.draw();
-    });
-  }
-
-  function setHoveredDate(next: unknown): void {
-    if (hoveredDate === next) return;
-    hoveredDate = next;
-    requestRedraw();
-  }
+  let state: CrosshairState = { label: null, isHovered: false, tooltipsEnabled: true };
 
   function getIndex(chart: Chart): number {
-    const date = hoveredDate ?? selectedDate;
-    return date === null ? -1 : (chart.data.labels?.indexOf(date) ?? -1);
+    return state.label === null ? -1 : (chart.data.labels?.indexOf(state.label) ?? -1);
   }
 
   function outsidePointer(event: PointerEvent): void {
-    if (![...charts].some((chart) => chart.canvas === event.target)) setHoveredDate(null);
+    if (![...charts].some((chart) => chart.canvas === event.target)) onHover(null);
   }
 
   return {
-    setSelectedDate(date) {
-      if (selectedDate === date) return;
-      selectedDate = date;
-      requestRedraw();
-    },
-    setTooltipsEnabled(enabled) {
-      if (tooltipsEnabled === enabled) return;
-      tooltipsEnabled = enabled;
-      requestRedraw();
+    update(next) {
+      state = next;
+      for (const chart of charts) chart.draw();
     },
     plugin: ({ datasets, anchorDataset, hasValue }) => ({
       id: 'categorySyncCrosshair',
@@ -63,15 +46,13 @@ export function createCategorySyncCrosshair(): {
         charts.delete(chart);
         if (charts.size > 0) return;
         document.removeEventListener('pointerdown', outsidePointer);
-        if (frame !== null) cancelAnimationFrame(frame);
-        frame = null;
-        hoveredDate = null;
+        onHover(null);
       },
       beforeEvent(chart, args) {
         if (args.replay) return;
         const native = args.event.native;
         if (native?.type === 'touchend') {
-          setHoveredDate(null);
+          onHover(null);
           return false;
         }
         // Touch events keep tracking the finger even when the browser cancels its pointer events.
@@ -79,7 +60,7 @@ export function createCategorySyncCrosshair(): {
         if (native && 'pointerType' in native && native.pointerType === 'touch' && native.type !== 'click') return false;
         if (native?.type === 'touchmove' && !args.inChartArea) return false;
         if (args.event.type === 'mouseout' || !args.inChartArea) {
-          setHoveredDate(null);
+          onHover(null);
           return;
         }
         if (args.event.type !== 'mousemove' && args.event.type !== 'mousedown') return;
@@ -88,14 +69,15 @@ export function createCategorySyncCrosshair(): {
         const index = chart.scales['x']?.getValueForPixel(args.event.x);
         const labels = chart.data.labels ?? [];
         const snappedIndex = index === undefined ? -1 : Math.min(Math.max(index, 0), labels.length - 1);
-        setHoveredDate(labels[snappedIndex] ?? null);
+        const label = labels[snappedIndex];
+        onHover(typeof label === 'string' ? label : null);
         // The group owns hover inside the plot. Legend events still go through Chart.js.
         return false;
       },
       beforeDraw(chart) {
         const index = getIndex(chart);
         const active: ActiveDataPoint[] = [];
-        if (hoveredDate !== null && index >= 0 && (!hasValue || hasValue(chart, index))) {
+        if (state.isHovered && index >= 0 && (!hasValue || hasValue(chart, index))) {
           for (const datasetIndex of datasets) {
             const value = chart.data.datasets[datasetIndex]?.data[index];
             if (typeof value === 'number' && Number.isFinite(value) && chart.isDatasetVisible(datasetIndex)) {
@@ -108,8 +90,8 @@ export function createCategorySyncCrosshair(): {
         const element = anchor && chart.getDatasetMeta(anchor.datasetIndex).data[index];
         chart.setActiveElements(active);
         chart.tooltip?.setActiveElements(
-          tooltipsEnabled ? active : [],
-          tooltipsEnabled && element ? { x: element.x, y: element.y } : { x: 0, y: 0 },
+          state.tooltipsEnabled ? active : [],
+          state.tooltipsEnabled && element ? { x: element.x, y: element.y } : { x: 0, y: 0 },
         );
       },
       afterDatasetsDraw(chart) {

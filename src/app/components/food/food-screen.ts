@@ -10,6 +10,7 @@ import { HolidayAnchorDirective } from '@app/holidays/core/holiday-anchor.direct
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { FoodAddModalService, ModalState } from '@app/services/food/food-add-modal.service';
 import { FoodCatalogueService } from '@app/services/food/food-catalogue.service';
+import { FoodDayHighlightService } from '@app/services/food/food-day-highlight.service';
 import { syncProductHistoryWithUrl } from '@app/services/food/food-product-history-url';
 import { FoodFabLayer, FoodScreenMobileTab, FoodScreenModeService } from '@app/services/food/food-screen-mode.service';
 import { FoodSyncCoordinatorService } from '@app/services/food/food-sync-coordinator.service';
@@ -32,7 +33,7 @@ import { VModal } from '@ui-kit/components/v-modal/v-modal';
     DiaryEntryAddForm,
     CatalogueEntryEditForm,
   ],
-  providers: [FoodScreenModeService],
+  providers: [FoodScreenModeService, FoodDayHighlightService],
   host: {
     class: 'mt-2 px-2 w-full items-stretch gap-3',
     '[class.flex]': 'totalColumnCount$$() === 1',

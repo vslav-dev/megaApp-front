@@ -17,6 +17,12 @@ import { FoodDiaryService } from './food-diary.service';
 import { FoodProductHistoryStateService } from './food-product-history-state.service';
 import { FoodSettingsService } from './food-settings.service';
 
+// Both ends included.
+export interface DayPeriod {
+  startIso: string;
+  endIso: string;
+}
+
 const LIVE_WINDOW_DAYS = 3;
 
 // Fallback for a stale pre-migration localStorage cache / an older server build's response, neither
@@ -115,6 +121,15 @@ export class FoodStatsService extends BaseFoodService {
 
   public readonly selectedDateIdxStart$$: WritableSignal<number> = signal(0);
   public readonly selectedDateIdxEnd$$: WritableSignal<number> = signal(0);
+
+  // The weeks or months the charts show for the selected range; null while it is short enough for days.
+  private readonly shownAggregated$$: Signal<AggregatedChartData | null> = computed(() => {
+    const endExclusive = Math.min(this.selectedDateIdxEnd$$() + 1, this.statsChartData$$().dates.length);
+    const daysCount = endExclusive - this.selectedDateIdxStart$$();
+    if (daysCount > FoodStatsService.GRANULARITY_MONTH_SWITCH_DAYS) return this.monthlyAggregated$$();
+    if (daysCount > FoodStatsService.GRANULARITY_WEEK_SWITCH_DAYS - 7) return this.weeklyAggregated$$();
+    return null;
+  });
 
   private readonly authService = inject(AuthService);
 
@@ -384,18 +399,9 @@ export class FoodStatsService extends BaseFoodService {
     const data = this.statsChartData$$();
     const start = this.selectedDateIdxStart$$();
     const end = this.selectedDateIdxEnd$$();
+    const aggregated = this.shownAggregated$$();
 
-    const granularity = this.resolveGranularity(Math.min(end + 1, data.dates.length) - start);
-
-    if (granularity === 'week') {
-      return sliceAggregatedChartData(this.weeklyAggregated$$(), start, end);
-    }
-
-    if (granularity === 'month') {
-      return sliceAggregatedChartData(this.monthlyAggregated$$(), start, end);
-    }
-
-    return sliceChartData(data, start, end + 1);
+    return aggregated ? sliceAggregatedChartData(aggregated, start, end) : sliceChartData(data, start, end + 1);
   }
 
   public getChartLabelForDay(day: string): string | null {
@@ -405,10 +411,9 @@ export class FoodStatsService extends BaseFoodService {
     const dayIndex = dates.indexOf(day);
     if (dayIndex < 0 || dayIndex < start || dayIndex > end) return null;
 
-    const granularity = this.resolveGranularity(Math.min(end + 1, dates.length) - start);
-    if (granularity === 'day') return day;
+    const aggregated = this.shownAggregated$$();
+    if (!aggregated) return day;
 
-    const aggregated = granularity === 'week' ? this.weeklyAggregated$$() : this.monthlyAggregated$$();
     const periodIndex = aggregated.periodStartIdx.findIndex((first, index) => {
       const last = aggregated.periodEndIdx[index];
       return first >= start && first <= dayIndex && last !== undefined && last >= dayIndex && last <= end;
@@ -416,10 +421,14 @@ export class FoodStatsService extends BaseFoodService {
     return aggregated.data.dates[periodIndex] ?? null;
   }
 
-  private resolveGranularity(daysCount: number): 'day' | 'week' | 'month' {
-    if (daysCount > FoodStatsService.GRANULARITY_MONTH_SWITCH_DAYS) return 'month';
-    if (daysCount > FoodStatsService.GRANULARITY_WEEK_SWITCH_DAYS - 7) return 'week';
-    return 'day';
+  // The days a chart label stands for: the day itself, or the whole week or month merged under it.
+  public getChartLabelPeriod(label: string): DayPeriod | null {
+    const aggregated = this.shownAggregated$$();
+    if (!aggregated) return { startIso: label, endIso: label };
+
+    const endDayIndex = aggregated.periodEndIdx[aggregated.data.dates.indexOf(label)];
+    const endIso = endDayIndex === undefined ? undefined : this.statsChartData$$().dates[endDayIndex];
+    return endIso === undefined ? null : { startIso: label, endIso };
   }
 
   // Sets the range instantly from whatever's currently loaded — used only for the "no saved

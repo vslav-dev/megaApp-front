@@ -4,6 +4,7 @@ import { Chart } from 'chart.js';
 
 function mockChart(labels: string[], series: number[][]) {
   const tooltip = vi.fn();
+  const draw = vi.fn();
   const ctx = { save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), setLineDash: vi.fn(), stroke: vi.fn() };
   const chart = {
     canvas: document.createElement('canvas'),
@@ -17,14 +18,72 @@ function mockChart(labels: string[], series: number[][]) {
     }),
     setActiveElements: vi.fn(),
     tooltip: { setActiveElements: tooltip },
-    draw: vi.fn(),
+    draw,
   } as unknown as Chart;
-  return { chart, tooltip, ctx };
+  return { chart, tooltip, ctx, draw };
+}
+
+// Stands in for the owner, which keeps the hover and the selection and feeds the resulting state back.
+function createOwnedCrosshair() {
+  let hovered: string | null = null;
+  let selected: string | null = null;
+  let tooltipsEnabled = true;
+  const crosshair = createCategorySyncCrosshair((label) => {
+    hovered = label;
+    sync();
+  });
+
+  function sync(): void {
+    crosshair.update({ label: hovered ?? selected, isHovered: hovered !== null, tooltipsEnabled });
+  }
+
+  return {
+    plugin: crosshair.plugin,
+    setSelectedDate(date: string | null) {
+      selected = date;
+      sync();
+    },
+    setTooltipsEnabled(enabled: boolean) {
+      tooltipsEnabled = enabled;
+      sync();
+    },
+  };
 }
 
 describe('category sync crosshair', () => {
+  it('reports the hovered label and redraws every chart of the group on a new state', () => {
+    const onHover = vi.fn();
+    const crosshair = createCategorySyncCrosshair(onHover);
+    const plugin = crosshair.plugin({ datasets: [0], anchorDataset: 0 });
+    const upper = mockChart(['2026-12-15', '2026-12-16'], [[80, 81]]);
+    const lower = mockChart(['2026-12-15', '2026-12-16'], [[1000, 2000]]);
+    plugin.afterInit!(upper.chart, {}, {});
+    plugin.afterInit!(lower.chart, {}, {});
+
+    plugin.beforeEvent!(
+      upper.chart,
+      { event: { type: 'mousemove', x: 1, y: 10, native: null }, replay: false, cancelable: true, inChartArea: true },
+      {},
+    );
+    expect(onHover).toHaveBeenLastCalledWith('2026-12-16');
+    expect(upper.draw).not.toHaveBeenCalled();
+
+    crosshair.update({ label: '2026-12-16', isHovered: true, tooltipsEnabled: true });
+    expect(upper.draw).toHaveBeenCalledTimes(1);
+    expect(lower.draw).toHaveBeenCalledTimes(1);
+
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(onHover).toHaveBeenLastCalledWith(null);
+
+    onHover.mockClear();
+    plugin.afterDestroy!(upper.chart, {}, {});
+    expect(onHover).not.toHaveBeenCalled();
+    plugin.afterDestroy!(lower.chart, {}, {});
+    expect(onHover).toHaveBeenLastCalledWith(null);
+  });
+
   it('draws the selected day without tooltips, prioritizes hover and restores the selection on exit', () => {
-    const crosshair = createCategorySyncCrosshair();
+    const crosshair = createOwnedCrosshair();
     const plugin = crosshair.plugin({ datasets: [0], anchorDataset: 0 });
     const upper = mockChart(['2026-12-15', '2026-12-16', '2026-12-17'], [[80, 81, 82]]);
     const lower = mockChart(['2026-12-15', '2026-12-16', '2026-12-17'], [[1000, 2000, 3000]]);
@@ -83,7 +142,7 @@ describe('category sync crosshair', () => {
   });
 
   it('tracks a continuous touch across both charts and resets only when the finger is lifted', () => {
-    const crosshair = createCategorySyncCrosshair();
+    const crosshair = createOwnedCrosshair();
     const plugin = crosshair.plugin({ datasets: [0], anchorDataset: 0 });
     const labels = ['1', '2', '3', '4', '5', '6'];
     const upper = mockChart(labels, [[1, 2, 3, 4, 5, 6]]);
@@ -135,7 +194,7 @@ describe('category sync crosshair', () => {
   });
 
   it('selects matching dates in both directions, anchors to the preferred series and clears missing points', () => {
-    const crosshair = createCategorySyncCrosshair();
+    const crosshair = createOwnedCrosshair();
     const weight = crosshair.plugin({ datasets: [0, 1], anchorDataset: 1 });
     const kcal = crosshair.plugin({ datasets: [1], anchorDataset: 1 });
     const upper = mockChart(['2026-12-16', '2026-12-17'], [[82, Number.NaN], [81, 81]]);

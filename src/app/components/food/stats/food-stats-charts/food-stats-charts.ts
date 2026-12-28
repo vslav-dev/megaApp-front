@@ -16,7 +16,7 @@ import {
 import { StatsHelpIcon } from '@app/components/food/stats/stats-help-icon/stats-help-icon';
 import { ChartThemeService } from '@app/services/chart-theme.service';
 import { DeviceInfoService } from '@app/services/device-info.service';
-import { FoodDiaryService } from '@app/services/food/food-diary.service';
+import { FoodDayHighlightService } from '@app/services/food/food-day-highlight.service';
 import { FoodProductHistoryStateService } from '@app/services/food/food-product-history-state.service';
 import { FoodSettingsService } from '@app/services/food/food-settings.service';
 import { FoodStatsService } from '@app/services/food/food-stats.service';
@@ -35,7 +35,6 @@ import {
 } from '@app/shared/chart-config';
 import { createCategorySyncCrosshair } from '@app/shared/category-sync-crosshair';
 import { ChartColors, MonthLabelsPluginOptions } from '@app/shared/chart-colors';
-import { foodTodayIso } from '@app/shared/food-day';
 import { splitKcalsBySelection } from '@app/shared/stats-chart-data';
 import { StatsChartData } from '@app/shared/types';
 import { parseIsoParts } from '@app/shared/utils';
@@ -102,7 +101,8 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected readonly kcalsChart$$ = signal<Chart | null>(null);
 
   private readonly dates$$ = computed(() => this.foodStatsService.statsChartData$$().dates);
-  private readonly crosshair = createCategorySyncCrosshair();
+  private readonly dayHighlight = inject(FoodDayHighlightService);
+  private readonly crosshair = createCategorySyncCrosshair((label) => this.dayHighlight.hoveredChartLabel$$.set(label));
   // Both plots reserve the same Y-axis width and use centered category slots.
   private readonly yAxisWidth = 42;
   private readonly monthLabelsPadding = FOOD_STATS_MONTH_LABELS_PADDING;
@@ -272,7 +272,6 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
   protected readonly deviceInfoService = inject(DeviceInfoService);
   private readonly productHistoryState = inject(FoodProductHistoryStateService);
   private readonly foodStatsService = inject(FoodStatsService);
-  private readonly foodDiaryService = inject(FoodDiaryService);
   private readonly foodSettingsService = inject(FoodSettingsService);
   protected readonly chartTooltipsEnabled$$ = this.foodSettingsService.chartTooltipsEnabled$$;
   private readonly rangeAnimationDurationMs = ANIMATION_DURATION_MS.MEDIUM;
@@ -298,15 +297,6 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     return buildBmiBands(height, this.chartColors$$().isDark);
   });
 
-  private readonly chartTooltipsEffect = effect(() => {
-    this.crosshair.setTooltipsEnabled(this.chartTooltipsEnabled$$());
-  });
-
-  private readonly selectedDayCrosshairEffect = effect(() => {
-    const day = this.foodDiaryService.selectedDayIso$$();
-    this.crosshair.setSelectedDate(day === foodTodayIso() ? null : this.foodStatsService.getChartLabelForDay(day));
-  });
-
   private readonly chartsUpdateEffect = effect(() => {
     const data = this.foodStatsService.statsChartDataClipped$$();
     const colors = this.chartColors$$();
@@ -317,6 +307,15 @@ export class FoodStatsCharts implements OnInit, AfterViewInit, OnDestroy {
     }
     this.updateWeightChart(data, colors, bmiBands);
     this.updateKcalsChart(data, colors);
+  });
+
+  // After chartsUpdateEffect: the label is looked up among the labels that effect has just put on the charts.
+  private readonly crosshairEffect = effect(() => {
+    this.crosshair.update({
+      label: this.dayHighlight.chartLabel$$(),
+      isHovered: this.dayHighlight.isHovered$$(),
+      tooltipsEnabled: this.chartTooltipsEnabled$$(),
+    });
   });
 
   public constructor() {

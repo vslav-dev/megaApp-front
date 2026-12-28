@@ -1,8 +1,8 @@
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   OnDestroy,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -53,7 +53,7 @@ Chart.register(CategoryScale, LinearScale, PointElement, LineElement, LineContro
   templateUrl: './balances-chart.html',
   imports: [BlockTitle, VButton, VCheckbox, VToggle],
 })
-export class BalancesChart implements AfterViewInit, OnDestroy {
+export class BalancesChart implements OnDestroy {
   public readonly dataInput = input.required<BalanceChartData>();
   public readonly currencySymbolInput = input<string>('₽');
 
@@ -198,10 +198,13 @@ export class BalancesChart implements AfterViewInit, OnDestroy {
     return chart;
   }
 
-  public ngAfterViewInit(): void {
-    this.lastColors = this.chartColors$$();
-    const chart = this.createChart(this.lastColors);
-    if (chart) this.chart$$.set(chart);
+  public constructor() {
+    // Not in ngAfterViewInit: the card around gets its padding later in the same render, and a chart measured
+    // before that is drawn too wide for one frame.
+    afterNextRender(() => {
+      this.lastColors = this.chartColors$$();
+      this.chart$$.set(this.createChart(this.lastColors));
+    });
   }
 
   public ngOnDestroy(): void {

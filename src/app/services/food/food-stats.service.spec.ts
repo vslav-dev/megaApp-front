@@ -169,6 +169,7 @@ describe('FoodStatsService.statsChartDataClipped$$', () => {
     expect(result.kcalsFactual).toEqual([2000, 2000, 2000]);
     expect(service.getChartLabelForDay('2026-01-04')).toBe('2026-01-04');
     expect(service.getChartLabelForDay('2026-01-02')).toBeNull();
+    expect(service.getChartLabelPeriod('2026-01-04')).toEqual({ startIso: '2026-01-04', endIso: '2026-01-04' });
   });
 
   it('switches to weekly aggregation once the selected window exceeds the day-granularity threshold', () => {
@@ -187,12 +188,15 @@ describe('FoodStatsService.statsChartDataClipped$$', () => {
     expect(result.kcalsFactual.filter((v) => !Number.isNaN(v)).every((v) => v === 2000)).toBe(true);
     expect(service.getChartLabelForDay('2025-01-08')).toBe('2025-01-06');
     expect(service.getChartLabelForDay('2025-01-02')).toBeNull();
+    expect(service.getChartLabelPeriod('2025-01-06')).toEqual({ startIso: '2025-01-06', endIso: '2025-01-12' });
+    expect(service.getChartLabelPeriod('2025-01-08')).toBeNull();
   });
 
   it('maps a selected day to its visible month at monthly granularity', () => {
     const service = setup({ ...emptyResponse(), days: buildDailyStats(1800, '2020-01-01') });
     service.selectedDateIdxEnd$$.set(1799);
     expect(service.getChartLabelForDay('2022-06-15')).toBe('2022-06-01');
+    expect(service.getChartLabelPeriod('2022-06-01')).toEqual({ startIso: '2022-06-01', endIso: '2022-06-30' });
   });
 
   it('carries the calories of the tracked products per day, zero on a day without them', () => {

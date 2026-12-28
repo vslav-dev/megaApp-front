@@ -1,8 +1,8 @@
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   OnDestroy,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -66,7 +66,7 @@ interface ExpenseChartSeries {
   templateUrl: './expense-chart.html',
   imports: [BlockTitle, VButton, VCheckbox, VInput, VToggle],
 })
-export class ExpenseChart implements AfterViewInit, OnDestroy {
+export class ExpenseChart implements OnDestroy {
   // Already cut to the chosen period: the chart and its legend show all of it.
   public readonly dataInput = input.required<ExpenseChartData>();
   public readonly currencySymbolInput = input<string>('₽');
@@ -251,10 +251,13 @@ export class ExpenseChart implements AfterViewInit, OnDestroy {
     return chart;
   }
 
-  public ngAfterViewInit(): void {
-    this.lastColors = this.chartColors$$();
-    const chart = this.createChart(this.lastColors);
-    if (chart) this.chart$$.set(chart);
+  public constructor() {
+    // Not in ngAfterViewInit: the card around gets its padding later in the same render, and a chart measured
+    // before that is drawn too wide for one frame.
+    afterNextRender(() => {
+      this.lastColors = this.chartColors$$();
+      this.chart$$.set(this.createChart(this.lastColors));
+    });
   }
 
   public ngOnDestroy(): void {
