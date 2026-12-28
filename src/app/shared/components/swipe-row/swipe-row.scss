@@ -57,3 +57,8 @@
     }
   }
 }
+
+// A row with no actions right now has nothing to reveal on hover.
+:host .swipe-row-actions:empty {
+  display: none;
+}

@@ -311,6 +311,8 @@ export const en = {
       total: 'Total',
       chartTitle: 'Account Balances',
       noAccounts: 'No accounts found.',
+      moveUp: 'Move to the list above',
+      moveDown: 'Move to the list below',
       aggregated: 'Aggregated',
       byAccount: 'By Account',
       excludeSuspended: 'Exclude Suspended',

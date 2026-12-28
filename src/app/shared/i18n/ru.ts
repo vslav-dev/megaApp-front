@@ -311,6 +311,8 @@ export const ru: Dictionary = {
       total: 'Всего',
       chartTitle: 'Балансы счетов',
       noAccounts: 'Счета не найдены.',
+      moveUp: 'Перенести в список выше',
+      moveDown: 'Перенести в список ниже',
       aggregated: 'Суммарно',
       byAccount: 'По счетам',
       excludeSuspended: 'Без замороженных',

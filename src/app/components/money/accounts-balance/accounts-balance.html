@@ -1,5 +1,5 @@
-<!-- Folds to one line with the total, the same way as the settings block above it. Unfolded, the
-     total moves under the account list, as the sum line of a column. -->
+<!-- Folds to one line with the total, the same way as the settings block above it. Unfolded, every
+     list has its own total under it, as the sum line of a column. -->
 <v-expand [isChevronVisible]="true"
           [isExpanded]="isExpanded$$()"
           (openedOutput)="onOpened($event)">
@@ -10,7 +10,7 @@
     <span [class.text-sm]="!isTouch$$()"
           [class.text-base]="isTouch$$()">{{ headerTitle$$() }}</span>
     @if (!isExpanded$$()) {
-      @if (totalBalance$$(); as total) {
+      @if (mainTotal$$(); as total) {
         <span class="ml-auto font-semibold"
               [class.text-sm]="!isTouch$$()"
               [class.text-base]="isTouch$$()">{{ total }}</span>
@@ -19,37 +19,71 @@
   </div>
 
   <div v-body
-       class="p-2">
-    <div>
-      @for (account of activeAccounts$$(); track account.id) {
-        <div class="last:border-b-0 py-1 last:pb-0 border-b border-[rgba(0,0,0,0.1)]">
-          <div class="flex items-center gap-3 text-sm">
-            <div class="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
-              <span class="shrink-0 flex items-center gap-0.5">
-                <v-icon [name]="getKindIcon(account)"
-                        [size]="4"></v-icon>
-                <span class="shrink-0 w-4 h-4">
-                  @if (getOrgLogoSrc(account); as orgLogo) {
-                    <img [src]="orgLogo"
-                         class="object-contain w-4 h-4 rounded"
-                         alt="">
-                  }
-                </span>
-              </span>
-              <span class="truncate">{{ account.title }}</span>
-            </div>
-            <span class="shrink-0 font-semibold">{{ getBalance(account) }}</span>
-          </div>
-        </div>
-      } @empty {
-        <div class="opacity-70 py-4 text-sm text-center">{{ t$$().money.balances.noAccounts }}</div>
-      }
-    </div>
+       class="flex flex-col gap-5 p-2">
+    @for (list of balanceLists$$(); track $index) {
+      <div>
+        <div>
+          @for (account of list.accounts; track account.id) {
+            <swipe-row class="last:border-b-0 border-b border-[rgba(0,0,0,0.1)]"
+                       [isOpenInput]="openRowId$$() === account.id"
+                       (openChangeOutput)="onRowOpenChange(account.id!, $event)">
+              <!-- On a touch screen a row is as tall as the buttons behind it. -->
+              <div class="flex items-center gap-3 text-sm"
+                   [class.py-1]="!isTouch$$()"
+                   [class.h-10]="isTouch$$()">
+                <div class="flex-1 flex items-center gap-1.5 min-w-0 overflow-hidden">
+                  <span class="shrink-0 flex items-center gap-0.5">
+                    <v-icon [name]="getKindIcon(account)"
+                            [size]="4"></v-icon>
+                    <span class="shrink-0 w-4 h-4">
+                      @if (getOrgLogoSrc(account); as orgLogo) {
+                        <img [src]="orgLogo"
+                             class="object-contain w-4 h-4 rounded"
+                             alt="">
+                      }
+                    </span>
+                  </span>
+                  <span class="truncate">{{ account.title }}</span>
+                </div>
+                <span class="shrink-0 font-semibold">{{ getBalance(account) }}</span>
+              </div>
 
-    @if (totalBalance$$(); as total) {
-      <div class="mt-1 pt-1 border-t border-[rgba(0,0,0,0.3)] text-right font-semibold"
-           [class.text-sm]="!isTouch$$()"
-           [class.text-base]="isTouch$$()">{{ total }}</div>
+              @if (list.canMoveUp) {
+                <v-button swipe-actions
+                          surface="flat"
+                          [ariaLabelInput]="t$$().money.balances.moveUp"
+                          [isLabelHidden]="true"
+                          [padding]="actionButton$$().padding"
+                          (clickOutput)="moveAccount(account, -1)">
+                  <v-icon v-prefix
+                          [name]="Icon.KeyboardArrowUp"
+                          [size]="actionButton$$().size"></v-icon>
+                </v-button>
+              }
+              @if (list.canMoveDown) {
+                <v-button swipe-actions
+                          surface="flat"
+                          [ariaLabelInput]="t$$().money.balances.moveDown"
+                          [isLabelHidden]="true"
+                          [padding]="actionButton$$().padding"
+                          (clickOutput)="moveAccount(account, 1)">
+                  <v-icon v-prefix
+                          [name]="Icon.KeyboardArrowDown"
+                          [size]="actionButton$$().size"></v-icon>
+                </v-button>
+              }
+            </swipe-row>
+          }
+        </div>
+
+        @if (list.isTotalVisible) {
+          <div class="pt-1 border-t border-[rgba(0,0,0,0.3)] text-right font-semibold"
+               [class.text-sm]="!isTouch$$()"
+               [class.text-base]="isTouch$$()">{{ list.total }}</div>
+        }
+      </div>
+    } @empty {
+      <div class="opacity-70 py-4 text-sm text-center">{{ t$$().money.balances.noAccounts }}</div>
     }
   </div>
 </v-expand>

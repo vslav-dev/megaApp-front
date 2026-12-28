@@ -76,6 +76,7 @@ export class SwipeRow {
   protected onPointerDown(event: PointerEvent): void {
     this.isNextClickSuppressed = false;
     if (event.pointerType === 'mouse' || !this.deviceInfoService.isTouch$$()) return;
+    if (!this.actionsElem().nativeElement.childElementCount) return; // no actions right now: nothing to reveal
     this.drag = {
       pointerId: event.pointerId,
       startX: event.clientX,

@@ -1,8 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DeviceInfoService } from '@app/services/device-info.service';
 import { I18nService } from '@app/services/i18n.service';
 import { MoneyLayoutPrefsService } from '@app/services/money-layout-prefs.service';
 import { MoneyService } from '@app/services/money.service';
+import { moveToAdjacentList, splitIntoLists } from '@app/shared/account-lists';
+import { SwipeRow } from '@app/shared/components/swipe-row/swipe-row';
 import { convertAmount, parseTransactionDetails } from '@app/shared/money-utils';
 import { groupNumberText } from '@app/shared/number-format';
 import {
@@ -14,13 +16,24 @@ import {
   Transaction,
   TransactionKind,
 } from '@app/shared/types';
+import { itemAt } from '@app/shared/utils';
+import { VButton } from '@ui-kit/components/v-button/v-button';
 import { VExpand } from '@ui-kit/components/v-expand/v-expand';
 import { IconName, VIcon } from '@ui-kit/components/v-icon/v-icon';
+import { injectRowActionButtonSize } from '@app/components/money/money-sizes';
+
+interface BalanceList {
+  accounts: Account[];
+  total: string;
+  isTotalVisible: boolean;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}
 
 @Component({
   selector: 'accounts-balance',
   templateUrl: './accounts-balance.html',
-  imports: [VExpand, VIcon],
+  imports: [SwipeRow, VButton, VExpand, VIcon],
 })
 export class AccountsBalance {
   protected readonly Icon = IconName;
@@ -37,6 +50,7 @@ export class AccountsBalance {
   protected readonly isExpanded$$ = this.layoutPrefs.isBalancesExpanded$$.asReadonly();
   // The header is tapped to fold, so on a touch screen its line and the total go a size up.
   protected readonly isTouch$$ = inject(DeviceInfoService).isTouch$$;
+  protected readonly actionButton$$ = injectRowActionButtonSize();
   protected readonly headerTitle$$ = computed(() =>
     this.isExpanded$$() ? this.t$$().money.balances.title : this.t$$().money.balances.total,
   );
@@ -50,7 +64,7 @@ export class AccountsBalance {
   private readonly currencies$$ = computed(() => this.moneyService.currencies$$());
   private readonly organizations$$ = computed(() => this.moneyService.organizations$$());
 
-  protected readonly activeAccounts$$ = computed(() => {
+  private readonly activeAccounts$$ = computed(() => {
     const accounts = this.accounts$$().filter((a) => !a.isArchived);
     if (!this.ACCOUNT_DISPLAY_ORDER.length) return accounts;
     const orderMap = new Map(this.ACCOUNT_DISPLAY_ORDER.map((id, idx) => [id, idx]));
@@ -77,22 +91,43 @@ export class AccountsBalance {
     this.currencies$$().find((c) => c.ticker === this.displayCurrency$$()),
   );
 
-  // Sum of the listed accounts, always in the display currency at the latest rates: rows may show
-  // native amounts, but the accounts span several currencies.
-  protected readonly totalBalance$$ = computed((): string | null => {
-    const accounts = this.activeAccounts$$();
-    if (!accounts.length) return null;
-    let total = 0;
-    for (const account of accounts) {
-      if (!account.id) continue;
-      const balance = this.balancesMap$$().get(account.id) ?? 0;
-      total += this.toDisplayAmount(balance, this.getCurrency(account));
-    }
-    return this.formatDisplayAmount(total);
-  });
+  protected readonly balanceLists$$ = computed((): BalanceList[] =>
+    splitIntoLists(this.activeAccounts$$(), this.layoutPrefs.accountPlacement$$()).map((accounts, index, lists) => {
+      const total = this.getTotal(accounts);
+      return {
+        accounts,
+        total,
+        // A lone account already shown in the display currency would only be repeated by the total.
+        isTotalVisible: accounts.length > 1 || this.getBalance(itemAt(accounts, 0)) !== total,
+        canMoveUp: index > 0,
+        // A lone account of the last list would only move into a new list of its own.
+        canMoveDown: index < lists.length - 1 || accounts.length > 1,
+      };
+    }),
+  );
+
+  // The first list is the main one: the lists below it are set apart and stay out of the folded total.
+  protected readonly mainTotal$$ = computed(() => this.balanceLists$$()[0]?.total);
+
+  // The one row swiped open to its move buttons (touch screens).
+  protected readonly openRowId$$ = signal<number | null>(null);
 
   protected onOpened(event: CustomEvent<boolean>): void {
     this.layoutPrefs.isBalancesExpanded$$.set(event.detail);
+  }
+
+  protected onRowOpenChange(accountId: number, isOpen: boolean): void {
+    if (isOpen) {
+      this.openRowId$$.set(accountId);
+    } else if (this.openRowId$$() === accountId) {
+      this.openRowId$$.set(null);
+    }
+  }
+
+  protected moveAccount(account: Account, step: -1 | 1): void {
+    this.layoutPrefs.accountPlacement$$.update((placement) =>
+      moveToAdjacentList(this.accounts$$(), placement, account, step),
+    );
   }
 
   protected getKindIcon(account: Account): IconName {
@@ -131,6 +166,18 @@ export class AccountsBalance {
       return this.formatWithCurrency(balance, currency);
     }
     return this.formatDisplayAmount(this.toDisplayAmount(balance, currency));
+  }
+
+  // Sum of the accounts, always in the display currency at the latest rates: rows may show native
+  // amounts, but the accounts span several currencies.
+  private getTotal(accounts: readonly Account[]): string {
+    let total = 0;
+    for (const account of accounts) {
+      if (!account.id) continue;
+      const balance = this.balancesMap$$().get(account.id) ?? 0;
+      total += this.toDisplayAmount(balance, this.getCurrency(account));
+    }
+    return this.formatDisplayAmount(total);
   }
 
   private getCurrency(account: Account): Currency | undefined {
