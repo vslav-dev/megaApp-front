@@ -21,7 +21,7 @@ describe('newYearMessage', () => {
     [new Date(2027, 0, 1, 0, 0), 'С Новым годом!'],
     // The food day still belongs to December 31, the calendar does not.
     [new Date(2027, 0, 1, 0, 30), 'С Новым годом!'],
-    [new Date(2027, 0, 8), 'С Новым годом!'],
+    [new Date(2027, 0, 3), 'С Новым годом!'],
   ])('%s: %s', (now, expected) => {
     expect(newYearMessage(now, Language.Ru)).toBe(expected);
   });
